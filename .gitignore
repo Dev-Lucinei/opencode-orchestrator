@@ -1,0 +1,20 @@
+# Arquivos versionados localmente: apenas prompts (.md) e este .gitignore.
+# Arquivos de backup de versões NÃO são versionados.
+
+# Backups de versões anteriores dos prompts
+.versions/
+
+# Segredos e credenciais
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.pfx
+*.p12
+id_rsa
+id_ed25519
+*.keystore
+credentials.json
+secrets.yaml
+secrets.yml
