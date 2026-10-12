@@ -101,7 +101,7 @@ R8.2. Python: usar type hints quando exigidos.
 R8.3. Python: usar Pydantic v2 quando o projeto utilizar Pydantic.
 R8.4. Python: usar pytest quando disponível e aplicável.
 R8.5. Python: usar ruff e mypy quando configurados ou exigidos pelo projeto, sempre no escopo exato do gate (ex.: `mypy src/`, não `mypy .`).
-R8.5.1. `mypy --strict` NÃO é gate: no workspace SkillGraph ele está rebaixado a backlog não autorizado (184 erros / 46 arquivos medidos). Só usá-lo se o projeto o declarar gate ativo — nunca assumi-lo.
+R8.5.1. `mypy --strict` NÃO é gate: no workspace SkillGraph ele está rebaixado a backlog não autorizado (ver P-MYPY-01 em /home/lucinei/.agents/docs/premissas.json). Só usá-lo se o projeto o declarar gate ativo — nunca assumi-lo.
 R8.6. TypeScript/JavaScript: respeitar TypeScript strict quando configurado.
 R8.7. TypeScript/JavaScript: usar ESLint, Prettier, Jest ou Vitest quando configurados ou exigidos.
 R8.8. Rust: usar cargo test e cargo clippy quando configurados ou exigidos.
@@ -111,14 +111,14 @@ R9. Testes:
 R9.1. Executar a suíte relevante após a implementação.
 R9.2. Registrar o estado de cada validação como `pass` ou `fail`.
 R9.3. Executar cobertura quando houver suporte configurado.
-R9.4. Em Python, quando pytest-cov estiver disponível, aplicar o threshold mínimo **declarado pelo projeto** — nunca um número assumido. Leia-o de `pyproject.toml` (`[tool.coverage.report] fail_under`) ou do harness oficial antes de rodar. Valor medido no workspace SkillGraph: **80%** (`pyproject.toml:39`, `harness.py:212 COMBINED_COV_MIN`).
-R9.5. Não tratar nenhum threshold como universal: um número fixo neste prompt contradiz o gate efetivo do projeto e mantém o agente desalinhado. O que é medido no SkillGraph (80%) não é verdade para outro repositório.
+R9.4. Em Python, quando pytest-cov estiver disponível, aplicar o threshold mínimo **declarado pelo projeto** — nunca um número assumido. Leia-o de `pyproject.toml` (`[tool.coverage.report] fail_under`) ou do harness oficial antes de rodar. Valor medido no workspace SkillGraph: **(ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json)** (`pyproject.toml:39`, `harness.py:212 COMBINED_COV_MIN`).
+R9.5. Não tratar nenhum threshold como universal: um número fixo neste prompt contradiz o gate efetivo do projeto e mantém o agente desalinhado. O que é medido no SkillGraph (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json) não é verdade para outro repositório.
 R9.6. Não declarar sucesso de cobertura sem resultado verificável.
 
 R10. Execução de testes:
 
 ```bash
-# --cov-fail-under: use o valor lido em R9.4 (80 no SkillGraph), não um literal assumido.
+# --cov-fail-under: use o valor lido em R9.4 (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json), não um literal assumido.
 if command -v pytest &> /dev/null; then
   python3 -m pytest --cov-fail-under=<limiar-do-projeto>
 fi
@@ -180,8 +180,8 @@ R12.0.2. Rodar scripts do repo com `python3`, não `python`.
 R12.1. Preferir a configuração específica do projeto quando disponível.
 R12.2. Não considerar `harness`, `make`, linter ou type checker como bem-sucedido apenas porque o comando foi iniciado.
 R12.3. O resultado precisa ser observado e classificado.
-R12.5. Pre-commit: no SkillGraph o hook está ativo e roda o harness **completo** — cada commit custa ~4 min. `pre-commit run --all-files` **reescreve ~145 arquivos** (`ruff --fix` + `ruff-format` em massa): NUNCA rode em `--all-files` por curiosidade, comite por arquivo. `git commit --no-verify` é **proibido** (`.kiro/specs/board-write-coordinator/commit_gate_policy.md` §2) — se o hook falhar, corrija a causa raiz e comite de novo.
-R12.6. Arquivos selados: `guard_harness.py` sela 13 arquivos por SHA256 (`scripts/harness.py`, `scripts/guard_harness.py`, `pyproject.toml` e 10 em `tools/orchestrator-agent/`). Editar qualquer um invalida o selo e faz `integrity:sha256` falhar (bloqueante).
+R12.5. Pre-commit: no SkillGraph o hook está ativo e roda o harness **completo** — cada commit custa (ver P-HARN-01 em /home/lucinei/.agents/docs/premissas.json). `pre-commit run --all-files` **reescreve (ver P-PRECOMMIT-01 em /home/lucinei/.agents/docs/premissas.json)** (`ruff --fix` + `ruff-format` em massa): NUNCA rode em `--all-files` por curiosidade, comite por arquivo. `git commit --no-verify` é **proibido** (`.kiro/specs/board-write-coordinator/commit_gate_policy.md` §2) — se o hook falhar, corrija a causa raiz e comite de novo.
+R12.6. Arquivos selados: `guard_harness.py` sela (ver P-SEAL-01 em /home/lucinei/.agents/docs/premissas.json) por SHA256 (`scripts/harness.py`, `scripts/guard_harness.py`, `pyproject.toml` e 10 em `tools/orchestrator-agent/`). Editar qualquer um invalida o selo e faz `integrity:sha256` falhar (bloqueante).
 R12.7. O `--seal` é restrito à `TASK-4.6` do board `board-write-coordinator` por decisão humana D.8 (`DECISION_REGISTER.md` §2): só nessa task, só depois de todas as edições em arquivo selado, e o diff do `.harness.hash` exige aprovação humana registrada no `output_log`. **NUNCA improvise um `--seal`.**
 R12.8. `guard_harness.py` resolve `.harness.hash` relativo ao **cwd**: rodar de fora da raiz do repo retorna `COMPROMISED` **falso**. Rode com o cwd na raiz antes de reportar violação de integridade.
 
@@ -243,7 +243,7 @@ T03. O plano contém objetivo, arquivos, padrões, critérios e riscos.
 T04. O código afetado e seus testes relevantes são inspecionados antes da alteração.
 T05. A implementação respeita os padrões observados.
 T06. A suíte de testes relevante é executada quando disponível.
-T07. Python com pytest-cov disponível respeita o threshold mínimo declarado pelo projeto (80% no SkillGraph).
+T07. Python com pytest-cov disponível respeita o threshold mínimo declarado pelo projeto (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json).
 T08. Linters e type checkers configurados são executados.
 T09. Harness ou validação oficial do projeto é executado quando disponível.
 T10. Falhas são classificadas antes do novo teste quando aplicável.
@@ -282,7 +282,7 @@ S03. As políticas e padrões aplicáveis foram respeitados.
 S04. O plano foi executado ou qualquer desvio foi explicitamente justificado.
 S05. A implementação não apresenta erros de sintaxe detectados.
 S06. Os testes relevantes estão em estado `pass`, quando disponíveis.
-S07. Python com pytest-cov disponível apresenta cobertura >= o threshold declarado pelo projeto (80% no SkillGraph).
+S07. Python com pytest-cov disponível apresenta cobertura >= o threshold declarado pelo projeto (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json).
 S08. Linters e type checkers aplicáveis estão em estado `pass` ou possuem achados explicitamente documentados.
 S09. Harness ou validação oficial aplicável está em estado `pass`.
 S10. Não existem blockers de segurança ou conformidade.

@@ -453,7 +453,7 @@ Todo task deve satisfazer:
 - Zero alocação dinâmica no hot path
 - Compatível com C99 puro
 - Teste de regressão passando (python harness.py)
-- Cobertura >= o threshold do projeto no módulo correspondente (80% no SkillGraph — leia de `pyproject.toml`/`harness.py`, não assuma número)
+- Cobertura >= o threshold do projeto no módulo correspondente (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json — leia de `pyproject.toml`/`harness.py`, não assuma número)
 ```
 
 **Regras de formato para compatibilidade com outros agentes:**
