@@ -41,7 +41,7 @@ EXECUTAR: `cd ~/.agents && python3 scripts/harness.py --fast`
 - SE exit **2** com a mensagem "Cobertura não avaliada": registrar `HARNESS_HEALTHY=unknown` (cobertura **não medida**, não degradada) e emitir aviso informativo. **NÃO PARAR**. Nunca marcar `HARNESS_HEALTHY=false` por causa de uma flag que não mede cobertura.
 - SE exit **0**: registrar `HARNESS_HEALTHY=true`.
 - SE exit != 0 por **qualquer outro motivo**: registrar `HARNESS_HEALTHY=false`, emitir aviso ao usuário e continuar.
-- Para medir de fato: `cd ~/.agents && python3 scripts/harness.py` (ver P-HARN-01 em /home/lucinei/.agents/docs/premissas.json; exit 0 = `healthy`). O subcomando machine-readable é **posicional** — `harness.py json`; `--json` não existe.
+- Para medir de fato: `cd ~/.agents && python3 scripts/harness.py` (tempo longo — duracao: P-HARN-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado; exit 0 = `healthy`). O subcomando machine-readable é **posicional** — `harness.py json`; `--json` não existe.
 
 **PASSO 4 — Confirmar Boot:**
 Registrar `BOOT_OK = true`. Apenas após BOOT_OK, aceitar prompts operacionais.

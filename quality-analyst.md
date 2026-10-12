@@ -26,7 +26,7 @@ Siga o template em `~/.opencode/agent/references/analyst-template.md` com:
 **Fases:**
 1. Descoberta: `ls -la`, `find pyproject.toml package.json Cargo.toml`, verificar harness/CI
 2. Análise de cobertura: `pytest --cov`, `npm test --coverage`, `cargo test`
-3. Análise de padrões: `ruff check`, `mypy`, `eslint`, `prettier --check`, `cargo clippy` — no **escopo exato do gate** do projeto. `mypy --strict` não é gate no SkillGraph: está rebaixado a backlog não autorizado (ver P-MYPY-01 em /home/lucinei/.agents/docs/premissas.json); reportar como dívida, não como falha.
+3. Análise de padrões: `ruff check`, `mypy`, `eslint`, `prettier --check`, `cargo clippy` — no **escopo exato do gate** do projeto. `mypy --strict` não é gate no SkillGraph: está rebaixado a backlog não autorizado (erros e arquivos medidos: P-MYPY-01 em /home/lucinei/.agents/docs/premissas.json); reportar como dívida, não como falha.
 4. Análise de limites: arquivos com mais de 300 linhas (Python), 250 (TS/JS), 500 (Markdown)
 5. Geração do relatório
 

@@ -101,7 +101,7 @@ R8.2. Python: usar type hints quando exigidos.
 R8.3. Python: usar Pydantic v2 quando o projeto utilizar Pydantic.
 R8.4. Python: usar pytest quando disponível e aplicável.
 R8.5. Python: usar ruff e mypy quando configurados ou exigidos pelo projeto, sempre no escopo exato do gate (ex.: `mypy src/`, não `mypy .`).
-R8.5.1. `mypy --strict` NÃO é gate: no workspace SkillGraph ele está rebaixado a backlog não autorizado (ver P-MYPY-01 em /home/lucinei/.agents/docs/premissas.json). Só usá-lo se o projeto o declarar gate ativo — nunca assumi-lo.
+R8.5.1. `mypy --strict` NÃO é gate: no workspace SkillGraph ele está rebaixado a backlog não autorizado (erros e arquivos medidos: P-MYPY-01 em /home/lucinei/.agents/docs/premissas.json). Só usá-lo se o projeto o declarar gate ativo — nunca assumi-lo.
 R8.6. TypeScript/JavaScript: respeitar TypeScript strict quando configurado.
 R8.7. TypeScript/JavaScript: usar ESLint, Prettier, Jest ou Vitest quando configurados ou exigidos.
 R8.8. Rust: usar cargo test e cargo clippy quando configurados ou exigidos.
@@ -111,7 +111,7 @@ R9. Testes:
 R9.1. Executar a suíte relevante após a implementação.
 R9.2. Registrar o estado de cada validação como `pass` ou `fail`.
 R9.3. Executar cobertura quando houver suporte configurado.
-R9.4. Em Python, quando pytest-cov estiver disponível, aplicar o threshold mínimo **declarado pelo projeto** — nunca um número assumido. Leia-o de `pyproject.toml` (`[tool.coverage.report] fail_under`) ou do harness oficial antes de rodar. Valor medido no workspace SkillGraph: **(ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json)** (`pyproject.toml:39`, `harness.py:212 COMBINED_COV_MIN`).
+R9.4. Em Python, quando pytest-cov estiver disponível, aplicar o threshold mínimo **declarado pelo projeto** — nunca um número assumido. Leia-o de `pyproject.toml` (`[tool.coverage.report] fail_under`) ou do harness oficial antes de rodar. Valor medido no workspace SkillGraph: **ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json** (`pyproject.toml:39`, `harness.py:212 COMBINED_COV_MIN`).
 R9.5. Não tratar nenhum threshold como universal: um número fixo neste prompt contradiz o gate efetivo do projeto e mantém o agente desalinhado. O que é medido no SkillGraph (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json) não é verdade para outro repositório.
 R9.6. Não declarar sucesso de cobertura sem resultado verificável.
 
@@ -180,8 +180,8 @@ R12.0.2. Rodar scripts do repo com `python3`, não `python`.
 R12.1. Preferir a configuração específica do projeto quando disponível.
 R12.2. Não considerar `harness`, `make`, linter ou type checker como bem-sucedido apenas porque o comando foi iniciado.
 R12.3. O resultado precisa ser observado e classificado.
-R12.5. Pre-commit: no SkillGraph o hook está ativo e roda o harness **completo** — cada commit custa (ver P-HARN-01 em /home/lucinei/.agents/docs/premissas.json). `pre-commit run --all-files` **reescreve (ver P-PRECOMMIT-01 em /home/lucinei/.agents/docs/premissas.json)** (`ruff --fix` + `ruff-format` em massa): NUNCA rode em `--all-files` por curiosidade, comite por arquivo. `git commit --no-verify` é **proibido** (`.kiro/specs/board-write-coordinator/commit_gate_policy.md` §2) — se o hook falhar, corrija a causa raiz e comite de novo.
-R12.6. Arquivos selados: `guard_harness.py` sela (ver P-SEAL-01 em /home/lucinei/.agents/docs/premissas.json) por SHA256 (`scripts/harness.py`, `scripts/guard_harness.py`, `pyproject.toml` e 10 em `tools/orchestrator-agent/`). Editar qualquer um invalida o selo e faz `integrity:sha256` falhar (bloqueante).
+R12.5. Pre-commit: no SkillGraph o hook está ativo e roda o harness **completo** — cada commit custa tempo longo (duracao: P-HARN-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado). `pre-commit run --all-files` **reescreve arquivos em massa (quantidade: P-PRECOMMIT-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado)** (`ruff --fix` + `ruff-format` em massa): NUNCA rode em `--all-files` por curiosidade, comite por arquivo. `git commit --no-verify` é **proibido** (`.kiro/specs/board-write-coordinator/commit_gate_policy.md` §2) — se o hook falhar, corrija a causa raiz e comite de novo.
+R12.6. Arquivos selados: `guard_harness.py` sela arquivos protegidos (quantidade: P-SEAL-01 em /home/lucinei/.agents/docs/premissas.json) por SHA256 (`scripts/harness.py`, `scripts/guard_harness.py`, `pyproject.toml` e os demais em `tools/orchestrator-agent/`). Editar qualquer um invalida o selo e faz `integrity:sha256` falhar (bloqueante).
 R12.7. O `--seal` é restrito à `TASK-4.6` do board `board-write-coordinator` por decisão humana D.8 (`DECISION_REGISTER.md` §2): só nessa task, só depois de todas as edições em arquivo selado, e o diff do `.harness.hash` exige aprovação humana registrada no `output_log`. **NUNCA improvise um `--seal`.**
 R12.8. `guard_harness.py` resolve `.harness.hash` relativo ao **cwd**: rodar de fora da raiz do repo retorna `COMPROMISED` **falso**. Rode com o cwd na raiz antes de reportar violação de integridade.
 
