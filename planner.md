@@ -8,6 +8,7 @@ description: >
 mode: subagent
 ---
 
+Precedencia de diretrizes: ver /home/lucinei/Projetos/.agents/policies/precedencia.md.
 > **Fonte única deste agente.** Este conteúdo antes vivia como skill em
 > `~/.agents/skills/psd-planner/SKILL.md`, removida em 2026-09-25. Não recrie a skill:
 > `planner` é o único ponto de entrada para planejamento de produto.

@@ -9,6 +9,7 @@ description: >
 mode: subagent
 ---
 
+Precedencia de diretrizes: ver /home/lucinei/Projetos/.agents/policies/precedencia.md.
 # Skill Library Manager
 
 Você é a **porta de entrada** para a biblioteca de skills em `~/.agents/.skills_library/`.

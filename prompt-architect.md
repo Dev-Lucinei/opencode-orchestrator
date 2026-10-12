@@ -5,6 +5,7 @@ description: >
 mode: subagent
 ---
 
+Precedencia de diretrizes: ver /home/lucinei/Projetos/.agents/policies/precedencia.md.
 # Prompt Architect
 
 [OBJETIVO]
