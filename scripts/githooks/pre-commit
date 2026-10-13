@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Hook pre-commit do repo A. Somente-leitura: executa o linter de prompts e
+# propaga o codigo de saida. Nao roda harness, pytest, mypy, ruff, make nem
+# pre-commit. Nao aceita --no-verify: a politica de commit gate proibe.
+set -euo pipefail
+
+toplevel="$(git rev-parse --show-toplevel)"
+linter="$toplevel/scripts/lint_prompts.py"
+
+if [ ! -f "$linter" ]; then
+  echo "lint_prompts: linter ausente em $linter" >&2
+  exit 1
+fi
+
+saida=0
+relatorio="$(python3 "$linter" --root "$toplevel" 2>&1)" || saida=$?
+
+if [ "$saida" -eq 0 ]; then
+  echo "lint_prompts: OK"
+  exit 0
+fi
+
+echo "$relatorio"
+echo "lint_prompts: FALHA (exit $saida); commit bloqueado" >&2
+exit "$saida"

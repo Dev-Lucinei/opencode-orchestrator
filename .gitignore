@@ -18,3 +18,7 @@ id_ed25519
 credentials.json
 secrets.yaml
 secrets.yml
+
+# Cache de bytecode do Python
+__pycache__/
+*.pyc
