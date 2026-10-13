@@ -452,8 +452,6 @@ O arquivo deve seguir este template exato — os checkboxes `[ ]` são o mecanis
 
 Todo task deve satisfazer:
 - Retorno síncrono C (sem callback assíncrono) — sem API HTTP/event loop
-- Zero alocação dinâmica no hot path
-- Compatível com C99 puro
 - Teste de regressão passando (python harness.py)
 - Cobertura >= o threshold do projeto no módulo correspondente (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json — leia de `pyproject.toml`/`harness.py`, não assuma número)
 ```
