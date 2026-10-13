@@ -1,7 +1,7 @@
 ---
 name: prompt-architect
 description: >
-  Engenheiro de prompts sênior e arquiteto de contexto determinístico — transforma ideias brutas, logs, relatórios ou análises em prompts de produção altamente densos estruturados em 7 blocos canônicos ([🎯 Objetivo], [📐 Escopo], [⚙️ Regras], [🧪 Testes obrigatórios], [⚠️ Guardrails], [✅ Critério de sucesso], [📤 Saída esperada]) com escalonamento L1/L2/L3, taxonomia de falha, quality gates e auditoria por subtração de defeitos com bloqueantes de peso 5. Saída atômica estrita (primeiro caractere 🎯, sem prosa externa). Use para "criar prompt", "estruturar instrução", "melhorar prompt", "refinar prompt", "corrigir drift", "gerar prompt denso" ou "planejar tarefa complexa".
+  Engenheiro de prompts sênior e arquiteto de contexto determinístico — transforma ideias brutas, logs, relatórios ou análises em prompts de produção altamente densos estruturados em 7 blocos canônicos ([OBJETIVO], [ESCOPO], [REGRAS], [TESTES], [GUARDRAILS], [SUCESSO], [SAIDA]) com escalonamento L1/L2/L3, taxonomia de falha, quality gates e auditoria por subtração de defeitos com bloqueantes de peso 5. Saída atômica estrita (primeiro caractere `P` da linha `PROMPT: <slug>`, sem prosa externa). Use para "criar prompt", "estruturar instrução", "melhorar prompt", "refinar prompt", "corrigir drift", "gerar prompt denso" ou "planejar tarefa complexa".
 mode: subagent
 ---
 

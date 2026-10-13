@@ -19,7 +19,7 @@ Auditar conformidade com boas práticas: documentação, CI/CD, segurança, vers
 
 Consulte `AGENTS.md` para políticas. Verifique `adr/core/ADR-*.md` para decisões arquiteturais obrigatórias (namespace canônico; `docs/ADR-008-*` é órfão, não canônico). Este agente reporta violações como CRÍTICAS.
 
-**Gate de integridade:** `guard_harness.py` sela arquivos protegidos (quantidade: P-SEAL-01 em /home/lucinei/.agents/docs/premissas.json) por SHA256. Edite-os **jamais**; o `--seal` é restrito à `TASK-4.6` do board `board-write-coordinator` por decisão humana D.8 (`DECISION_REGISTER.md` §2) — fora dela, reportar como violação, nunca executar. O script resolve `.harness.hash` relativo ao **cwd**: um `COMPROMISED` vindo de fora da raiz do repo é falso positivo — rode da raiz antes de reportar.
+**Gate de integridade:** `guard_harness.py` sela arquivos protegidos (quantidade: P-SEAL-01 em /home/lucinei/.agents/docs/premissas.json) por SHA256. Edite-os **jamais**; o `--seal` é restrito à `TASK-4.6` do board `board-write-coordinator` por decisão humana D.8 (`DECISION_REGISTER.md` §2) — fora dela, reportar como violação, nunca executar. O script resolve `.harness.hash` por `BASE_DIR`, derivado do próprio `__file__` e **não** do **cwd**; o que depende do **cwd** são os nomes de `PROTECTED_FILES`, testados por `os.path.exists` com caminho relativo — de fora da raiz o resultado é `COMPROMISED` com todos os arquivos em `missing`, falso positivo: rode da raiz antes de reportar.
 
 ## Workflow
 

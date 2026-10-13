@@ -113,7 +113,7 @@ R9. Testes:
 R9.1. Executar a suíte relevante após a implementação.
 R9.2. Registrar o estado de cada validação como `pass` ou `fail`.
 R9.3. Executar cobertura quando houver suporte configurado.
-R9.4. Em Python, quando pytest-cov estiver disponível, aplicar o threshold mínimo **declarado pelo projeto** — nunca um número assumido. Leia-o de `pyproject.toml` (`[tool.coverage.report] fail_under`) ou do harness oficial antes de rodar. Valor medido no workspace SkillGraph: **ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json** (`pyproject.toml:39`, `harness.py:212 COMBINED_COV_MIN`).
+R9.4. Em Python, quando pytest-cov estiver disponível, aplicar o threshold mínimo **declarado pelo projeto** — nunca um número assumido. Leia-o de `pyproject.toml` (`[tool.coverage.report] fail_under`) ou do harness oficial antes de rodar. Valor medido no workspace SkillGraph: **ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json** (`pyproject.toml`, `harness.py` COMBINED_COV_MIN).
 R9.5. Não tratar nenhum threshold como universal: um número fixo neste prompt contradiz o gate efetivo do projeto e mantém o agente desalinhado. O que é medido no SkillGraph (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json) não é verdade para outro repositório.
 R9.6. Não declarar sucesso de cobertura sem resultado verificável.
 
@@ -185,7 +185,7 @@ R12.3. O resultado precisa ser observado e classificado.
 R12.5. Pre-commit: no SkillGraph o hook está ativo e roda o harness **completo** — cada commit custa tempo longo (duracao: P-HARN-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado). `pre-commit run --all-files` **reescreve arquivos em massa (quantidade: P-PRECOMMIT-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado)** (`ruff --fix` + `ruff-format` em massa): NUNCA rode em `--all-files` por curiosidade, comite por arquivo. `git commit --no-verify` é **proibido** (`.kiro/specs/board-write-coordinator/commit_gate_policy.md` §2) — se o hook falhar, corrija a causa raiz e comite de novo.
 R12.6. Arquivos selados: `guard_harness.py` sela arquivos protegidos (quantidade: P-SEAL-01 em /home/lucinei/.agents/docs/premissas.json) por SHA256 (`scripts/harness.py`, `scripts/guard_harness.py`, `pyproject.toml` e os demais em `tools/orchestrator-agent/`). Editar qualquer um invalida o selo e faz `integrity:sha256` falhar (bloqueante).
 R12.7. O `--seal` é restrito à `TASK-4.6` do board `board-write-coordinator` por decisão humana D.8 (`DECISION_REGISTER.md` §2): só nessa task, só depois de todas as edições em arquivo selado, e o diff do `.harness.hash` exige aprovação humana registrada no `output_log`. **NUNCA improvise um `--seal`.**
-R12.8. `guard_harness.py` resolve `.harness.hash` por `BASE_DIR`, derivado de `__file__` e não do **cwd** (`guard_harness.py:9-10`): rodar de fora da raiz do repo não produz `COMPROMISED` falso.
+R12.8. `guard_harness.py` resolve `.harness.hash` por `BASE_DIR`, derivado de `__file__` e não do **cwd** (`guard_harness.py`): rodar de fora da raiz do repo produz `COMPROMISED` falso com todos os arquivos em `missing`, porque os nomes de `PROTECTED_FILES` são testados por `os.path.exists` com caminho relativo.
 
 R13. Falhas:
 R13.1. Classificar falhas como `flaky`, `ambiente` ou `logica` antes do novo teste quando essa classificação for aplicável.

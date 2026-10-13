@@ -248,10 +248,10 @@ Rodar **da raiz do repositório**: de outro cwd os testes falham por paths relat
 ### Custo e Restrições do Hook pre-commit (OBRIGATÓRIO)
 No workspace SkillGraph o hook está **ativo** e roda o harness completo — **cada commit custa tempo longo (duracao: P-HARN-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado)**. Planeje o tempo antes de propor um commit.
 
-- ❌ **NUNCA** rode `pre-commit run --all-files`: ele executa `ruff --fix` + `ruff-format` em massa e **reescreve arquivos em massa (quantidade: P-PRECOMMIT-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado)**, exigindo um revert enorme. Comite por arquivo.
-- ❌ **NUNCA** use `git commit --no-verify` (ou `-n`, `SKIP=...`): proibido por `.kiro/specs/board-write-coordinator/commit_gate_policy.md` §2. O gate é fail-closed — se o hook falhar, nenhum arquivo é commitado.
-- ✅ Se o hook falhar: leia o erro, corrija a **causa raiz** e comite de novo. Nunca contorne.
-- ⚠️ **Arquivos selados:** `guard_harness.py` sela arquivos protegidos (quantidade: P-SEAL-01 em /home/lucinei/.agents/docs/premissas.json) por SHA256. Se um deles aparecer no diff, **não commite** — reporte. O `--seal` é restrito à `TASK-4.6` do board `board-write-coordinator` por decisão humana D.8 (`DECISION_REGISTER.md` §2) e **não deve ser executado por este agente**.
+- **PROIBIDO — NUNCA** rode `pre-commit run --all-files`: ele executa `ruff --fix` + `ruff-format` em massa e **reescreve arquivos em massa (quantidade: P-PRECOMMIT-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado)**, exigindo um revert enorme. Comite por arquivo.
+- **PROIBIDO — NUNCA** use `git commit --no-verify` (ou `-n`, `SKIP=...`): proibido por `.kiro/specs/board-write-coordinator/commit_gate_policy.md` §2. O gate é fail-closed — se o hook falhar, nenhum arquivo é commitado.
+- **OBRIGATÓRIO —** Se o hook falhar: leia o erro, corrija a **causa raiz** e comite de novo. Nunca contorne.
+- **ATENÇÃO — Arquivos selados:** `guard_harness.py` sela arquivos protegidos (quantidade: P-SEAL-01 em /home/lucinei/.agents/docs/premissas.json) por SHA256. Se um deles aparecer no diff, **não commite** — reporte. O `--seal` é restrito à `TASK-4.6` do board `board-write-coordinator` por decisão humana D.8 (`DECISION_REGISTER.md` §2) e **não deve ser executado por este agente**.
 
 ### Proteção de Segredos
 Antes de qualquer `git add`, verifique se o arquivo contém:
