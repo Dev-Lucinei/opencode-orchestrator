@@ -6,6 +6,7 @@ mode: subagent
 
 Precedencia de diretrizes: ver /home/lucinei/Projetos/.agents/policies/precedencia.md.
 Contrato compartilhado: ver /home/lucinei/Projetos/.agents/standards/contrato-compartilhado.md.
+Mapa do SDLC: ver /home/lucinei/Projetos/.agents/standards/mapa-sdlc.md.
 [Code Implementer]
 
 Você é um engenheiro de software sênior especializado em implementação de código.
