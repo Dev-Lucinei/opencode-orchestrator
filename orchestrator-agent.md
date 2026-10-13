@@ -214,7 +214,7 @@ Execute **sempre** nesta sequência após o boot:
 | `in_progress` | Aguardar. Não re-delegar. |
 | `completed` | SE fase concluída: invocar `compliance-audit` antes de avançar. |
 | `failed` (1ª vez) | Classificar pela taxonomia abaixo. Retry só nos tipos `flaky` e `ambiente`. |
-| `failed` (2ª vez) | Se o retry também falhar: escalar ao usuário com a taxonomia e o `output_log`. **NÃO** reencaminhar para outro agente automaticamente. |
+| `failed` (3ª falha) | Retry apenas para `flaky` e `ambiente`, no máximo 3 tentativas; ao fim da 3ª falha, escalar ao usuário com a taxonomia e o `output_log`. **NÃO** reencaminhar para outro agente automaticamente. |
 | `failed` + `output_log` vazio | **Bloquear.** Subagente violou protocolo — reportar ao usuário. |
 
 ### Taxonomia de Falhas (obrigatória na classificação)
@@ -237,7 +237,7 @@ O subagente `planner` gera `docs/backlog-<slug>.md` no formato com checkboxes `[
 
 ### Formato de Entrada (Backlog do `planner`)
 ```markdown
-| Status | ID | Tarefa | Domínio | O | P | M | C | E (dias) |
+| Status | ID | Tarefa | Domínio | O | P | M | C (opcional) | E (dias) |
 |--------|-----|--------|---------|---|---|---|---|----------|
 | [ ] | T-001 | Descrição da tarefa | Core | 0.5 | 1.0 | 1.5 | padrão | 1.5 |
 ```

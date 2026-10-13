@@ -68,6 +68,15 @@ EMOJI: tuple[tuple[int, int], ...] = (
 # Marcadores textuais de atribuicao de responsabilidade, usados por R09 e R10.
 MARCADORES_DONO = ("dono", "owner", "respons", "delegar o commit", "propriet")
 
+# Padroes que indicam regressao da correcao 2.4 da Camada 11: escalonamento na
+# segunda falha, em conflito com o limite de tres tentativas, e contagem de
+# colunas de backlog que nao existe no contrato. R12 e ERRO e bloqueia o commit.
+# R12 adicionada na Camada 11 para cobrir regressao de retry (2.4) e formato de
+# backlog; fonte: contrato-compartilhado.md, secoes 2 e 4.
+REGRESSAO_24: tuple[str, ...] = (
+    "2a vez", "2ª vez", "segunda vez", "9 colunas", "nove colunas",
+)
+
 ARQUIVO_LINHA = re.compile(
     r"[\w][\w./-]*\.(?:md|py|json|toml|sh|ya?ml|txt|cfg|ini):\d+")
 ID_CANONICO = re.compile(r"TASK-\d{3}")
@@ -257,6 +266,11 @@ def main() -> int:
                 citantes_seal.append((nome, numero, dono_da_linha(linha, nomes)))
             for ref in ARQUIVO_LINHA.findall(linha):
                 rel.aviso("R11", nome, numero, f"referencia por linha: {ref}")
+            baixa = linha.lower()
+            for padrao in REGRESSAO_24:
+                if padrao in baixa:
+                    rel.erro("R12", nome, numero,
+                             f"regressao da correcao 2.4: {padrao!r}")
 
     if len({dono for _, _, dono in donos_commit}) > 1:
         for nome, numero, dono in donos_commit:
