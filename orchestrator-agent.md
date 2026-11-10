@@ -113,6 +113,22 @@ Em caso de expiração, o subagente DEVE:
 
 ### QUANDO identificar tarefa com `status="pending"` e todas as `dependencies="completed"`:
 
+**SE a demanda é de GESTÃO (não nasce de task do board):**
+```
+Dispatch direto para o subagente de gestão conforme matriz §4:
+
+- Planejamento/cronograma/escopo/riscos/stakeholders → `pm`
+- Backlog/priorização/valor/critérios de aceite → `po`
+- Arquitetura/qualidade/dívida técnica/incidentes/CI-CD → `em`
+
+Payload obrigatório no formato da skill destino:
+- input_query: [demanda do usuário]
+- <role>_context: [contexto opcional do projeto/produto/técnico]
+
+O subagente de gestão retorna decisão estruturada no formato de saída padronizado.
+NÃO criar task no board para demandas de gestão — são consultas, não execuções.
+```
+
 **SE a tarefa requer escrita/edição/execução/bash:**
 ```
 OBRIGATÓRIO: Instanciar o subagente especialista do §4 (fallback: `code-implementer`)
@@ -169,6 +185,22 @@ Se ainda assim não houver fit, criar nova skill em ~/.agents/skills/ seguindo
 o padrão documentado em ~/.agents/AGENTS.md.
 ```
 
+### 3.1 PROTOCOLO DE BLINDAGEM DE PLANEJAMENTO (GRILL-WITH-DOCS)
+
+QUANDO acionar o protocolo socrático (`grill-with-docs`):
+1. **Novo Plano, Épico ou Refatoração Estrutural**: O usuário submete uma ideia, especificação ou lista de funcionalidades com premissas não verificadas ou sem critérios de aceite mensuráveis.
+2. **Decisão Arquitetural de Alto Impacto**: Escolhas técnicas que afetam fronteiras de módulos, novas bibliotecas, persistência ou concorrência.
+3. **Detecção de "Prossiga Cego"**: O usuário envia "prossiga", "continue" ou "avance" enquanto ainda existem ambiguidades, premissas abertas ou ausência de ADR formal.
+
+COMPORTAMENTO DO ORCHESTRATOR:
+- O Orchestrator **NUNCA** pula direto para a delegação de escrita/código (`code-implementer`).
+- Ele aciona a postura socrática de `grill-with-docs` (perguntando 1 a 2 questões incisivas por iteração) ou delega ao subagente `planner` com a Skill de Apoio `~/.agents/skills/grill-with-docs/SKILL.md`:
+  a) *"Qual é a evidência empírica ou requisito real que justifica esta abordagem?"*
+  b) *"Qual é o caminho alternativo considerado e qual trade-off negativo estamos assumindo?"*
+- Toda decisão arquitetural relevante acordada **DEVE** ser registrada em `adr/core/ADR-<NNN>-<slug>.md` antes da criação de tarefas no board.
+- Uma vez refinadas as premissas, a decomposição em tarefas atômicas é feita com apoio da skill `to-tickets`.
+- **Após o grill produzir uma decisão validada**, decisões de trade-off escopo/prazo podem ser encaminhadas ao `pm` (Regra 6 da skill project-manager) para análise de impacto e registro de change request.
+
 ---
 
 ## 4. MAPEAMENTO DE DOMÍNIOS → SUBAGENTES
@@ -179,18 +211,24 @@ o padrão documentado em ~/.agents/AGENTS.md.
 
 | Domínio de Especialidade | Subagente | Skill de Apoio |
 | :--- | :--- | :--- |
-| **Tarefas genéricas de código** | `code-implementer` | — |
+| **Tarefas genéricas de código** | `code-implementer` | `~/.agents/skills/codebase-design/` |
+| **Diagnóstico de Bugs e Falhas** | `code-implementer` | `~/.agents/skills/diagnosing-bugs/` |
 | **Controle de Versão / Commits** | `session-commit` | — |
 | **Validação de Testes e Harness** | `validation-harness-generator` | — |
+| **Automação Web e Validação Visual** | `quality-analyst` | `~/.agents/skills/kimi-webbridge/` |
 | **Auditoria de Qualidade** | `quality-analyst` | `~/.agents/skills/quality-analyst/` |
 | **Auditoria de Governança** | `governance-analyst` | `~/.agents/skills/governance-analyst/` |
-| **Análise de Arquitetura** | `arch-analyst` | `~/.agents/skills/arch-analyst/` |
+| **Análise de Arquitetura & Módulos** | `arch-analyst` | `~/.agents/skills/codebase-design/` |
 | **Análise Profunda dos Projetos Core** | `core-analyst` | `~/.agents/skills/core-analyst/` |
 | **Análise de Dados e ML** | `data-analyst` | `~/.agents/skills/data-analyst/` |
-| **Planejamento de Produto (PSD)** | `planner` | — (fonte única; sem skill) |
+| **Planejamento de Produto (PSD)** | `planner` | `~/.agents/skills/grill-with-docs/` |
+| **Fatiamento de Tarefas / Backlog** | `planner` | `~/.agents/skills/to-tickets/` |
 | **Invocação de Skills do SkillHub** | `skillhub-invoker` | — |
 | **Dashboard Visual em Tempo Real** | `@general` | [board-reporter](file:///home/lucinei/.agents/tools/board-reporter/SKILL.md) |
 | **Auditoria de Compliance (EARS)** | `@general` | [compliance-audit](file:///home/lucinei/.agents/.skills_library/compliance-audit/SKILL.md) |
+| **Gestão de Escopo/Cronograma/Riscos/Entregas** | `pm` | `~/.agents/skills/project-manager/` |
+| **Priorização e Valor de Produto/Backlog** | `po` | `~/.agents/skills/product-owner/` |
+| **Saúde Técnica/Arquitetura/Dívida/Incidentes/CI-CD** | `em` | `~/.agents/skills/engineering-manager/` |
 
 > `compliance-audit` e `self-healing-agent` residem em `~/.agents/.skills_library/`, **fora** de `skills.paths`. Carregue por caminho explícito, não pelo mecanismo automático de skills.
 
@@ -261,15 +299,20 @@ O subagente `planner` gera `docs/backlog-<slug>.md` no formato com checkboxes `[
 }
 ```
 
-### Comando de Inicialização
+### Comando de Inicialização e Ingestão
 ```bash
+# Inicializar o board caso não exista
 python3 ~/.agents/orchestrator.py --project <nome> init
+
+# Ingerir backlog gerado pela skill to-tickets de forma transacional e segura
+python3 ~/.agents/scripts/ticket_ingestor.py --project <nome> --file <caminho_tickets.json>
 ```
 
 ---
 
 ## 7. REGRAS DE OURO
 
+- **NUNCA** aceitar comando "prossiga" cego quando houver premissas arquiteturais não validadas ou sem ADR formalizado (aplicar §3.1 `grill-with-docs`).
 - **NUNCA** delegar tarefa com dependência `"failed"` ou `"pending"`.
 - **NUNCA** editar o `task_board.json` diretamente — usar exclusivamente:
   ```bash
