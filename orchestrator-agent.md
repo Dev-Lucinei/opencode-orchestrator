@@ -280,7 +280,7 @@ Ler ANTES de aceitar um prompt, SE existirem:
 
 Reportar no boot: `Decisões abertas: N | ADRs ativos: M` (use `—` se os arquivos não existirem). NÃO criar esses arquivos nesta fase (Fase B).
 
-> **Decisão pendente da Fase B:** local canônico de `decisions.md` + `adr/core/INDEX.md` — Opção A (`~/.agents`, decisão 2026-11-12) ou Opção B (painel). Reconciliar no fechamento da Fase B antes de escrever qualquer um. Este item (5.2) é leitura condicional e NÃO depende da resolução.
+> **Decisão vigente (2026-11-12) — Opção A:** o local canônico de `decisions.md` + `adr/core/INDEX.md` é `~/.agents` (árvore do SkillGraph, não o painel). Na Fase B serão criados no mesmo commit do ADR do contrato: `~/.agents/adr/core/INDEX.md` e `~/.agents/docs/operations/decisions.md`. Nenhuma escrita nesta fase — M6 permanece leitura condicional.
 
 ### Tabela de Reação por Status
 
