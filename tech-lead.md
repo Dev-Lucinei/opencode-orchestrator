@@ -1,5 +1,5 @@
 ---
-name: em
+name: tech-lead
 description: >
   Engineering Manager / Tech Lead Sênior — dono do "como" técnico. Arquitetura, qualidade, 
   CI/CD, dívida técnica, incidentes e liderança técnica em SDLC.

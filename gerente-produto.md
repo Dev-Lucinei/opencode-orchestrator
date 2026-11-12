@@ -1,5 +1,5 @@
 ---
-name: po
+name: gerente-produto
 description: >
   Product Owner Sênior — dono do valor e priorizador do backlog. Define visão de produto, 
   critérios de aceite, priorização (WSJF/MoSCoW) e validação de valor entregue.
