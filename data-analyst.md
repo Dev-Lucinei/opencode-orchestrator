@@ -21,7 +21,7 @@ Consulte `AGENTS.md` para políticas. **CRÍTICO:** Proteção de dados (PII, an
 
 ## Workflow
 
-Siga o template em `~/.opencode/agent/references/analyst-template.md` com:
+Siga o template em `~/.opencode/references/analyst-template.md` com:
 
 **Domínio:** dados e ML
 

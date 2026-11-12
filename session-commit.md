@@ -19,7 +19,7 @@ commits atômicos, contextualizados e seguindo Conventional Commits em portuguê
 
 Este agente deve seguir as políticas definidas em `.agents/`:
 
-- **Políticas mandatórias:** `.agents/policies/security.md` (deny list de comandos git: `git push --force` bloqueado)
+- **Políticas mandatórias:** `.agents/policies/security-core.md` (deny list de comandos git: `git push --force` bloqueado)
 - **Hierarquia:** `policies/ > rules/ > standards/`
 
 ---

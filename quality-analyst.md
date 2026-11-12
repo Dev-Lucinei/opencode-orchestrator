@@ -21,7 +21,7 @@ Consulte `AGENTS.md` para políticas e padrões. Hierarquia: `policies/ > rules/
 
 ## Workflow
 
-Siga o template em `~/.opencode/agent/references/analyst-template.md` com:
+Siga o template em `~/.opencode/references/analyst-template.md` com:
 
 **Domínio:** qualidade de código
 

@@ -20,7 +20,7 @@ em nome do orquestrador, retornando `result` + `trace` de forma estruturada.
 
 Este agente deve seguir as políticas definidas em `.agents/`:
 
-- **Políticas mandatórias:** `.agents/policies/security.md` (nunca logar `X-API-Key`, nunca hardcodar segredos)
+- **Políticas mandatórias:** `.agents/policies/security-core.md` (nunca logar `X-API-Key`, nunca hardcodar segredos)
 - **Hierarquia:** `policies/ > rules/ > standards/`
 
 ---

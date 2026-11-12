@@ -21,7 +21,7 @@ Consulte `AGENTS.md` para quality gates e stack defaults. Hierarquia: `policies/
 
 ## Workflow
 
-Siga o template em `~/.opencode/agent/references/analyst-template.md` com:
+Siga o template em `~/.opencode/references/analyst-template.md` com:
 
 **Domínio:** implementação de código
 
