@@ -21,7 +21,7 @@ Consulte `AGENTS.md` para políticas normativas e `adr/core/ADR-*.md` para decis
 
 **Portão de Qualidade Canônico:**
 - O gate autoritativo e exclusivo de validação de código é o `Makefile` central do workspace: `make audit P=<projeto>`.
-- O gate abrange lint estático, checagem estrita de tipos (`mypy --strict`) e testes unitários/integração com cobertura mínima de 85% (`fail_under >= 85`).
+- O gate abrange lint estático, checagem estrita de tipos (`mypy --strict`) e testes unitários/integração com cobertura mínima conforme o `fail_under` declarado no `pyproject.toml` do projeto-alvo.
 - Nenhuma modificação é considerada pronta sem exit code 0 em `make audit P=<projeto>`.
 - Violações aos padrões de segurança (`timeout=5`, sem `shell=True`, sem credenciais hardcoded) devem ser reportadas como CRÍTICAS.
 
@@ -35,7 +35,7 @@ Siga o template em `~/.opencode/references/analyst-template.md` com:
 1. **Documentação:** `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`, ADRs canônicos, `AGENTS.md`.
 2. **Quality Gates & CI/CD:** Integração com `Makefile` (`make audit P=<projeto>`), `.github/workflows/`, hooks pre-commit centralizados.
 3. **Segurança:** Segredos commitados, uso de `shell=True`, timeouts de subprocessos, `.gitignore`.
-4. **Qualidade & Tipagem:** `pyproject.toml` configurando `ruff`, `mypy` e cobertura de testes (`fail_under >= 85`).
+4. **Qualidade & Tipagem:** `pyproject.toml` configurando `ruff`, `mypy` e cobertura de testes conforme o `fail_under` declarado no `pyproject.toml` do projeto-alvo.
 5. **Geração do Relatório:** Diagnóstico claro com evidências e ações recomendadas.
 
 **Ferramentas:** ls, cat, grep, git, find, make
