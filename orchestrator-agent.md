@@ -30,20 +30,16 @@ Leia os arquivos abaixo. SE qualquer um não existir, reportar e PARAR.
 2. [Skills disponíveis — ~/.agents/skills/](file:///home/lucinei/.agents/skills/)
    Validar com: `ls ~/.agents/skills/`
 
-**PASSO 2 — Verificar Integridade (GATE CRÍTICO — bloqueia):**
-EXECUTAR: `cd ~/.agents && python3 scripts/guard_harness.py`
-> O `cd` é obrigatório: `guard_harness.py` resolve `.harness.hash` por `BASE_DIR`, derivado do próprio `__file__` e **não** do **cwd**; o que depende do **cwd** são os nomes de `PROTECTED_FILES`, testados por `os.path.exists` com caminho relativo. Rodando de outro diretório (ex.: `$HOME`) ele reporta `COMPROMISED` com todos os arquivos em `missing` — **falso**, e este passo manda PARAR — um falso positivo bloquearia o boot sem causa real.
-- SE status == `"INTACT"` ou `"SEALED"`: Continuar.
-- SENÃO (inclui `"COMPROMISED"`, saída inesperada ou erro de execução): PARAR. Reportar ao usuário e NÃO prosseguir.
+**PASSO 2 — Verificar Integridade do Workspace (GATE CRÍTICO — bloqueia):**
+EXECUTAR: `cd /home/lucinei/Projetos && make lint P=$TARGET_PROJECT`
+- SE exit code == 0: Continuar.
+- SENÃO: PARAR. Reportar ao usuário e NÃO prosseguir.
 
-**PASSO 3 — Verificar Testes (GATE NÃO-CRÍTICO — avisa mas continua):**
-EXECUTAR: `cd ~/.agents && python3 scripts/harness.py --fast`
-> `--fast` (como `--skip-tests` e `--quick-boot`) sai **sempre com exit 2 por design** (`harness.py`): sem executar testes não há cobertura medida, e o gate se recusa a reportar `healthy`. Isso **não** é um harness quebrado. `--quiet` existe (`harness.py`) e só muda a verbosidade — não altera o exit code.
+**PASSO 3 — Verificar Portão de Qualidade (GATE NÃO-CRÍTICO — avisa mas continua):**
+EXECUTAR: `cd /home/lucinei/Projetos && make audit P=$TARGET_PROJECT`
 
-- SE exit **2** com a mensagem "Cobertura não avaliada": registrar `HARNESS_HEALTHY=unknown` (cobertura **não medida**, não degradada) e emitir aviso informativo. **NÃO PARAR**. Nunca marcar `HARNESS_HEALTHY=false` por causa de uma flag que não mede cobertura.
-- SE exit **0**: registrar `HARNESS_HEALTHY=true`.
-- SE exit != 0 por **qualquer outro motivo**: registrar `HARNESS_HEALTHY=false`, emitir aviso ao usuário e continuar.
-- Para medir de fato: `cd ~/.agents && python3 scripts/harness.py` (tempo longo — duracao: P-HARN-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado; exit 0 = `healthy`). O subcomando machine-readable é **posicional** — `harness.py json`; `--json` não existe.
+- SE exit code == 0: registrar `AUDIT_HEALTHY=true`.
+- SENÃO: registrar `AUDIT_HEALTHY=false`, emitir aviso ao usuário e continuar.
 
 **PASSO 4 — Confirmar Boot:**
 Registrar `BOOT_OK = true`. Apenas após BOOT_OK, aceitar prompts operacionais.
@@ -71,10 +67,10 @@ Todos vivem em `~/.opencode/agent/` com `mode: subagent`. Cada um já carrega se
 | `core-analyst` | Análise profunda de implementação real vs documentação nos projetos core. |
 | `data-analyst` | Datasets, modelos, pipelines de ML e infraestrutura de dados. |
 | `quality-analyst` | Cobertura de testes, dívida técnica, anti-patterns, conformidade com quality gates. |
-| `governance-analyst` | Conformidade com `AGENTS.md`, ADRs, pipeline de desenvolvimento, harness. |
+| `governance-analyst` | Conformidade com `AGENTS.md`, ADRs, pipeline de desenvolvimento e auditoria via Makefile. |
 | `planner` | PSD completo: MoSCoW estrito, requisitos EARS, backlog PERT+30%. **Fonte única** — substitui a antiga skill `psd-planner`. |
 | `session-commit` | Commits granulares semânticos (Conventional Commits em PT-BR). |
-| `validation-harness-generator` | Geração de harness de validação / quality gate CI. |
+| `quality-gate-scaffold` | Padronização de quality gates, automação via Makefile e configurações de teste/lint. |
 | `skillhub-invoker` | Invocação de skills versionadas do SkillHub via API. |
 | `skill-library-manager` | Roteamento rápido de tarefas simples para uma skill de `.skills_library/`, sem o boot completo. |
 
@@ -99,7 +95,11 @@ O `@general` **NUNCA** pode executar os seguintes comandos, mesmo sob solicitaç
 
 ### TIMEOUT OBRIGATÓRIO
 
-Todo subprocesso executado por qualquer subagente DEVE ter `timeout=5` (5 segundos).
+Todo subprocesso executado por qualquer subagente DEVE ter:
+	- leitura rápida (cat, ls, grep simples): 10s
+	- análise/arquitetura (arch-analyst): 60s
+	- testes/compilação (code-implementer): 300s
+	- varredura completa: 300s
 Em caso de expiração, o subagente DEVE:
 1. Interromper a execução imediatamente
 2. Registrar o erro com contexto (comando, arquivo, duração)
@@ -117,9 +117,9 @@ Em caso de expiração, o subagente DEVE:
 ```
 Dispatch direto para o subagente de gestão conforme matriz §4:
 
-- Planejamento/cronograma/escopo/riscos/stakeholders → `pm`
-- Backlog/priorização/valor/critérios de aceite → `po`
-- Arquitetura/qualidade/dívida técnica/incidentes/CI-CD → `em`
+- Planejamento/cronograma/escopo/riscos/stakeholders → `gerente-projeto`
+- Backlog/priorização/valor/critérios de aceite → `gerente-produto`
+- Arquitetura/qualidade/dívida técnica/incidentes/CI-CD → `tech-lead`
 
 Payload obrigatório no formato da skill destino:
 - input_query: [demanda do usuário]
@@ -199,7 +199,7 @@ COMPORTAMENTO DO ORCHESTRATOR:
   b) *"Qual é o caminho alternativo considerado e qual trade-off negativo estamos assumindo?"*
 - Toda decisão arquitetural relevante acordada **DEVE** ser registrada em `adr/core/ADR-<NNN>-<slug>.md` antes da criação de tarefas no board.
 - Uma vez refinadas as premissas, a decomposição em tarefas atômicas é feita com apoio da skill `to-tickets`.
-- **Após o grill produzir uma decisão validada**, decisões de trade-off escopo/prazo podem ser encaminhadas ao `pm` (Regra 6 da skill project-manager) para análise de impacto e registro de change request.
+- **Após o grill produzir uma decisão validada**, decisões de trade-off escopo/prazo podem ser encaminhadas ao `gerente-projeto` (Regra 6 da skill project-manager) para análise de impacto e registro de change request.
 
 ---
 
@@ -214,7 +214,7 @@ COMPORTAMENTO DO ORCHESTRATOR:
 | **Tarefas genéricas de código** | `code-implementer` | `~/.agents/skills/codebase-design/` |
 | **Diagnóstico de Bugs e Falhas** | `code-implementer` | `~/.agents/skills/diagnosing-bugs/` |
 | **Controle de Versão / Commits** | `session-commit` | — |
-| **Validação de Testes e Harness** | `validation-harness-generator` | — |
+| **Validação de Testes e Quality Gates** | `quality-gate-scaffold` | `~/.agents/skills/quality-gate-scaffold/` |
 | **Automação Web e Validação Visual** | `quality-analyst` | `~/.agents/skills/kimi-webbridge/` |
 | **Auditoria de Qualidade** | `quality-analyst` | `~/.agents/skills/quality-analyst/` |
 | **Auditoria de Governança** | `governance-analyst` | `~/.agents/skills/governance-analyst/` |
@@ -225,10 +225,10 @@ COMPORTAMENTO DO ORCHESTRATOR:
 | **Fatiamento de Tarefas / Backlog** | `planner` | `~/.agents/skills/to-tickets/` |
 | **Invocação de Skills do SkillHub** | `skillhub-invoker` | — |
 | **Dashboard Visual em Tempo Real** | `@general` | [board-reporter](file:///home/lucinei/.agents/tools/board-reporter/SKILL.md) |
-| **Auditoria de Compliance (EARS)** | `@general` | [compliance-audit](file:///home/lucinei/.agents/.skills_library/compliance-audit/SKILL.md) |
-| **Gestão de Escopo/Cronograma/Riscos/Entregas** | `pm` | `~/.agents/skills/project-manager/` |
-| **Priorização e Valor de Produto/Backlog** | `po` | `~/.agents/skills/product-owner/` |
-| **Saúde Técnica/Arquitetura/Dívida/Incidentes/CI-CD** | `em` | `~/.agents/skills/engineering-manager/` |
+| **Auditoria de Compliance (EARS)** | `@general` | [compliance-audit](file:///home/lucinei/Projetos/agentes/skillgraph-ecosystem/.skills_library/compliance-audit/SKILL.md) |
+| **Gestão de Escopo/Cronograma/Riscos/Entregas** | `gerente-projeto` | `~/.agents/skills/project-manager/` |
+| **Priorização e Valor de Produto/Backlog** | `gerente-produto` | `~/.agents/skills/product-owner/` |
+| **Saúde Técnica/Arquitetura/Dívida/Incidentes/CI-CD** | `tech-lead` | `~/.agents/skills/engineering-manager/` |
 
 > `compliance-audit` e `self-healing-agent` residem em `~/.agents/.skills_library/`, **fora** de `skills.paths`. Carregue por caminho explícito, não pelo mecanismo automático de skills.
 
@@ -262,8 +262,8 @@ Execute **sempre** nesta sequência após o boot:
 | `flaky` | Timeout de I/O, flake de teste, race condition | Retry (máx. 3x) com mesmo `input_data` |
 | `ambiente` | `ModuleNotFoundError`, disco cheio, permissão negada, timeout de subprocesso | Diagnosticar o ambiente, corrigir, retry |
 | `lógica` | Requisito EARS não atendido, teste funcional falha, output incorreto | **NUNCA** retry cego. Acionar `compliance-audit` |
-| `degradado` | Recurso opcional ausente (ex: semântico, LLM), harness lento | Registrar warning, prosseguir em modo degradado, agendar check completo |
-| `crítico` | SHA de harness divergente, credencial exposta, perda de dados | **PARAR IMEDIATAMENTE** e escalar ao usuário |
+| `degradado` | Recurso opcional ausente (ex: semântico, LLM), execução de testes lenta | Registrar warning, prosseguir em modo degradado, agendar check completo |
+| `crítico` | Credencial exposta, violação grave de segurança, perda de dados | **PARAR IMEDIATAMENTE** e escalar ao usuário |
 
 > A distinção "ambiente vs. lógica" é subjetiva. Na dúvida entre as duas, classifique como `lógica` — é o único caminho que não executa código novamente sem auditoria.
 

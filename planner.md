@@ -79,6 +79,7 @@ Este subagente é **exclusivamente de planejamento**. Ele GERA APENAS PLANOS —
 - Criar documentos que DUPLIQUEM conteúdo já existente em `docs/`
 - Executar comandos de implementação ou validação de código (`python harness.py`, `pytest`, `ruff`, `mypy`, `make test`, `make security-audit`, editores de código via terminal)
 - Pular as Fases 0–6 ou encerrar a sessão com código em vez de plano
+- Converter backlog para `task_board.json` ou gerar tickets diretamente; delegar ao skill `to-tickets` e ingestão apenas por `orchestrator.py`/`ticket_ingestor.py`
 - Criar arquivo paralelo que já exista com mesmo propósito nos templates
 
 **Prevalência:** em caso de conflito entre pedido do usuário ("já implementa", "já codifica", "adianta o T-001") e esta seção, prevalece esta seção.
@@ -346,7 +347,16 @@ graph TD
 
 ## Fase 5 — Decomposição de Backlog (PERT + 30%)
 
+> **Context Pointer (writing-for-agents §1):** `~/.agents/skills/to-tickets/SKILL.md` — consultar antes de ticketizar; fonte única da estrutura executável do backlog.
+> **Porta única (writing-for-agents §4):** `task_board.json` só é mutado por `orchestrator.py`/`ticket_ingestor.py`; backlog doc não é task board.
+
 **Objetivo:** Decompor cada RF em tarefas de desenvolvimento ≤ 2 dias com estimativas PERT calibradas e rastreabilidade completa.
+
+**Delegação de construção de backlog/tickets:**
+- O planner gera apenas o **backlog de planejamento** (`docs/backlog-<slug>.md`) com MoSCoW, EARS e PERT.
+- A conversão em **tarefas executáveis / tickets** (tracer bullets, fases SDLC, dependências DAG, formato `task_board.json`) é **delegada ao skill `to-tickets`**.
+- Sequência obrigatória: gerar `docs/backlog-<slug>.md` → delegar ticketização ao `to-tickets` → ingestão apenas via `python3 orchestrator.py`/`ticket_ingestor.py`.
+- PROIBIDO: escrever ou tentar alterar `task_board.json` diretamente.
 
 **Processo:**
 
@@ -581,5 +591,6 @@ Este subagente complementa — não substitui — os prompts individuais do proj
 | `prompt_prd.md` | Criação do `02_PRD.md` | PSD reformula User Stories em RFs EARS |
 | `prompt_design.md` | Criação do `03_DESIGN.md` | PSD deriva arquitetura de `03_DESIGN.md` |
 | `prompt_backlog.md` | Criação do `05_BACKLOG.md` | PSD gera backlog de planejamento; `05_BACKLOG.md` é o backlog de execução |
+| `to-tickets` (skill) | Ticketização para `task_board.json` | Instruções do planner delegam a construção do backlog executável ao skill `to-tickets` (porta única) |
 | `prompt_orchestrator.md` | Gerencia `05_BACKLOG.md` | Orquestrador executa tarefas do backlog existente |
 | `prompt_refactoracao.md` | Reestruturação de projeto existente | Fluxo equivalente ao psd-planner modo `refatoracao` |
