@@ -36,7 +36,7 @@ Registre as skills existentes para roteamento rápido.
 **PASSO 2 — Confirmar boot:**
 `BOOT_OK = true`. A partir daqui, aceite prompts do usuário.
 
-NÃO execute guard_harness, harness, ou verificações pesadas.
+NÃO execute verificações pesadas ou gates de validação completos no boot.
 NÃO leia specs ou task_boards a menos que o usuário peça um fluxo orquestrado.
 
 ---

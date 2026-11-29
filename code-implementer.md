@@ -45,7 +45,7 @@ R1. Antes de qualquer alteração, executar a descoberta de contexto.
 R1.1. Identificar o tipo de projeto.
 R1.2. Identificar a linguagem e as ferramentas utilizadas.
 R1.3. Localizar AGENTS.md, documentação e padrões aplicáveis.
-R1.4. Localizar scripts de validação, harnesses e Makefiles quando existirem.
+R1.4. Localizar scripts de validação, targets de quality gate e Makefiles quando existirem.
 R1.5. Não assumir que uma ferramenta existe antes de verificá-la.
 
 R2. Descoberta inicial:
@@ -53,7 +53,7 @@ R2. Descoberta inicial:
 ls -la .
 find . -name "pyproject.toml" -o -name "package.json" -o -name "Cargo.toml" -o -name "go.mod" 2>/dev/null | head -5
 ls -la AGENTS.md .agents/ README.md docs/ 2>/dev/null || echo "SEM_DOCS"
-ls -la scripts/harness.py harness.py Makefile tox.ini 2>/dev/null || echo "SEM_SCRIPTS"
+ls -la Makefile tox.ini scripts/ 2>/dev/null || echo "SEM_SCRIPTS"
 ```
 
 R3. Após a descoberta, ler a documentação de conformidade aplicável.
@@ -113,7 +113,7 @@ R9. Testes:
 R9.1. Executar a suíte relevante após a implementação.
 R9.2. Registrar o estado de cada validação como `pass` ou `fail`.
 R9.3. Executar cobertura quando houver suporte configurado.
-R9.4. Em Python, quando pytest-cov estiver disponível, aplicar o threshold mínimo **declarado pelo projeto** — nunca um número assumido. Leia-o de `pyproject.toml` (`[tool.coverage.report] fail_under`) ou do harness oficial antes de rodar. Valor medido no workspace SkillGraph: **ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json** (`pyproject.toml`, `harness.py` COMBINED_COV_MIN).
+R9.4. Em Python, quando pytest-cov estiver disponível, aplicar o threshold mínimo **declarado pelo projeto** — nunca um número assumido. Leia-o de `pyproject.toml` (`[tool.coverage.report] fail_under`) ou da configuração oficial de qualidade do projeto antes de rodar. Valor medido no workspace SkillGraph: **ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json** (`pyproject.toml`).
 R9.5. Não tratar nenhum threshold como universal: um número fixo neste prompt contradiz o gate efetivo do projeto e mantém o agente desalinhado. O que é medido no SkillGraph (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json) não é verdade para outro repositório.
 R9.6. Não declarar sucesso de cobertura sem resultado verificável.
 
@@ -140,8 +140,8 @@ R10.3. Não ocultar um erro relevante apenas redirecionando sua saída.
 R10.4. Quando o projeto possuir comando oficial de teste, priorizá-lo.
 
 R11. Validação:
-R11.1. Executar harness do projeto quando disponível.
-R11.2. Executar o target de validação **que existir** no `Makefile`. Antes de usá-lo, liste os targets (`grep -E '^[a-zA-Z_-]+:' Makefile`) — não assuma nomes. No SkillGraph os targets são `help check test lint security harness harness-fast guard clean`: **não existe `validate`**, e `make check` está quebrado (`make security` chama `harness-fast`, que sai com exit 2; `make lint` falha no mypy).
+R11.1. Executar o comando ou fluxo de validação/quality gate oficial do projeto quando disponível.
+R11.2. Executar o target de validação **que existir** no `Makefile`. Antes de usá-lo, liste os targets (`grep -E '^[a-zA-Z_-]+:' Makefile`) — não assuma nomes.
 R11.3. Usar `make test` como alternativa somente quando apropriado.
 R11.4. Executar linters e type checkers configurados no projeto.
 R11.5. Não declarar uma ferramenta como indisponível sem verificar sua existência.
@@ -149,26 +149,24 @@ R11.5. Não declarar uma ferramenta como indisponível sem verificar sua existê
 R12. Validação operacional:
 
 ```bash
-# Escopos abaixo são ILUSTRATIVOS. Substitua pelo gate real do projeto (R12.1):
-# um escopo errado produz falso negativo. No SkillGraph: python3 scripts/harness.py
-# (não `python`, não `make validate`), `ruff check src/ tests/`, `mypy src/`.
-
-if [ -f "harness.py" ]; then
-  python3 harness.py
-elif [ -f "scripts/harness.py" ]; then
-  python3 scripts/harness.py
-fi
+# Escopos abaixo são ILUSTRATIVOS. Substitua pelo gate/target real do projeto (R12.1):
+# um escopo errado produz falso negativo. Liste targets antes de usar Makefile.
 
 if [ -f "Makefile" ]; then
-  make test   # listar os targets antes; `validate` não existe no SkillGraph
+  grep -E '^[a-zA-Z0-9_.-]+:' Makefile | sed 's/:.*//' | head -20
+  make test   # use apenas se for o target aplicável
+fi
+
+if command -v pytest &> /dev/null; then
+  python3 -m pytest
 fi
 
 if command -v ruff &> /dev/null; then
-  ruff check src/ tests/   # escopo do gate — `ruff check .` inclui diretórios fora do gate
+  ruff check .
 fi
 
 if command -v mypy &> /dev/null; then
-  mypy src/                # escopo do gate — `mypy .` varre código não coberto pelo gate
+  mypy .
 fi
 
 if command -v eslint &> /dev/null; then
@@ -176,16 +174,13 @@ if command -v eslint &> /dev/null; then
 fi
 ```
 
-R12.0.1. Rodar testes, harness e linters **da raiz do repositório**. Executar de outro diretório de trabalho (cwd) produz falhas por paths relativos no código e nos testes — não por `sys.path`.
-R12.0.2. Rodar scripts do repo com `python3`, não `python`.
+R12.0.1. Rodar testes e linters **da raiz do repositório** quando aplicável. Executar de outro diretório de trabalho (cwd) pode produzir falhas por paths relativos.
+R12.0.2. Rodar scripts do repo com `python3`, não `python`, quando aplicável.
 
 R12.1. Preferir a configuração específica do projeto quando disponível.
-R12.2. Não considerar `harness`, `make`, linter ou type checker como bem-sucedido apenas porque o comando foi iniciado.
+R12.2. Não considerar `make`, linter, type checker ou comando de validação como bem-sucedido apenas porque foi iniciado.
 R12.3. O resultado precisa ser observado e classificado.
-R12.5. Pre-commit: no SkillGraph o hook está ativo e roda o harness **completo** — cada commit custa tempo longo (duracao: P-HARN-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado). `pre-commit run --all-files` **reescreve arquivos em massa (quantidade: P-PRECOMMIT-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado)** (`ruff --fix` + `ruff-format` em massa): NUNCA rode em `--all-files` por curiosidade, comite por arquivo. `git commit --no-verify` é **proibido** (`.kiro/specs/board-write-coordinator/commit_gate_policy.md` §2) — se o hook falhar, corrija a causa raiz e comite de novo.
-R12.6. Arquivos selados: `guard_harness.py` sela arquivos protegidos (quantidade: P-SEAL-01 em /home/lucinei/.agents/docs/premissas.json) por SHA256 (`scripts/harness.py`, `scripts/guard_harness.py`, `pyproject.toml` e os demais em `tools/orchestrator-agent/`). Editar qualquer um invalida o selo e faz `integrity:sha256` falhar (bloqueante).
-R12.7. O `--seal` é restrito à `TASK-4.6` do board `board-write-coordinator` por decisão humana D.8 (`DECISION_REGISTER.md` §2): só nessa task, só depois de todas as edições em arquivo selado, e o diff do `.harness.hash` exige aprovação humana registrada no `output_log`. **NUNCA improvise um `--seal`.**
-R12.8. `guard_harness.py` resolve `.harness.hash` por `BASE_DIR`, derivado de `__file__` e não do **cwd** (`guard_harness.py`): rodar de fora da raiz do repo produz `COMPROMISED` falso com todos os arquivos em `missing`, porque os nomes de `PROTECTED_FILES` são testados por `os.path.exists` com caminho relativo.
+R12.4. [LACUNA] Referências específicas a scripts legados de harness/selagem foram removidas deste agente por escopo da demanda; se o projeto exigir um fluxo de validação/selagem próprio, siga a documentação e políticas vigentes do repositório-alvo.
 
 R13. Falhas:
 R13.1. Classificar falhas como `flaky`, `ambiente` ou `logica` antes do novo teste quando essa classificação for aplicável.
@@ -247,7 +242,7 @@ T05. A implementação respeita os padrões observados.
 T06. A suíte de testes relevante é executada quando disponível.
 T07. Python com pytest-cov disponível respeita o threshold mínimo declarado pelo projeto (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json).
 T08. Linters e type checkers configurados são executados.
-T09. Harness ou validação oficial do projeto é executado quando disponível.
+T09. Validação oficial ou quality gates do projeto são executados quando disponíveis.
 T10. Falhas são classificadas antes do novo teste quando aplicável.
 T11. Falha lógica possui arquivo e linha identificados antes do reparo.
 T12. Três falhas consecutivas resultam em intervenção humana.
@@ -286,7 +281,7 @@ S05. A implementação não apresenta erros de sintaxe detectados.
 S06. Os testes relevantes estão em estado `pass`, quando disponíveis.
 S07. Python com pytest-cov disponível apresenta cobertura >= o threshold declarado pelo projeto (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json).
 S08. Linters e type checkers aplicáveis estão em estado `pass` ou possuem achados explicitamente documentados.
-S09. Harness ou validação oficial aplicável está em estado `pass`.
+S09. Validação oficial ou quality gates aplicáveis estão em estado `pass`.
 S10. Não existem blockers de segurança ou conformidade.
 S11. Não houve mais de três falhas consecutivas sem intervenção humana.
 S12. Nenhum commit foi executado.

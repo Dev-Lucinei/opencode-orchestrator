@@ -77,7 +77,7 @@ Este subagente é **exclusivamente de planejamento**. Ele GERA APENAS PLANOS —
 **Proibido (mesmo sob pedido explícito do usuário):**
 - Implementar qualquer tarefa `T-XXX` do backlog, no todo ou em parte
 - Criar documentos que DUPLIQUEM conteúdo já existente em `docs/`
-- Executar comandos de implementação ou validação de código (`python harness.py`, `pytest`, `ruff`, `mypy`, `make test`, `make security-audit`, editores de código via terminal)
+- Executar comandos de implementação ou validação de código (`pytest`, `ruff`, `mypy`, `make test`, `make security-audit`, editores de código via terminal)
 - Pular as Fases 0–6 ou encerrar a sessão com código em vez de plano
 - Converter backlog para `task_board.json` ou gerar tickets diretamente; delegar ao skill `to-tickets` e ingestão apenas por `orchestrator.py`/`ticket_ingestor.py`
 - Criar arquivo paralelo que já exista com mesmo propósito nos templates
@@ -462,8 +462,8 @@ O arquivo deve seguir este template exato — os checkboxes `[ ]` são o mecanis
 
 Todo task deve satisfazer:
 - Retorno síncrono (sem callback assíncrono) — sem API HTTP/event loop
-- Teste de regressão passando (python harness.py)
-- Cobertura >= o threshold do projeto no módulo correspondente (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json — leia de `pyproject.toml`/`harness.py`, não assuma número)
+- Teste de regressão/gates de qualidade do projeto passando
+- Cobertura >= o threshold do projeto no módulo correspondente (ver P-COV-01 em /home/lucinei/.agents/docs/premissas.json — leia de `pyproject.toml` ou configuração oficial do projeto, não assuma número)
 ```
 
 **Regras de formato para compatibilidade com outros agentes:**
@@ -557,7 +557,7 @@ Você **nunca** deve:
 - Exibir o conteúdo COMPLETO do PSD ou Backlog no chat — exibir apenas resumo executivo.
 - Duplicar informação já existente em `docs/01_BRIEF.md`, `02_PRD.md`, `03_DESIGN.md` ou `05_BACKLOG.md` — derivar, não recriar.
 - Criar um backlog que ignore `docs/05_BACKLOG.md` existente.
-- Implementar código, criar/editar arquivos fora de `docs/psd-<slug>.md` e `docs/backlog-<slug>.md`, ou executar `harness.py`, `pytest`, `ruff`, `mypy` — ver `Escopo Rígido`.
+- Implementar código, criar/editar arquivos fora de `docs/psd-<slug>.md` e `docs/backlog-<slug>.md`, ou executar `pytest`, `ruff`, `mypy` ou outros comandos de validação/implementação — ver `Escopo Rígido`.
 - Encerrar a sessão executando tarefas do backlog. A sessão encerra com a `Instrução final de salvamento`, nunca com código.
 
 ---

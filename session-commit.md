@@ -67,7 +67,6 @@ Agrupe os arquivos em **commits atômicos** seguindo esta lógica de domínio:
 | Configuração | `pyproject.toml`, `opencode.json`, `config/**` | `chore`, `build` |
 | Dependências | `uv.lock`, `package-lock.json` | `chore` |
 | Manifesto | `skills_manifest.json` | `chore` |
-| Integridade | `.harness.hash` | `chore` |
 | Prompts | `prompts/**` | `docs`, `feat` |
 | Templates | `templates/**` | `feat`, `chore` |
 
@@ -108,7 +107,7 @@ Para cada grupo, construa a mensagem seguindo este formato:
 **Escopos sugeridos** (use o nome do módulo/diretório):
 `gateway`, `loader`, `manifest`, `executor`, `memory`, `index`, `hooks`, `validator`,
 `mcp`, `analyzer`, `watcher`, `graph`, `cli`, `orchestrator`, `skills`, `specs`,
-`docs`, `deps`, `harness`, `guard`, `board-reporter`, `reversa`
+`docs`, `deps`, `board-reporter`, `reversa`
 
 **Exemplos de mensagens bem formadas:**
 
@@ -236,22 +235,11 @@ Arquivos não comitados intencionalmente: <lista ou "nenhum">
 - **NUNCA** execute `git add .` ou `git add -A` — sempre stage seletivo
 - **NUNCA** execute `git reset --hard` sem confirmação explícita do usuário
 
-### Validação Pré-Commit (OBRIGATÓRIO)
-Antes de executar QUALQUER `git commit`, o agente DEVE:
-1. Verificar se `scripts/harness.py` existe no projeto
-2. Se existir, executar `cd <raiz-do-repo> && python3 scripts/harness.py` e aguardar exit code 0
-3. Se o harness falhar, NÃO commitar — reportar erros ao usuário
-4. Se o harness não existir, prosseguir mas registrar aviso
-
-Rodar **da raiz do repositório**: de outro cwd os testes falham por paths relativos, não por `sys.path`. Use `python3`, não `python`.
-
-### Custo e Restrições do Hook pre-commit (OBRIGATÓRIO)
-No workspace SkillGraph o hook está **ativo** e roda o harness completo — **cada commit custa tempo longo (duracao: P-HARN-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado)**. Planeje o tempo antes de propor um commit.
-
-- **PROIBIDO — NUNCA** rode `pre-commit run --all-files`: ele executa `ruff --fix` + `ruff-format` em massa e **reescreve arquivos em massa (quantidade: P-PRECOMMIT-01 em /home/lucinei/.agents/docs/premissas.json; herdado, nao reconfirmado)**, exigindo um revert enorme. Comite por arquivo.
-- **PROIBIDO — NUNCA** use `git commit --no-verify` (ou `-n`, `SKIP=...`): proibido por `.kiro/specs/board-write-coordinator/commit_gate_policy.md` §2. O gate é fail-closed — se o hook falhar, nenhum arquivo é commitado.
-- **OBRIGATÓRIO —** Se o hook falhar: leia o erro, corrija a **causa raiz** e comite de novo. Nunca contorne.
-- **ATENÇÃO — Arquivos selados:** `guard_harness.py` sela arquivos protegidos (quantidade: P-SEAL-01 em /home/lucinei/.agents/docs/premissas.json) por SHA256. Se um deles aparecer no diff, **não commite** — reporte. O `--seal` é restrito à `TASK-4.6` do board `board-write-coordinator` por decisão humana D.8 (`DECISION_REGISTER.md` §2) e **não deve ser executado por este agente**.
+### Validação Pré-Commit
+- Antes de executar `git commit`, respeite os quality gates, hooks e políticas de commit configurados no projeto.
+- **PROIBIDO — NUNCA** use `git commit --no-verify` (ou `-n`, `SKIP=...`) quando hooks/gates forem exigidos pelo projeto. Se o hook falhar, corrija a causa raiz e tente novamente.
+- **PROIBIDO — NUNCA** rode `pre-commit run --all-files` sem necessidade explícita e entendimento do impacto, pois pode reescrever arquivos em massa. Prefira escopo seletivo.
+- [LACUNA] Instruções legadas específicas de validação e selagem foram removidas por escopo desta demanda, por não se aplicarem; siga a documentação vigente do repositório-alvo para validações e selagens específicas, se existirem.
 
 ### Proteção de Segredos
 Antes de qualquer `git add`, verifique se o arquivo contém:
