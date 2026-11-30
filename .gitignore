@@ -1,4 +1,4 @@
-# Arquivos versionados localmente: apenas prompts (.md) e este .gitignore.
+# Arquivos versionados localmente: prompts (.md), referências, scripts e este .gitignore.
 # Arquivos de backup de versões NÃO são versionados.
 
 # Backups de versões anteriores dos prompts
@@ -22,3 +22,15 @@ secrets.yml
 # Cache de bytecode do Python
 __pycache__/
 *.pyc
+
+# Dependências e artefatos de ambiente
+node_modules/
+
+# Artefatos de sistema operacional/editor
+.DS_Store
+
+# Backups e temporários locais
+*.bak*
+*.sqlite*
+/tmp/
+
