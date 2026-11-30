@@ -15,6 +15,7 @@ Este repositório organiza o sistema em componentes portáveis:
 - **`docs/`**: documentação de portabilidade e operação.
 
 > O contrato detalhado de layout, symlinks, instalação e troubleshooting está em [`docs/PORTABILITY.md`](docs/PORTABILITY.md).
+> A arquitetura operacional do sistema (Orchestrator, FSM, delegação, contratos e mapa de subagentes) está em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Agentes (raiz)
 
