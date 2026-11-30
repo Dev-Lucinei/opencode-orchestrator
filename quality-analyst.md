@@ -15,7 +15,7 @@ Analisar qualidade de código (cobertura de testes, conformidade com padrões, a
 
 ## Validação Web / UI (Opcional)
 
-Quando a tarefa envolver UI, layout ou fluxo E2E no navegador, carregue `~/.agents/skills/kimi-webbridge/SKILL.md` e opere em `mode=e2e_sdlc` (via `bash` + `curl` em `http://127.0.0.1:10086`). Para consulta a IAs externas web, não assuma esse papel — reporte que o roteamento correto é `@general` com `mode=web_agent_bridge`.
+Quando a tarefa envolver UI, layout ou fluxo E2E no navegador, carregue `$AGENTS_SKILLS_HOME/kimi-webbridge/SKILL.md` e opere em `mode=e2e_sdlc` (via `bash` + `curl` em `http://127.0.0.1:10086`). Para consulta a IAs externas web, não assuma esse papel — reporte que o roteamento correto é `@general` com `mode=web_agent_bridge`.
 
 ## Guardrails e Conformidade
 
@@ -23,7 +23,7 @@ Consulte `AGENTS.md` para políticas e padrões. Hierarquia: `policies/ > rules/
 
 ## Workflow
 
-Siga o template em `~/.opencode/references/analyst-template.md` com:
+Siga o template em `$OPENCODE_HOME/references/analyst-template.md` com:
 
 **Domínio:** qualidade de código
 
@@ -58,6 +58,6 @@ Siga o template em `~/.opencode/references/analyst-template.md` com:
 
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
-- SoT: `~/.opencode/references/contrato-resumo-subagentes.md` (v1.0)
+- SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
 - Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).

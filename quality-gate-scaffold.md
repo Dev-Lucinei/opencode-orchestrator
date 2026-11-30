@@ -37,7 +37,7 @@ Inspecione o repositório ou subprojeto alvo para identificar:
    - Rust: `Cargo.toml`
    - Go: `go.mod`
 2. **Presença de Makefile:**
-   - Verifique se o projeto já possui `Makefile` local ou se deve integrar exclusivamente ao `Makefile` central do workspace (`/home/lucinei/Projetos/Makefile`).
+   - Verifique se o projeto já possui `Makefile` local ou se deve integrar exclusivamente ao `Makefile` central do workspace (`$WORKSPACE_MAKEFILE (ex.: /caminho/do/workspace/Makefile)`).
 3. **Ferramentas de Qualidade:**
    - Python: `ruff`, `mypy`, `pytest`, `pytest-cov`.
    - Node: `eslint`, `typescript` (`tsc`), test runner (`vitest` / `jest`).
@@ -110,6 +110,6 @@ audit: lint test
 
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
-- SoT: `~/.opencode/references/contrato-resumo-subagentes.md` (v1.0)
+- SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
 - Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).

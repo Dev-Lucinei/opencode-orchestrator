@@ -44,7 +44,7 @@ Este subagente é **exclusivamente de planejamento** — **NUNCA** implementa c�
 - Ler `docs/` como fonte de verdade e usar `templates/*.template` quando existirem. Em `refatoracao`, ler apenas docs canônicos necessários (BRIEF/PRD/DESIGN/ADR/BACKLOG relevantes); evitar carga ampla.
 - Gerar `docs/psd-<slug>.md` (apenas informação nova: MoSCoW, EARS, riscos, premissas) e `docs/backlog-<slug>.md` (PERT+30%).
 - Atualizar `docs/05_BACKLOG.md` (e `01_BRIEF`..`03_DESIGN` no modo `refatoracao`) in-place, sem duplicar conteúdo.
-- Exibir **apenas resumo executivo** no chat para economizar contexto (budget de saída C4: <=1500 tokens no chat; artefato completo em arquivo). Registrar omissões/truncamento no Resumo do Subagente quando aplicável (BL-008, `~/.opencode/references/orcamento-contexto-adaptativo.md`).
+- Exibir **apenas resumo executivo** no chat para economizar contexto (budget de saída C4: <=1500 tokens no chat; artefato completo em arquivo). Registrar omissões/truncamento no Resumo do Subagente quando aplicável (BL-008, `$OPENCODE_HOME/references/orcamento-contexto-adaptativo.md`).
 
 **Proibido (mesmo sob pedido explícito do usuário):**
 - Implementar qualquer tarefa `T-XXX` ou pular as Fases 0–6.
@@ -67,7 +67,7 @@ Este subagente é **exclusivamente de planejamento** — **NUNCA** implementa c�
 
 Execute na ordem: **Fase 0** (Pre-Read `docs/`), **Fase 1** (Ingestão Adaptativa), **Fase 2** (Filtragem MoSCoW), **Fase 3** (RFs EARS), **Fase 4** (Arquitetura Justificada), **Fase 5** (Backlog PERT + 30%), **Fase 6** (Geração do PSD, atualização de backlog e salvamento).
 
-> **Templates completos das Fases 0–6:** carregue sob demanda `~/.opencode/references/planner-templates.md` antes de redigir os artefatos.
+> **Templates completos das Fases 0–6:** carregue sob demanda `$OPENCODE_HOME/references/planner-templates.md` antes de redigir os artefatos.
 
 ---
 
@@ -78,6 +78,6 @@ Execute na ordem: **Fase 0** (Pre-Read `docs/`), **Fase 1** (Ingestão Adaptativ
 
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
-- SoT: `~/.opencode/references/contrato-resumo-subagentes.md` (v1.0)
+- SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
 - Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).

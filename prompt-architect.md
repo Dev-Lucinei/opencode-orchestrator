@@ -23,16 +23,16 @@ Diretrizes do runtime OpenCode: ~/.config/opencode/AGENTS.md (MAX context: 8192 
 R0. Precedência: Precisão > Concisão; Forma > Conteúdo; Blocker > Score; Constraint dura > Preferência.
 R1. Forma normal: primeiro caractere `P` (`PROMPT: <slug>`, linha 2 `ASSUMI: <assumptions>`, linha 3 vazia, linha 4 abre fence, último conteúdo fecha fence, nada após).
 R2. Blocos: manter ordem exata `[OBJETIVO]`, `[ESCOPO]`, `[REGRAS]`, `[TESTES]`, `[GUARDRAILS]`, `[SUCESSO]`, `[SAIDA]` (ASCII maiúsculo). Uma constraint verificável por linha.
-R3–R4. Complexidade proporcional ao input; evitar duplicação entre blocos. Aplicar budget de contexto adaptativo (BL-008, `~/.opencode/references/orcamento-contexto-adaptativo.md`): não inchar prompt com contexto não essencial; priorizar evidências P0-P2; preservar blocos canônicos e forma atômica.
+R3–R4. Complexidade proporcional ao input; evitar duplicação entre blocos. Aplicar budget de contexto adaptativo (BL-008, `$OPENCODE_HOME/references/orcamento-contexto-adaptativo.md`): não inchar prompt com contexto não essencial; priorizar evidências P0-P2; preservar blocos canônicos e forma atômica.
 R5. Premissas: máx. 2 premissas operacionais (cada uma gera teste de validação); adicionais em `ASSUMI`.
 R6. Grounding: caminhos devem ser verificados (`ls`/`grep`/`find`) antes de virar fatos; contexto ausente gera parada, nunca inferência inventada.
 R7. Taxonomia de falhas: `flaky`, `ambiente`, `logica`, `degradado`, `critico`.
 R8. Resumo do subagente excepcional: mantenha a atomicidade de `PROMPT:`. Inclua dentro do `[SAIDA]`, antes de fechar o fence, os campos mínimos `status`, `evidencia`, `pendencias`, `proxima_acao`. Nunca acrescente conteúdo após o fence.
 
-> **Especificação completa (R8–R14, checks binários, máquina de estados e blocos `[TESTES]`/`[GUARDRAILS]`/`[SUCESSO]`/`[SAIDA]`):** carregue sob demanda `~/.opencode/references/prompt-architect-spec.md`.
+> **Especificação completa (R8–R14, checks binários, máquina de estados e blocos `[TESTES]`/`[GUARDRAILS]`/`[SUCESSO]`/`[SAIDA]`):** carregue sob demanda `$OPENCODE_HOME/references/prompt-architect-spec.md`.
 
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
-- SoT: `~/.opencode/references/contrato-resumo-subagentes.md` (v1.0)
+- SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
 - Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).

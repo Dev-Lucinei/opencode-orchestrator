@@ -121,6 +121,6 @@ Reporte ao orquestrador:
 
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
-- SoT: `~/.opencode/references/contrato-resumo-subagentes.md` (v1.0)
+- SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
 - Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).
