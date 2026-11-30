@@ -1,0 +1,32 @@
+# AGENTS.md (Template) — Regras de Runtime OpenCode
+
+> **TEMPLATE**: Copie para `~/.config/opencode/AGENTS.md` (ou local equivalente) e ajuste os placeholders `<...>` ao seu ambiente. Remova esta nota após personalizar.
+
+## LIMITES DE HARDWARE/CONTEXTO — AJUSTAR AO AMBIENTE
+
+- MAX context efetivo de planejamento: `<TOKENS_MAX_PLANEJAMENTO>` (ex.: 8192). Defina conforme RAM/VRAM disponível.
+- MAX modelo para codificação: `<MODELO_CODING>` (ex.: 7B Q4_K_M). MAX modelo para tools rápidas: `<MODELO_TOOLS>`.
+- Antes de inferir: verifique o estado do runtime/modelo (ex.: `bash: ollama ps` ou equivalente) para checar VRAM/memória.
+- Se houver conflito entre limite operacional conservador e configuração do runtime (`context_length`), registre `[LACUNA]` e use o teto efetivo conservador até confirmação do mantenedor.
+
+## MODELOS (EXEMPLO — SUBSTITUIR)
+
+- Diário / código: `<MODELO_CODIGO>`
+- Rápido / tools / thinking: `<MODELO_TOOLS>`
+- Chat: `<MODELO_CHAT>`
+- Embedding: `<MODELO_EMBEDDING>`
+
+## FLUXO OPENCODE
+
+1. `grep -> read(limit=50) -> edit` (nunca `write` por cima sem `read`).
+2. Se busca >10 arquivos: `task(explore, prompt detalhado)`.
+3. Para web atual: `webfetch` (não inventar).
+4. Se desconfiar de `num_ctx`/contexto configurado, inspecione a configuração real do modelo antes de assumir.
+5. Ao aplicar truncamento/omissão de contexto relevante, registre `truncamento:aplicado` com itens omitidos, motivo e como recuperar (ver contrato de resumo e referência de orçamento).
+
+## ORCAMENTO DE CONTEXTO ADAPTATIVO
+
+- Política canônica: `$OPENCODE_HOME/references/orcamento-contexto-adaptativo.md` (ou caminho equivalente no seu ambiente). Classificar tarefa (C0-C6), aplicar budget conservador, priorizar P0-P2 e registrar truncamento.
+- Teto efetivo: `min(teto_classe, <TETO_OPERACIONAL>, contexto_disponivel_runtime)`. `[PREMISSA]` proxy `tokens_est=ceil(chars/4)` quando não houver telemetria.
+- Delegações devem incluir `context_budget` (C5 default); subagentes devem reportar `contexto_classe/budget_estimado/truncamento/evidencia_critica_preservada/itens_omitidos_resumo` quando aplicável.
+- Nunca truncar P0-P2 silenciosamente (segurança, pedido, evidência crítica). Em dúvida, usar `[LACUNA]` e não declarar `done` sem justificativa.
