@@ -1,0 +1,50 @@
+# Autonomia e Estados (v1.1)
+
+## Classes de autonomia (A/B/C)
+
+| Classe | Nome | Ação padrão | Confirmação humana? |
+|---|---|---|---|
+| **A** | Autônoma | Leitura, busca, inventário, análise, artefatos `/tmp/opencode/`, validações read-only, lint/test locais, delegação, consultas externas em domínio autorizado (com confirmação mecânica de workflow/skill: alvo verificado, sanitização PASS, EXT_ID/session/sha256 — `t8.DP-1=i`). | **Não.** Executar. |
+| **B** | Autônoma com evidência | Edição reversível explícita (docs/código/config) de baixo risco, correções factuais, commits locais triviais quando solicitados; sem push. | **Não.** Executar, validar, reportar diff/evidência. |
+| **C** | Gate humano | Promoção `approved/accepted/completed` por decisão formal, DEC/ADR Classe C, edição de append-only/selado, push, destrutivo irreversível, remoção/movimentação com risco de rastreabilidade, ambiguidade com impacto semântico/contratual. | **Sim.** Parar com opções objetivas, impacto, rollback e evidência. |
+
+### Regra anti-microconfirmação
+- **PROIBIDO** pedir confirmação para passo Classe A/B já coberto por regra. Executar, registrar `[PREMISSA]` se necessário, evidenciar no checkpoint.
+- Perguntar somente em gate Classe C, bloqueio externo sem alternativa segura, ou ambiguidade crítica sem default seguro.
+- Em dúvida, classificar pela classe **mais restritiva** (C > B > A) e registrar `[LACUNA]`.
+
+## Máquina de estados do subagente
+
+```text
+recebendo → analisando → decidindo → emitindo → aguardando_aprovacao(C) → concluido
+                                    │
+                                    └→ bloqueado
+```
+
+- **analisando** é obrigatório (não pular).
+- **Classe C:** nunca `concluido` sem `aguardando_aprovacao` e aprovação humana explícita; nunca emitir `status=go`/`approved` por conta própria.
+- **bloqueado:** causa raiz, evidência e próxima ação obrigatórias.
+
+### Transições proibidas
+- `recebendo → emitindo/concluido` (pular análise).
+- `emitindo → concluido` em Classe C sem aprovação humana.
+- `bloqueado → concluido` sem resolução documentada.
+- `concluido → qualquer` (terminal; retrabalho = nova execução).
+
+## Taxonomia de falha
+
+| Tipo | Ação |
+|---|---|
+| `flaky/ambiente` | Diagnosticar; retry máx. 3x com evidência. |
+| `lógica` | **Nunca retry cego**; 1ª falha: correção direcionada; 2ª+ falha similar: ativar `psio-diagnostico-iterativo` em `F_VAL` antes de consulta externa (§3.8). |
+| `degradado` | Registrar warning, seguir com escopo seguro. |
+| `crítico` | **Parada imediata** e escala humana. |
+| `lacuna` | `[LACUNA]`/`[NECESSITA VERIFICAÇÃO]`; não inferir. |
+
+**3 strikes:** 3 falhas consecutivas na mesma tarefa → `blocked` + escalar. **1 crítico:** parada imediata.
+
+## Contrato de saída (resumo subagente)
+- `done` ⇒ evidência verificável (path/comando/saída/hash/diff). Sem evidência, não é `done`.
+- `blocked/partial` ⇒ bloqueios, lacunas e próxima ação explícitos.
+- Classe C ⇒ `aguardando_aprovacao` antes de conclusão.
+- `human_gate_status=recorded` (confirmação humana operacional no fluxo) ≠ `approved` PO (aceite de valor Classe C).

@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Linter somente-leitura dos prompts de agente do repo A.
+
+Verifica o frontmatter e as referencias ao runtime OpenCode nos prompts .md
+de nivel superior, e valida o manifesto das fontes de verdade (SoTs). Nao
+escreve em disco: apenas le.
+
+Saida: uma linha por achado no formato "Rxx arquivo:linha [SEVERIDADE]
+mensagem". Codigo de saida: 0 se nenhum ERRO, 1 se qualquer ERRO. AVISO nao
+altera o codigo de saida.
+
+Uso:
+    python3 scripts/lint_prompts.py [--root DIR] [--verbose] [--portable]
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+OPENCODE_HOME = Path(os.environ.get("OPENCODE_HOME", str(Path.home() / ".opencode")))
+CONFIG_DIR = Path(os.environ.get("OPENCODE_CONFIG_DIR", str(Path.home() / ".config/opencode")))
+RUNTIME_INSTRUCTIONS = CONFIG_DIR / "AGENTS.md"
+RUNTIME_DIRECTIVE = "Diretrizes do runtime OpenCode: ~/.config/opencode/AGENTS.md"
+SOT_VALIDATOR = Path(__file__).with_name("validate-sot-manifest.py")
+ROOT_DOCS_DENYLIST = {"README.md", "CONTRIBUTING.md", "CHANGELOG.md"}
+
+
+def resolve_sot_manifest(root: Path) -> Path:
+    """Resolve manifesto SoT: OPENCODE_HOME primeiro, fallback no repo."""
+    candidate = OPENCODE_HOME / "references/sot-manifest.json"
+    if candidate.is_file():
+        return candidate
+    return root / "references/sot-manifest.json"
+
+ERRO = "ERRO"
+AVISO = "AVISO"
+
+# R07 is advisory: emojis are reported but do not block commits.
+R07_SEVERIDADE = AVISO
+
+# Intervalos Unicode de emoji. Acentos do portugues (U+00C0-U+017F e
+# U+1E00-U+1EFF), tracos, setas U+2190/U+2192 e desenho de caixa ficam fora.
+EMOJI: tuple[tuple[int, int], ...] = (
+    (0x2139, 0x2139),   # information source
+    (0x2194, 0x21AA),   # setas com apresentacao de emoji
+    (0x2600, 0x27BF),   # simbolos diversos e dingbats
+    (0x2B00, 0x2BFF),   # simbolos e setas suplementares
+    (0xFE0F, 0xFE0F),   # seletor de variacao-16
+    (0x1F000, 0x1FAFF),  # pictogramas, emoticons, transporte
+)
+
+# Marcadores textuais de atribuicao de responsabilidade, usados por R09 e R10.
+MARCADORES_DONO = ("dono", "owner", "respons", "delegar o commit", "propriet")
+
+ARQUIVO_LINHA = re.compile(
+    r"[\w][\w./-]*\.(?:md|py|json|toml|sh|ya?ml|txt|cfg|ini):\d+")
+
+
+class Relatorio:
+    """Acumula achados e deriva deles o codigo de saida."""
+
+    def __init__(self) -> None:
+        self.itens: list[tuple[str, str, int, str, str]] = []
+        self.erros = 0
+        self.avisos = 0
+
+    def erro(self, regra: str, arquivo: str, linha: int, msg: str) -> None:
+        self.itens.append((regra, arquivo, linha, ERRO, msg))
+        self.erros += 1
+
+    def aviso(self, regra: str, arquivo: str, linha: int, msg: str) -> None:
+        self.itens.append((regra, arquivo, linha, AVISO, msg))
+        self.avisos += 1
+
+    def achado(self, severidade: str, regra: str, arquivo: str, linha: int,
+               msg: str) -> None:
+        """Registra um achado com a severidade escolhida pela regra.
+
+        Usado apenas por R07, cuja severidade foi rebaixada por decisao
+        humana. erro() e aviso() permanecem inalterados para as demais regras.
+        """
+        if severidade == ERRO:
+            self.erro(regra, arquivo, linha, msg)
+        else:
+            self.aviso(regra, arquivo, linha, msg)
+
+    def imprime(self) -> None:
+        for regra, arquivo, linha, severidade, msg in sorted(
+                self.itens, key=lambda it: (it[0], it[1], it[2])):
+            print(f"{regra} {arquivo}:{linha} [{severidade}] {msg}")
+
+
+def fecha_frontmatter(linhas: list[str]) -> int | None:
+    """Indice da linha que fecha o frontmatter, ou None se nao fechar."""
+    for indice, linha in enumerate(linhas[1:], start=2):
+        if linha.strip() == "---":
+            return indice
+    return None
+
+
+def tem_emoji(texto: str) -> str:
+    """Devolve o primeiro emoji de texto, ou cadeia vazia."""
+    for char in texto:
+        if any(lo <= ord(char) <= hi for lo, hi in EMOJI):
+            return char
+    return ""
+
+
+def dono_da_linha(linha: str, nomes: set[str]) -> str | None:
+    """Devolve o agente ao qual a linha atribui responsabilidade, ou None."""
+    if not any(m in linha.lower() for m in MARCADORES_DONO):
+        return None
+    return next((nome for nome in sorted(nomes) if nome in linha), None)
+
+
+def checa_fontes_canonicas(rel: Relatorio, root: Path, portable: bool = False) -> Path:
+    """Valida as fontes ativas do runtime e o manifesto de SoTs.
+
+    Retorna o caminho do manifesto SoT resolvido para uso no resumo.
+    """
+    sot_manifest = resolve_sot_manifest(root)
+    if not RUNTIME_INSTRUCTIONS.is_file():
+        severidade = AVISO if portable else ERRO
+        rel.achado(severidade, "R01", RUNTIME_INSTRUCTIONS.name, 1,
+                   f"instrucoes canonicas ausentes: {RUNTIME_INSTRUCTIONS}")
+
+    if not sot_manifest.is_file():
+        rel.erro("R02", sot_manifest.name, 1,
+                 f"manifesto SoT ausente: {sot_manifest}")
+        return sot_manifest
+    if not SOT_VALIDATOR.is_file():
+        rel.erro("R02", sot_manifest.name, 1,
+                 f"validador SoT ausente: {SOT_VALIDATOR}")
+        return sot_manifest
+
+    try:
+        resultado = subprocess.run(
+            [sys.executable, str(SOT_VALIDATOR), "--manifest", str(sot_manifest)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        rel.erro("R02", sot_manifest.name, 1,
+                 f"nao foi possivel validar o manifesto SoT: {exc}")
+        return sot_manifest
+    if resultado.returncode != 0:
+        detalhe = (resultado.stdout + resultado.stderr).strip().replace("\n", "; ")
+        rel.erro("R02", sot_manifest.name, 1,
+                 f"manifesto SoT invalido: {detalhe}")
+    return sot_manifest
+
+
+def checa_diretriz_runtime(nome: str, linhas: list[str], rel: Relatorio) -> None:
+    if not any(l.strip().startswith(RUNTIME_DIRECTIVE) for l in linhas):
+        rel.erro("R03", nome, 1,
+                 f"referencia ausente às instrucoes canonicas: {RUNTIME_DIRECTIVE}")
+
+
+def corpo_do_prompt(nome: str, linhas: list[str], rel: Relatorio) -> list[tuple[int, str]]:
+    """Aplica R05 e devolve o corpo numerado do prompt."""
+    if not linhas or linhas[0].strip() != "---":
+        rel.erro("R05", nome, 1, "frontmatter nao abre na linha 1 com ---")
+        return list(enumerate(linhas, start=1))
+    fecha = fecha_frontmatter(linhas)
+    if fecha is None:
+        rel.erro("R05", nome, len(linhas), "frontmatter nao fecha com ---")
+        return list(enumerate(linhas, start=1))
+    return list(enumerate(linhas[fecha:], start=fecha + 1))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Linter somente-leitura dos prompts.")
+    ap.add_argument("--root", type=Path, default=Path.cwd(),
+                    help="diretorio com os prompts (padrao: diretorio atual)")
+    ap.add_argument("--verbose", action="store_true", help="imprime o resumo")
+    ap.add_argument("--portable", action="store_true",
+                    help="modo portavel: R01 vira AVISO quando instrucoes canonicas "
+                         "de runtime estiverem ausentes; demais regras inalteradas")
+    args = ap.parse_args()
+
+    root: Path = args.root
+    if not root.is_dir():
+        print(f"ERRO   raiz inexistente: {root}", file=sys.stderr)
+        return 1
+
+    rel = Relatorio()
+    sot_manifest = checa_fontes_canonicas(rel, root=root, portable=args.portable)
+    prompts = sorted(
+        p for p in root.glob("*.md")
+        if p.is_file() and p.name not in ROOT_DOCS_DENYLIST
+    )
+    nomes = {p.stem for p in prompts}
+
+    donos_commit: list[tuple[str, int, str]] = []
+    citantes_seal: list[tuple[str, int, str | None]] = []
+
+    for prompt in prompts:
+        nome = prompt.name
+        linhas = prompt.read_text(encoding="utf-8").splitlines()
+        checa_diretriz_runtime(nome, linhas, rel)
+
+        for numero, linha in corpo_do_prompt(nome, linhas, rel):
+            emoji = tem_emoji(linha)
+            if emoji:
+                rel.achado(R07_SEVERIDADE, "R07", nome, numero,
+                           f"emoji no corpo (U+{ord(emoji):04X} {emoji})")
+            if "commit" in linha.lower():
+                dono = dono_da_linha(linha, nomes)
+                if dono:
+                    donos_commit.append((nome, numero, dono))
+            if "--seal" in linha:
+                citantes_seal.append((nome, numero, dono_da_linha(linha, nomes)))
+            for ref in ARQUIVO_LINHA.findall(linha):
+                rel.aviso("R11", nome, numero, f"referencia por linha: {ref}")
+
+    if len({dono for _, _, dono in donos_commit}) > 1:
+        for nome, numero, dono in donos_commit:
+            rel.aviso("R09", nome, numero, f"dono declarado da operacao commit: {dono}")
+    if citantes_seal and all(dono is None for _, _, dono in citantes_seal):
+        for nome, numero, _ in citantes_seal:
+            rel.aviso("R10", nome, numero, "citante de --seal sem dono declarado")
+
+    rel.imprime()
+    if args.verbose:
+        print(f"RESUMO prompts={len(prompts)} erros={rel.erros} avisos={rel.avisos} "
+              f"sots={sot_manifest}")
+    return 1 if rel.erros else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,84 @@
+{
+  "manifest_version": "1.0",
+  "schema_version": "1.0",
+  "generated_at": "2026-11-30T00:34:03Z",
+  "last_verified_at": "2026-11-29",
+  "sots": [
+    {
+      "id": "contrato-resumo-subagentes",
+      "path": "references/contrato-resumo-subagentes.md",
+      "version": "v1.0",
+      "role": "SoT",
+      "required_by": [
+        "orchestrator-agent.md §3.1,§3.9,§5",
+        "fsm-orchestrator.md §1,§4.3"
+      ],
+      "sha256": "df842c4085b951ddd9ab2cf3d686bc99051659749d71c793e9762ebd4c8c1f51",
+      "owner": "orchestrator",
+      "status": "active"
+    },
+    {
+      "id": "autonomia-e-estados",
+      "path": "references/autonomia-e-estados.md",
+      "version": "v1.1",
+      "role": "SoT",
+      "required_by": [
+        "orchestrator-agent.md §3.0,§3.9",
+        "fsm-orchestrator.md §1"
+      ],
+      "sha256": "47d8a5ef31d5bdb14d141aac25f98738507f3532b7f8afac22f1febf0840efda",
+      "owner": "orchestrator",
+      "status": "active"
+    },
+    {
+      "id": "fsm-orchestrator",
+      "path": "references/fsm-orchestrator.md",
+      "version": "v1",
+      "role": "reference",
+      "required_by": [
+        "orchestrator-agent.md §3.9"
+      ],
+      "sha256": "414acd080f03c111580d71464419eeecb8d539b0bf921db2ac11f63d46a17fd1",
+      "owner": "orchestrator",
+      "status": "active"
+    },
+    {
+      "id": "delegacao-e-board",
+      "path": "references/delegacao-e-board.md",
+      "version": "v1",
+      "role": "reference",
+      "required_by": [
+        "orchestrator-agent.md §3.3,§4"
+      ],
+      "sha256": "16823f28f1674f534f289762289d7b4df19e8487340fe1fb8329a2811bee2349",
+      "owner": "orchestrator",
+      "status": "active"
+    },
+    {
+      "id": "orcamento-contexto-adaptativo",
+      "path": "references/orcamento-contexto-adaptativo.md",
+      "version": "v0-2026-11-27",
+      "role": "reference",
+      "required_by": [
+        "orchestrator-agent.md §3.2",
+        "fsm-orchestrator.md §1"
+      ],
+      "sha256": "69535959e33ee43b535a9a31404666e7fc3e28938d5a4fa8e818e36c374787fe",
+      "owner": "orchestrator",
+      "status": "active"
+    },
+    {
+      "id": "padrao-autorizacao-envio-externo",
+      "path": "references/padrao-autorizacao-envio-externo.md",
+      "version": "v1",
+      "role": "reference",
+      "required_by": [
+        "external-agent-consultation",
+        "kimi-webbridge web_agent_bridge"
+      ],
+      "sha256": "7b738e07bdf410a36c791f390328da369fc674942d0b20f9c9fc53d774794c6b",
+      "owner": "orchestrator",
+      "status": "active"
+    }
+  ]
+}
