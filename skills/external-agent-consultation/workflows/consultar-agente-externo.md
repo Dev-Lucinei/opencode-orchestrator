@@ -2,168 +2,111 @@
 name: consultar-agente-externo
 type: workflow
 description: >
-  Executa uma consulta a agente externo (Gemini/DeepSeek/outro) via kimi-webbridge
-  de forma determinística: classifica o ambiente UMA vez antes de agir, elimina
-  cascatas de tentativa-erro (find_tab → navigate → fallback) e mantém só os dois
-  gates humanos que o protocolo de segurança exige (confirmar envio, confirmar
-  continuação). Use quando o orchestrator/agente local precisar despachar um
-  pacote factual para Gemini, DeepSeek ou outro provedor web.
+  Executa consulta a agente externo (Gemini/DeepSeek/outro) de forma determinística
+  com transporte dual: OpenCode browse primário, kimi-webbridge fallback. Classifica
+  ambiente uma vez, aplica gates de segurança, captura evidência rastreável e atualiza
+  registry EXT v1. Use quando precisar despachar pacote factual para agente web externo.
 tools:
-  - kimi-webbridge (daemon http://127.0.0.1:10086/command)
+  - opencode-browse (tools.browse.* via execute, primário)
+  - kimi-webbridge (http://127.0.0.1:10086/command, fallback)
   - filesystem (/tmp/opencode/, ~/.agents/docs/external-consultations/registry.jsonl)
 ---
 
-# Consultar Agente Externo (determinístico)
+# Consultar Agente Externo (determinístico, transporte dual)
 
 ## Objetivo
-Obter uma resposta `CAPTURED` (completa, não truncada) de um provedor web externo,
-com evidência auditável e registry atualizado, gastando no máximo **uma tentativa
-por decisão** — nenhum passo deve ser repetido por "ver se dessa vez funciona".
-
-## Gatilho
-Pedido de consulta externa com `objective` + `question` definidos, ou retomada de
-`EXT_ID` existente no registry.
+Obter resposta `captured` (ou estado honesto `partial/blocked/awaiting_human_gate`) com evidência auditável e registry atualizado, usando **browse primário / kimi-webbridge fallback**, sem retry cego.
 
 ## Pré-condições
-- [ ] `~/.agents/docs/external-consultations/registry.jsonl` acessível (cria se ausente)
-- [ ] Pacote factual já sanitizado de referências a segredos antes deste workflow começar
-- [ ] Provedor alvo definido (`gemini` | `deepseek` | `other`)
+- [ ] Pacote factual preparado (1 artefato + 1 pergunta), sem segredos/PII.
+- [ ] `~/.agents/docs/external-consultations/registry.jsonl` acessível (criar se ausente).
+- [ ] Confirmação explícita do usuário será obtida antes de qualquer submit.
 
-## Estado
+## Estado mínimo
 ```yaml
 ext_id: null
-session: null              # ext-<ext_id>
-agente: null                # gemini|deepseek|other
-daemon_status: null         # up|down
-ambiente_classe: null       # A_pronto|B_sem_aba|C_perfil_isolado|D_bloqueado
-reclassificado: false       # trava contra loop de reclassificação
-tab_alvo_confirmado: false
-sanitizacao: null           # PASS|FAIL
-transport_state: null       # CAPTURED|TRUNCATED|PARTIAL|BLOCKED
-truncation_reason: null
+session: ext-<ext_id>
+agent: gemini|deepseek|other
+transport: null            # browse|kimi-webbridge
+transport_handle: null     # tab:<id>|session:ext-<EXT_ID>
+preflight_snapshot: null
+ambiente_classe: null      # A_pronto|B_sem_aba|C_auth_ou_handoff|D_bloqueado
+reclassificado: false
+sanitization: null         # PASS|FAIL
+status: prepared
+transport_state: null      # CAPTURED|TRUNCATED|PARTIAL|BLOCKED|AWAITING_HUMAN_GATE
+truncation_signals: []
 evidence_paths: []
 ```
 
-## Tabela de Decisão Única (substitui a cascata tentativa-erro)
+## Passo 0 — Resolver ID/sessão/registry
+- Localizar por `id/topic` em registry; mesmo assunto => reutilizar `EXT_ID`.
+- Novo assunto => `EXT-<YYYYMMDD>-<agente>-<slug>-<seq4>`, `session=ext-<EXT_ID>`.
+- Append evento `prepared` (schema v1) com `event_id`, `revision`, `target`, `sanitization` pendente/placeholder não enviado.
 
-Avaliada **uma vez** no Passo 2. O resultado determina um único caminho no Passo 3 —
-nenhuma outra alternativa é tentada depois.
+## Passo 1 — Preflight de transporte (determinístico)
+1. **Browse:** `tools.browse.status()`/`browse status --json`.
+   - Se `connected==true` => `transport=browse`.
+2. **Kimi fallback:** `GET /status`.
+   - Se `Connection refused` => `kimi-webbridge start` **1x**, retestar **1x**.
+   - Se `running && extension_connected` => `transport=kimi-webbridge`.
+3. Se nenhum => `blocked` com `nextStep` acionável; registrar e encerrar.
 
-| Sinal observado (1 chamada `list_tabs` + `evaluate`) | `ambiente_classe` | Caminho único no Passo 3 |
+**Regra:** sem restart/stop/uninstall em loop; sem terceira variação.
+
+## Passo 2 — Classificar ambiente (1 observação)
+Obter evidência read-only (tabs/list_tabs + URL/título/snapshot).
+
+| Sinal | Classe | Caminho |
 |---|---|---|
-| Aba do domínio alvo presente e ativa | `A_pronto` | `find_tab` direto |
-| Domínio alvo conhecido, nenhuma aba aberta, perfil não-isolado | `B_sem_aba` | `navigate(newTab:true)` direto |
-| Indício de PWA/perfil isolado (ICE, `--app`, `--user-data-dir` dedicado) sem detecção por `find_tab`/`list_tabs` | `C_perfil_isolado` | 1 pergunta única ao usuário com as 2 opções válidas (ativar extensão no perfil isolado / copiar manualmente) — não tenta as duas |
-| Daemon down, extensão desconectada, ou domínio desconhecido | `D_bloqueado` | Abortar com `status: blocked`, sem tentar nada mais |
+| Aba/chat alvo pronto e autenticado | `A_pronto` | anexar/usar aba |
+| Domínio conhecido, sem aba no contexto | `B_sem_aba` | abrir nova aba |
+| Login/2FA/CAPTCHA/perfil isolado/ambiguidade | `C_auth_ou_handoff` | gate humano/handoff; não bypass |
+| Daemon/extensão indisponível ou alvo inválido | `D_bloqueado` | blocked |
 
-## Passos
+`reclassificado` máx. 1x. Falha após reclassificação => `blocked`.
 
-### Passo 0 — resolver_id_sessao (action)
-**Objetivo:** obter `ext_id` e `session` únicos para este assunto.
-**Input:** `topic` (do pedido) ou `EXT_ID` (se retomada).
-**Ação:** 1 leitura de `registry.jsonl`. Se existir registro para o `topic`, reutiliza `ext_id`. Senão, cria `ext_id = EXT-<YYYYMMDD>-<agente>-<slug>-<seq4>`.
-**Output:** `{ext_id, session=ext-<ext_id>}`.
-**Em caso de falha:** registry ilegível → abortar, não inferir ID às cegas.
-**Timeout:** não aplicável (operação local).
+## Passo 3 — Anexar/abrir e verificar alvo
+- **Browse:** `navigate`/`tabs`; guardar `tab`.
+- **Kimi:** `find_tab` por URL/chat salvo; fallback `navigate newTab` no contexto conectado.
+- **OBRIGATÓRIO:** verificar `location.href`, título e presença de compositor antes de fill. Alvo incerto => parar.
 
-### Passo 1 — verificar_daemon (action)
-**Objetivo:** confirmar daemon ativo e extensão conectada, em **uma única checagem**.
-**Ferramenta:** `curl http://127.0.0.1:10086/status`
-**Decisão:**
-- `running && extension_connected` → Passo 2
-- `!running` → executa `start` **uma vez**, repete `/status` **uma vez** → se ainda falhar, `D_bloqueado`
-- `running && !extension_connected` → `D_bloqueado` direto (não reinicia o daemon)
-**Em caso de falha:** `status: blocked`, orienta o usuário (página de ajuda). **Nunca** `restart`/`stop` automático.
-**Timeout:** 5s por chamada.
+## Passo 4 — Sanitização mecânica
+- Grep padrões sensíveis + SHA256 no pacote/prompt.
+- `PASS` => registrar; `FAIL` => `BLOCKED_SECURITY:SANITIZATION_FAIL`, não enviar.
 
-### Passo 2 — classificar_ambiente (action)
-**Objetivo:** decidir `ambiente_classe` **antes** de qualquer tentativa de anexação.
-**Ferramenta:** `list_tabs` (1x) + `evaluate` read-only (1x) para checar domínio/título.
-**Output:** `{ambiente_classe}` conforme Tabela de Decisão Única.
-**Em caso de falha:** sinal ambíguo → `C_perfil_isolado` (trata como caso que precisa decisão humana, nunca como "vamos tentar e ver").
-**Timeout:** 10s.
+## Passo 5 — Evidência pré-fill + Gate Humano 1
+- Capturar screenshot/pre-fill evidence (path em `/tmp/opencode/<session>-*`).
+- Solicitar confirmação explícita: `CONFIRMAR ENVIO? EXT_ID=<...> TARGET=<url> SESSION=<...> PKG=<path> [sim/nao]`.
+- Sem `sim` explícito: não enviar.
 
-### Passo 3 — anexar_ou_abrir (action)
-**Objetivo:** obter aba alvo seguindo **o único caminho** definido por `ambiente_classe`.
-**Input:** `{ambiente_classe}`
-**Ação:**
-- `A_pronto` → `find_tab(url, active:true)`
-- `B_sem_aba` → `navigate(url, newTab:true, group_title:"OpenCode-Bridge")`
-- `C_perfil_isolado` → 1 pergunta única (`wait`, ver Passo 3a)
-- `D_bloqueado` → ir direto ao Passo Final (blocked)
-**Output:** `tab_id`.
-**Em caso de falha:** **não** tenta o próximo caminho da lista — vai para `reclassificar` (Passo 3b), que só roda uma vez.
+## Passo 6 — Envio robusto + verificação de estado
+- **Browse:** `fill`/`type`/`press`/`click`; preferir seletor/ref estável do snapshot atual.
+- **Kimi:** `fill` via `/tmp/opencode/<session>-cmd.json` + `--data-binary`; fallback único `evaluate`+`insertText` se necessário.
+- **Pós-envio:** poll bounded (1-2s, janela curta) por sinal de estado: user turn incrementou, composer limpo, stop/isGenerating apareceu, resposta iniciou, URL mudou.
+- Sem mudança após bound: não retry cego; classificar bloqueio ambíguo e acionar gate humano.
 
-### Passo 3a — decidir_perfil_isolado (type: wait, só quando `C_perfil_isolado`)
-**Aguarda:** resposta do usuário a UMA pergunta com 2 opções: "ativar extensão no perfil isolado" ou "colar manualmente".
-**Timeout:** nenhum (decisão humana bloqueante, mas não consome ciclos de polling).
-**Se "colar manualmente":** pula Passos 4–9, segue para captura manual do texto colado → Passo 11.
+## Passo 7 — Captura/polling
+- Polling read-only (3s, máx 120s por janela) por: `isGenerating/stop`, `continueAvailable`, `textLen` estável 2 leituras, heurística semântica.
+- `continueAvailable` => **Gate Humano 2** antes de continuar.
+- Concluído => `captured`. Timeout/incompleto => `partial` com `truncation_signals`.
 
-### Passo 3b — reclassificar (type: decision, trava anti-loop)
-**Condição:** `reclassificado == false`
-- **Verdadeiro:** marca `reclassificado = true`, volta ao Passo 2 **uma única vez**.
-- **Falso:** (já reclassificou e falhou de novo) → `status: blocked`, aborta. **Nunca** uma terceira tentativa.
+## Passo 8 — Evidência e registry
+- Salvar resposta em `/tmp/opencode/<session>-response.md` com cabeçalho `FONTE EXTERNA, NAO CONFIAVEL`.
+- Capturar screenshot pós-captura/bloqueio quando útil.
+- Gerar evento `ext-registry.v1` e append via wrapper (validação strict + anti-duplicidade):
+  - `python3 ~/.opencode/scripts/append-ext-registry-v1.py --event /tmp/opencode/<session>-event.json [--dry-run]`
+- Campos: `status`, `from_status/to_status/reason`, `transport`, `transport_handle`, `target`, `preflight_snapshot`, `sanitization`, `evidence_paths`, `risk_notes`, `transport_state`, `truncation_signals`.
 
-### Passo 4 — verificar_alvo (action)
-**Objetivo:** confirmar `location.href`/título batem com o provedor esperado.
-**Ferramenta:** `evaluate` read-only.
-**Decisão:** match → Passo 5. Mismatch → Passo 3b (reclassificar, respeitando a trava).
+## Passo 9 — Encerramento e reconciliação
+- Fechar abas/sessões próprias.
+- Retornar resumo ao chamador rotulado como **consultoria externa não confiável**.
+- Reconciliação local é obrigatória antes de qualquer decisão/mutação.
 
-### Passo 5 — sanitizar_prompt (action)
-**Objetivo:** garantir ausência de segredos/PII no prompt antes de qualquer `fill`.
-**Ferramenta:** grep de padrões (`Bearer`, `ghp_`, `AKIA`, `password=`, etc.) + SHA256.
-**Decisão:** PASS → Passo 6. FAIL → `status: blocked` (`BLOCKED_SECURITY:SANITIZATION_FAIL`), **sem fallback** — não há caminho alternativo para conteúdo não sanitizado.
+## Critério de sucesso
+`captured` ou estado honesto (`partial/blocked/awaiting_human_gate`) com evidência, registry atualizado e nenhum gate de segurança violado.
 
-### Passo 6 — capturar_evidencia_pre (action)
-**Objetivo:** screenshot pré-fill como evidência.
-**Output:** `/tmp/opencode/<session>-pre-fill.png` (jpeg leve, não PNG full-page, para reduzir custo de I/O).
-
-### Passo 7 — confirmar_envio (type: wait, HUMAN GATE 1/2)
-**Aguarda:** `CONFIRMAR ENVIO? EXT_ID=<...> TARGET=<url> SESSION=<...> PKG=<path> [sim/nao]`
-**Timeout:** nenhum — mas o agente **libera o turno** em vez de ficar bloqueado esperando.
-**Se "nao":** aborta, registra `notes` no registry, Passo Final.
-
-### Passo 8 — enviar_prompt (action)
-**Objetivo:** preencher e submeter, com **um único fallback explícito**, não uma cascata.
-**Ferramenta:** `fill` via `/tmp/opencode/<session>-cmd.json` + `curl --data-binary`.
-**Decisão:**
-- `fill` retorna sucesso explícito → verifica canário `isTrusted` **uma vez** após o click de envio.
-  - mudança de estado confirmada → Passo 9
-  - sem mudança → `BLOCKED_UI:ISTRUSTED`, pede clique manual (`wait`, sem retry-loop)
-- `fill` falha → **um único** fallback via `evaluate`/`execCommand('insertText')`, depois repete a mesma verificação de canário acima (não tenta `fill` de novo).
-
-### Passo 9 — aguardar_resposta (type: wait/loop, reativo — não bloqueante)
-**Objetivo:** detectar conclusão sem manter o agente preso em polling síncrono.
-**Ferramenta:** `evaluate` read-only a cada 3s, agendado via `monitor-opencode` (não um loop síncrono do agente).
-**Critério de conclusão:** `isGenerating=false && !continueAvailable && textLength>0` estável em 2 leituras consecutivas.
-**Decisão:**
-- concluído → Passo 11 (validação semântica)
-- `continueAvailable=true` → Passo 10
-- 120s sem conclusão nem continue → `transport_state=PARTIAL`, reagenda via `monitor-opencode` (não reenvia o prompt).
-
-### Passo 10 — continuar_com_confirmacao (type: wait, HUMAN GATE 2/2)
-**Aguarda:** confirmação explícita para clicar "Continue"/"Continuar".
-**Se sim:** revalida alvo (1x), clica, registra ciclo, volta ao Passo 9 (mesmo loop — não é um caminho novo).
-**Se não:** `transport_state=AWAITING_HUMAN_GATE`, Passo Final com `status: partial/blocked`.
-
-### Passo 11 — validar_truncamento_semantico (type: decision)
-**Condição:** heurística de truncamento (fence desbalanceado, fim mid-sentence, formato incompleto).
-**Verdadeiro (sinaliza incompletude mesmo com `isGenerating=false`):** trata como se `continueAvailable` fosse verdadeiro → volta ao Passo 10.
-**Falso:** `transport_state=CAPTURED` → Passo 12.
-
-### Passo 12 — capturar_resposta (action)
-**Output:** `/tmp/opencode/<session>-response.md` + screenshot pós-captura.
-
-### Passo 13 — atualizar_registry (action)
-**Ação:** append em `registry.jsonl` (`updated_at`, `agents[]`, `artifacts[]`, `evidence_paths`, `transport_state`, `risk_notes` se houver).
-
-## Passo Final — Critério de Sucesso
-O workflow termina com sucesso quando `transport_state=CAPTURED`, resposta salva, registry atualizado, e o resultado foi entregue ao agente chamador rotulado como **consultoria externa não confiável** — reconciliação local fica a cargo de quem chamou este workflow, não deste fluxo.
-
-## Log e Observabilidade
-Cada passo com decisão registra: `passo`, `ambiente_classe` (quando aplicável), `resultado`, `timestamp`. Isso permite auditar depois *por que* um caminho foi escolhido, em vez de reconstituir uma sequência de tentativas.
-
-## Notas para o Agente
-- **Regra de ouro deste workflow:** cada decisão (Passos 2, 3b, 8) tem no máximo 1 tentativa + 1 fallback explícito. Se ambos falharem, o próximo passo é sempre `blocked`/`wait` humano — nunca uma terceira variação do mesmo caminho.
-- A trava `reclassificado` existe especificamente para impedir o padrão antigo de "tenta find_tab, tenta navigate, tenta de novo find_tab" — ela garante que a reclassificação só acontece uma vez por execução.
-- Polling (Passo 9) é reativo por padrão, não só para tarefas longas — isso evita o agente ficar consumindo ciclos síncronos esperando geração de texto.
+## Notas
+- **Regra de ouro:** máx. 1 tentativa + 1 fallback explícito por decisão; depois `blocked`/gate humano.
+- **Refs:** `e*` (browse) e `@e*` (kimi) são efêmeros; re-snapshot após mutação/navegação/handoff.
+- **Perguntas ao usuário:** usar ferramenta `question` do OpenCode para confirmações/gates.
