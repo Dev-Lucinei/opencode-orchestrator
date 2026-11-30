@@ -41,7 +41,7 @@ Os 16 agentes mantidos na raiz do repositório:
 
 ## Skills (S3 parcial)
 
-As skills são versionadas diretamente no repositório em `skills/` (sem submódulo), conforme decisão do mantenedor.
+As skills são versionadas diretamente no repositório em `skills/` (sem submódulo), conforme decisão do mantenedor. No runtime, `$AGENTS_SKILLS_HOME` permanece um diretório real: o instalador cria symlinks individuais apenas para as skills empacotadas e preserva entradas locais existentes.
 
 ### Incluídas (7)
 
@@ -70,28 +70,38 @@ Dependências opcionais/contextuais (ex.: `gh` para publicação remota Classe C
 
 ## Instalação
 
-O fluxo de instalação previsto é via script:
+Clone (ou mova) o repositório para um diretório **fora** de `$OPENCODE_HOME/agent` (ex.: `~/src/opencode-orchestrator`) e execute o instalador a partir desse local:
 
 ```bash
-bash install/install.sh
+git clone <url> ~/src/opencode-orchestrator
+bash ~/src/opencode-orchestrator/install/install.sh
 ```
 
-O instalador deve ser idempotente, aplicar symlinks de compatibilidade com guarda contra sobrescrita de diretórios reais e configurar hooks do repo quando aplicável.
+O instalador é idempotente. Ele cria symlinks de compatibilidade para `references/` e `scripts/`, migra o layout antigo quando necessário (com `--force` e backup) e configura `core.hooksPath` quando aplicável.
 
-Para remoção segura dos symlinks criados pelo instalador:
+Para remoção segura dos symlinks/entradas gerenciadas pelo instalador:
 
 ```bash
-bash install/uninstall.sh
+bash ~/src/opencode-orchestrator/install/uninstall.sh
 ```
 
 > Antes de executar em ambiente real, consulte [`docs/PORTABILITY.md`](docs/PORTABILITY.md) para o contrato completo de instalação/desinstalação, backups e rollback.
+
+### Layout runtime pós-instalação
+
+Após a instalação, o layout esperado no runtime é:
+
+- `$OPENCODE_HOME/agent/` — diretório real com symlinks individuais para os agentes `*.md` do topo do repo (exceto `README.md`).
+- `$OPENCODE_HOME/references` — symlink para `<repo>/references`.
+- `$OPENCODE_HOME/scripts` — symlink para `<repo>/scripts`.
+- `$AGENTS_SKILLS_HOME/` (default: `~/.agents/skills`) — diretório real com symlinks individuais para as skills empacotadas em `<repo>/skills/`, preservando entradas locais não empacotadas (ex.: dirs reais ou symlinks para outros locais).
 
 ## Variáveis de ambiente
 
 | Variável | Default | Descrição |
 |---|---|---|
 | `OPENCODE_HOME` | `$HOME/.opencode` | Raiz do runtime OpenCode e ponto de compatibilidade para `references/` e `scripts/`. |
-| `AGENTS_SKILLS_HOME` | `$HOME/.agents/skills` | Diretório de skills consumido pelo runtime; por padrão pode apontar para `<repo>/skills` via symlink. |
+| `AGENTS_SKILLS_HOME` | `$HOME/.agents/skills` | Diretório real de skills consumido pelo runtime; recebe symlinks individuais para skills empacotadas do repo e preserva entradas locais não empacotadas. |
 
 Recomendação: em scripts, docs e configurações portáveis, use essas variáveis ou paths relativos ao repo; evite caminhos absolutos pessoais.
 
