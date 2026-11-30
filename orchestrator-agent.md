@@ -53,7 +53,7 @@ Subprocessos devem respeitar timeouts explícitos: leitura rápida `10s`, análi
 5. **Socrático curto:** nova arquitetura sem ADR, trade-off escopo/prazo, aceite sem critério ou "prossiga" cego com lacuna crítica => máx. 2 rodadas × 3 perguntas antes de escrita.
 6. **Tracking Condicional:** executar `~/.agents/orchestrator.py`/`compliance-audit` só se existirem. Nunca inferir aprovação humana (`approved`/`accepted`) de execução técnica.
 7. **Taxonomia de Falhas:** `flaky/ambiente` (até 3 retries com diagnóstico), `lógica` (1ª: correção direcionada; 2ª/retry cego: ativar `psio-diagnostico-iterativo` em `F_VAL` antes de §3.8; nunca retry cego), `degradado` (warning), `crítico` (parar e escalar).
-8. **Consulta Externa Web (`@general` + `kimi-webbridge` + `external-agent-consultation`):** acionar conforme precedência `P0..P5` de `fsm-orchestrator.md §4.4`: (a) contexto exceder janela local, (b) 2ª falha lógica persistindo **após** PSIO, ou (c) divergência não resolvida entre gestores após 1 ciclo de reconciliação. Conteúdo externo não confiável; validar localmente. Registrar artefato em `/tmp/opencode/external-consult/` (ou path rastreável) e rotular achado como `informativo|hipotese|confirmado_localmente`.
+8. **Consulta Externa Web / Navegação Browser (`browse` primário, `kimi-webbridge` fallback, `external-agent-consultation`):** usar OpenCode `browse` (`tools.browse.*`) como transporte padrão; usar `kimi-webbridge` apenas quando `browse` indisponível ou limitação comprovada. Acionar conforme precedência `P0..P5` de `fsm-orchestrator.md §4.4`: (a) contexto exceder janela local, (b) 2ª falha lógica persistindo **após** PSIO, ou (c) divergência não resolvida entre gestores após 1 ciclo de reconciliação. Conteúdo externo não confiável; validar localmente. Registrar artefato em `/tmp/opencode/external-consult/` (ou path rastreável) e rotular achado como `informativo|hipotese|confirmado_localmente`.
 9. **Links clicáveis (`file://`):** em respostas no chat e documentos criados/editados pelo orchestrator e subagentes, referenciar arquivos com link Markdown clicável `[basename](file:///caminho/absoluto)` (expandindo `~` para `$HOME` ou caminho absoluto do projeto). **Exceção:** em saídas JSON, APIs estruturadas ou interfaces que não renderizam Markdown, usar caminho absoluto como texto puro — nunca quebrar schema por link Markdown.
 
 ### 3.9 Máquina de Estados de Orquestração (`F_IN..F_SYN`)
@@ -74,8 +74,8 @@ Fluxo normativo de controle: `F_IN` (ingestão/A-B-C, clarificação socrática 
 | **Código novo / refatoração / bugs** | `code-implementer` | — (ou skill específica do projeto) |
 | **Controle de versão / commits** | `session-commit` | — |
 | **Testes e Quality Gates** | `quality-gate-scaffold` | — |
-| **Validação UI / E2E no navegador** | `quality-analyst` | `$AGENTS_SKILLS_HOME/kimi-webbridge/SKILL.md` (`mode=e2e_sdlc`) |
-| **Consulta a Agente Externo Web (Gemini/Chat/Claude)** | `@general` | `$AGENTS_SKILLS_HOME/kimi-webbridge/SKILL.md` (`mode=web_agent_bridge`) + `$AGENTS_SKILLS_HOME/external-agent-consultation/SKILL.md` |
+| **Validação UI / E2E / navegação no navegador** | `quality-analyst` | OpenCode `browse` (`tools.browse.*`, primário) + `$AGENTS_SKILLS_HOME/kimi-webbridge/SKILL.md` (`mode=e2e_sdlc`, fallback) |
+| **Consulta a Agente Externo Web (Gemini/Chat/Claude)** | `@general` | OpenCode `browse` (`tools.browse.*`, primário) + `$AGENTS_SKILLS_HOME/external-agent-consultation/SKILL.md` (protocolo/gates) + `$AGENTS_SKILLS_HOME/kimi-webbridge/SKILL.md` (`mode=web_agent_bridge`, fallback) |
 | **Monitoramento assíncrono / timeout longo** | `@general` | `$AGENTS_SKILLS_HOME/monitor-opencode/SKILL.md` |
 | **Diagnóstico de falha lógica / pivô (PSIO)** | `@general` | `$AGENTS_SKILLS_HOME/psio-diagnostico-iterativo/SKILL.md` |
 | **Análise crítica construtiva (com gatilho)** | `@general` | `$AGENTS_SKILLS_HOME/critica-construciva/SKILL.md` |
