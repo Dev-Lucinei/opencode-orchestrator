@@ -11,7 +11,7 @@ O repo deve estar fora de $OPENCODE_HOME/agent (ex.: ~/src/opencode-orchestrator
 Layout novo:
   - $OPENCODE_HOME/references -> <repo>/references (symlink)
   - $OPENCODE_HOME/scripts    -> <repo>/scripts    (symlink)
-  - $OPENCODE_HOME/agent/     = dir real com symlinks individuais para agentes *.md do topo do repo (exceto README.md)
+  - $OPENCODE_HOME/agent/     = dir real com symlinks individuais para agentes *.md do topo do repo (exceto docs raiz: README.md, CONTRIBUTING.md, CHANGELOG.md, AGENTS.md)
   - $AGENTS_SKILLS_HOME/      = dir real com symlinks individuais para skills empacotadas do repo; preserva entradas locais
 
 Opções:
@@ -130,10 +130,19 @@ link_path() {
 collect_repo_agent_basenames() {
   local -n _out="$1"
   _out=()
-  local f base
+  # Denylist de docs raiz: coerente com ROOT_DOCS_DENYLIST em scripts/lint_prompts.py
+  local -a denylist=("README.md" "CONTRIBUTING.md" "CHANGELOG.md" "AGENTS.md")
+  local f base d skip
   while IFS= read -r f; do
     base="$(basename "$f")"
-    [[ "$base" == "README.md" ]] && continue
+    skip=0
+    for d in "${denylist[@]}"; do
+      if [[ "$base" == "$d" ]]; then
+        skip=1
+        break
+      fi
+    done
+    [[ "$skip" -eq 1 ]] && continue
     _out+=("$base")
   done < <(find "$REPO_ROOT" -maxdepth 1 -type f -name '*.md' | LC_ALL=C sort)
 }

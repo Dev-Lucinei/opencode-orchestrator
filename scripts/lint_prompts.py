@@ -27,7 +27,7 @@ CONFIG_DIR = Path(os.environ.get("OPENCODE_CONFIG_DIR", str(Path.home() / ".conf
 RUNTIME_INSTRUCTIONS = CONFIG_DIR / "AGENTS.md"
 RUNTIME_DIRECTIVE = "Diretrizes do runtime OpenCode: ~/.config/opencode/AGENTS.md"
 SOT_VALIDATOR = Path(__file__).with_name("validate-sot-manifest.py")
-ROOT_DOCS_DENYLIST = {"README.md", "CONTRIBUTING.md", "CHANGELOG.md"}
+ROOT_DOCS_DENYLIST = {"README.md", "CONTRIBUTING.md", "CHANGELOG.md", "AGENTS.md"}
 
 
 def resolve_sot_manifest(root: Path) -> Path:

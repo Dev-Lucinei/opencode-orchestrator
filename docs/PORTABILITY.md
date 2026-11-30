@@ -10,7 +10,7 @@ O repositório deve ficar **fora** de `$OPENCODE_HOME/agent` (ex.: `~/src/openco
 
 ```text
 <repo>/                        # ex.: ~/src/opencode-orchestrator
-├── *.md                       # Agentes no topo do repo (exceto README.md)
+├── *.md                       # Agentes no topo do repo (exceto docs raiz)
 ├── references/                # Fontes de verdade (SoT), manifestos e contratos
 ├── scripts/                   # Scripts de validação/lint/githooks
 ├── skills/                    # Skills versionadas no repo (S3 parcial)
@@ -32,7 +32,7 @@ $OPENCODE_HOME/                 # default: ~/.opencode
 ├── agent/                      # DIR REAL (não symlink para o repo inteiro)
 │   ├── arch-analyst.md         # symlink -> <repo>/arch-analyst.md
 │   ├── ...                     # um symlink por agente *.md do topo do repo
-│   └── tech-lead.md            # (README.md do repo NÃO é symlinkado)
+│   └── tech-lead.md            # (docs raiz do repo NÃO são symlinkados)
 ├── references                  # symlink -> <repo>/references
 └── scripts                     # symlink -> <repo>/scripts
 
@@ -64,13 +64,13 @@ Regras:
 |---|---|---|---|
 | `$OPENCODE_HOME/references` | symlink | `<repo>/references` | Compatibilidade com referências SoT |
 | `$OPENCODE_HOME/scripts` | symlink | `<repo>/scripts` | Compatibilidade com scripts/githooks |
-| `$OPENCODE_HOME/agent/` | dir real | symlinks individuais para `<repo>/*.md` do topo, exceto `README.md` | Novo layout; nunca symlinkar o repo inteiro |
+| `$OPENCODE_HOME/agent/` | dir real | symlinks individuais para `<repo>/*.md` do topo, exceto docs raiz (`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`) | Novo layout; nunca symlinkar o repo inteiro |
 | `$AGENTS_SKILLS_HOME/` | dir real | symlinks individuais para `<repo>/skills/<name>` (exceto `README.md`) | Preserva skills locais não empacotadas |
 
 ### 3.2 Seleção de agentes
 
 - Selecionar apenas arquivos `*.md` no topo de `$REPO_ROOT` (não recursivo).
-- Denylist mínima: `README.md` (não symlinkar).
+- Denylist de docs raiz: `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md` (não symlinkar como agentes; coerente com `ROOT_DOCS_DENYLIST` do linter).
 - Para cada agente selecionado, criar/atualizar `$OPENCODE_HOME/agent/<basename> -> $REPO_ROOT/<basename>`.
 - **Stale cleanup:** remover apenas symlinks `*.md` em `$OPENCODE_HOME/agent/` que apontem para dentro de `$REPO_ROOT` mas cujo basename não esteja mais na seleção atual. Não remover arquivos reais, diretórios, ou symlinks que apontem fora do repo.
 
@@ -111,7 +111,7 @@ bash ~/src/opencode-orchestrator/install/install.sh
 Fluxo (alto nível):
 1. **Pré-checagens:** resolver `REPO_ROOT` a partir de `install/install.sh`, validar estrutura e variáveis/defaults.
 2. **references/scripts:** criar symlinks `$OPENCODE_HOME/references` e `$OPENCODE_HOME/scripts` para o repo, com guardas/backup.
-3. **agent (novo layout):** garantir `$OPENCODE_HOME/agent` como dir real; migrar symlink legado com `--force`; falhar com segurança se dir real contiver `.git`. Criar symlinks individuais para agentes `*.md` do topo (exceto `README.md`) e aplicar stale cleanup conservador.
+3. **agent (novo layout):** garantir `$OPENCODE_HOME/agent` como dir real; migrar symlink legado com `--force`; falhar com segurança se dir real contiver `.git`. Criar symlinks individuais para agentes `*.md` do topo (exceto docs raiz: `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`) e aplicar stale cleanup conservador.
 4. **AGENTS_SKILLS_HOME (novo layout):** garantir dir real; migrar symlink legado com `--force`; criar symlinks individuais para skills empacotadas, preservar entradas locais e aplicar stale cleanup conservador.
 5. **Hooks git:** configurar `git -C <repo> config core.hooksPath scripts/githooks` quando em repo git.
 6. **Template opcional:** com `--install-template`, copiar `templates/AGENTS.md.example` para `~/.config/opencode/AGENTS.md` apenas se inexistente.

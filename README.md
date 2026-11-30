@@ -92,7 +92,7 @@ bash ~/src/opencode-orchestrator/install/uninstall.sh
 
 Após a instalação, o layout esperado no runtime é:
 
-- `$OPENCODE_HOME/agent/` — diretório real com symlinks individuais para os agentes `*.md` do topo do repo (exceto `README.md`).
+- `$OPENCODE_HOME/agent/` — diretório real com symlinks individuais para os agentes `*.md` do topo do repo (exceto docs raiz: `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`).
 - `$OPENCODE_HOME/references` — symlink para `<repo>/references`.
 - `$OPENCODE_HOME/scripts` — symlink para `<repo>/scripts`.
 - `$AGENTS_SKILLS_HOME/` (default: `~/.agents/skills`) — diretório real com symlinks individuais para as skills empacotadas em `<repo>/skills/`, preservando entradas locais não empacotadas (ex.: dirs reais ou symlinks para outros locais).
