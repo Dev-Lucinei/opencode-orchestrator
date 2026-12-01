@@ -53,8 +53,10 @@ Campos abaixo são **opcionais** e NÃO alteram enums/status/envelope da spec up
 | `wip_respeitado` | paralelismo/delegação | `sim` |
 | `skill_path_usado` | skill carregada | `$AGENTS_SKILLS_HOME/.../SKILL.md` |
 | `episode_id` | fluxo com FSM/reconciliação | `<scope_key>|<flow>|<hash>|<attempt_n>` |
+| `retry_hipotese` | **obrigatório quando `attempt_n >= 2`** na mesma falha | hipótese alterada na tentativa atual |
+| `diferenca_vs_anterior` | **obrigatório quando `attempt_n >= 2`** na mesma falha | o que mudou objetivamente vs. tentativa `N-1` |
 
-> `[LACUNA]` Confirmar com SoT do painel se estes campos podem ser promovidos à spec upstream; até lá, tratá-los como metadados locais não-normativos.
+> `[LACUNA]` Confirmar com SoT do painel se estes campos podem ser promovidos à spec upstream; até lá, tratá-los como metadados locais não-normativos (sem alterar enums/envelope). Em `attempt_n >= 2`, `retry_hipotese`, `diferenca_vs_anterior` e evidência verificável no campo `evidência` são **condicionais obrigatórios**: ausência ou `[LACUNA]` nesse conjunto bloqueia retry cosmético em `F_VAL` (SoT: `fsm-orchestrator.md §3.1`).
 
 ## Distinção semântica
 

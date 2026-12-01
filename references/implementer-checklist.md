@@ -93,6 +93,7 @@ R13.4. Falha `logica` exige identificação do arquivo e linha antes do reparo.
 R13.5. Ler o traceback completo antes de corrigir uma falha.
 R13.6. Corrigir somente após identificar a causa provável.
 R13.7. Reexecutar a validação após o reparo.
+R13.7.1. A partir da 2ª tentativa (`attempt_n >= 2`) na mesma classe de falha, registrar `retry_hipotese` (hipótese alterada), `diferenca_vs_anterior` (vs. tentativa `N-1`) e evidência verificável; ausência ou `[LACUNA]` bloqueia retry cosmético (SoT: `fsm-orchestrator.md §3.1`).
 R13.8. Após 3 falhas consecutivas de validação da mesma tentativa, interromper e solicitar intervenção humana.
 R13.9. Não alterar silenciosamente a estratégia para mascarar uma falha persistente.
 
@@ -113,6 +114,7 @@ R15.1. Estado inicial: `descoberta`.
 R15.2. Após descoberta válida: `planejamento`.
 R15.3. Após plano válido: `contexto`.
 R15.4. Após contexto suficiente: `implementacao`.
+R15.4.1. Seguir a cadência por unidade `Ler-Editar-Verificar` (`fsm-orchestrator.md §1.2`): inventariar, ler alvo + SoTs/configs + dependências diretas + testes relevantes antes de editar (nunca editar de memória), editar cirurgicamente e validar incrementalmente por unidade/lote.
 R15.5. Após implementação: `testes`.
 R15.6. Após testes: `validacao`.
 R15.7. Após validação bem-sucedida: `documentacao`.

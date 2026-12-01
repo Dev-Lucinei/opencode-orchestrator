@@ -142,11 +142,22 @@ def _findings_canonical_anchors(root: Path) -> list[Finding]:
         checks = [
             (r"^## 0\. .*canonicidade", re.IGNORECASE, "âncora §0 (Canonicidade) ausente"),
             (r"^### 1\.1 .*Boot completo vs leve", 0, "âncora §1.1 (Boot completo vs leve/fast-path) ausente"),
+            (r"^### 1\.2 .*Cadência de Execução por Unidade", 0, "âncora §1.2 (Cadência de Execução por Unidade) ausente"),
             (r"^### 3\.0 .*Distinção de conceitos operacionais \(D3/D4\)", 0, "âncora §3.0 (Distinção D3/D4) ausente"),
             (r"^### 3\.1 .*Tabela de contadores \(D4\)", 0, "âncora §3.1 (Contadores D4) ausente"),
+            (r"^### 3\.2 .*Protocolo de Reparo Semântico e Rollback", 0, "âncora §3.2 (Reparo Semântico e Rollback) ausente"),
         ]
         for pat, flags, msg in checks:
             if not re.search(pat, fsm, re.MULTILINE | flags):
+                findings.append(Finding(RULE, "references/fsm-orchestrator.md", 1, ERRO, msg))
+        term_checks = [
+            (r"retry_hipotese|hipótese", "termo crítico ausente em fsm-orchestrator.md: hipótese/retry_hipotese"),
+            (r"diferenca_vs_anterior|diferença", "termo crítico ausente em fsm-orchestrator.md: diferença/diferenca_vs_anterior"),
+            (r"\brollback\b", "termo crítico ausente em fsm-orchestrator.md: rollback"),
+            (r"efeitos\s+(?:já\s+)?persistidos", "termo crítico ausente em fsm-orchestrator.md: efeitos persistidos"),
+        ]
+        for pat, msg in term_checks:
+            if not re.search(pat, fsm, re.IGNORECASE):
                 findings.append(Finding(RULE, "references/fsm-orchestrator.md", 1, ERRO, msg))
     if not deleg:
         findings.append(Finding(RULE, "references/delegacao-e-board.md", 1, ERRO,
@@ -170,9 +181,29 @@ def _findings_cross_references(root: Path) -> list[Finding]:
         if not has_deleg_d3:
             findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
                                     "referência cruzada ausente: orchestrator-agent.md deve referenciar delegacao-e-board.md §4"))
+        has_fsm_cadence = bool(re.search(r"fsm-orchestrator\.md\D{0,40}§1\.2|§1\.2\D{0,40}fsm-orchestrator\.md", orch))
+        if not has_fsm_cadence:
+            findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
+                                    "referência cruzada ausente: orchestrator-agent.md deve referenciar fsm-orchestrator.md §1.2"))
+        has_fsm_rollback = bool(re.search(r"fsm-orchestrator\.md\D{0,40}§3\.2|§3\.2\D{0,40}fsm-orchestrator\.md", orch))
+        if not has_fsm_rollback:
+            findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
+                                    "referência cruzada ausente: orchestrator-agent.md deve referenciar fsm-orchestrator.md §3.2"))
     else:
         findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
                                 "arquivo ausente para verificação de referências cruzadas"))
+
+    impl = _read(root, "references/implementer-checklist.md")
+    if not impl:
+        findings.append(Finding(RULE, "references/implementer-checklist.md", 1, ERRO,
+                                "arquivo ausente para verificação de referências cruzadas: references/implementer-checklist.md"))
+    else:
+        if "fsm-orchestrator.md" not in impl or "§1.2" not in impl or "Ler-Editar-Verificar" not in impl:
+            findings.append(Finding(RULE, "references/implementer-checklist.md", 1, ERRO,
+                                    "implementer-checklist.md deve referenciar cadência Ler-Editar-Verificar em fsm-orchestrator.md §1.2"))
+        if not re.search(r"retry_hipotese|hipótese", impl, re.IGNORECASE) or not re.search(r"diferenca_vs_anterior|diferença", impl, re.IGNORECASE):
+            findings.append(Finding(RULE, "references/implementer-checklist.md", 1, ERRO,
+                                    "implementer-checklist.md deve exigir hipótese alterada e diferença vs. tentativa anterior em retries"))
 
     auto = _read(root, "references/autonomia-e-estados.md")
     resumo = _read(root, "references/contrato-resumo-subagentes.md")

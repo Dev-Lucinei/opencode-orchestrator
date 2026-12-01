@@ -43,6 +43,15 @@
 
 **Regra de fallback:** incerteza, gate aplicável, conflito, evidência insuficiente ou falha de contrato força **fluxo completo** ou **bloqueio apropriado**. O fast-path nunca autoriza inferir aprovação humana, pular `F_VAL`, nem declarar `done` sem evidência verificável.
 
+### 1.2 Cadência de Execução por Unidade (Progressive Disclosure + Ler-Editar-Verificar)
+
+Entre `F_CTX → F_EXEC → F_VAL`, toda unidade de alteração (arquivo ou lote) deve seguir a cadência incremental:
+
+1. **Inventariar (progressive disclosure):** delimitar escopo, arquivos afetados e SoTs aplicáveis sob demanda, sem carregar contexto integral desnecessário (`orcamento-contexto-adaptativo.md`).
+2. **Ler antes de editar:** ler o arquivo-alvo, os SoTs canônicos pertinentes, as dependências diretas e os testes/validadores relevantes antes de qualquer escrita. **Proibido editar de memória.**
+3. **Editar cirurgicamente:** aplicar alterações contíguas e localizadas, respeitando a ordem dependências/contratos antes de interface pública/documentação.
+4. **Validar incrementalmente:** executar lint, contrato ou testes pertinentes por arquivo/lote antes de avançar para o próximo lote ou encerrar `F_VAL`.
+
 ## 2. Transições e Atalhos
 
 - `F_IN → F_CTX` (demanda A/B/C classificada) | `F_IN → F_SYN` (Classe C bloqueia avanço)
@@ -73,6 +82,8 @@
 
 **Episódio e rastreabilidade:** `episode_id = "<scope_key>|<skill_or_flow>|<artifact_ref_or_hash>|<attempt_n>"` (§4.2). `attempt_n` é monotônico dentro do episódio. Novo `episode_id` é obrigatório para nova invocação de skill/PSIO no mesmo escopo lógico, nova submissão/gatilho verificável, ou mudança material de causa raiz/artefato. Retries técnicos flaky podem registrar `attempt_n` quando houver `episode_id`, mas não exigem novo episódio por si. Efeitos já persistidos (logs, artefatos, comandos, custos, decisões, evidências externas) nunca são revertidos implicitamente; R7 aplica-se a reentregas/redelegações.
 
+**Evidência obrigatória de mudança de abordagem (`attempt_n >= 2`):** a partir da 2ª tentativa na mesma classe de falha ou episódio lógico, é obrigatório registrar `retry_hipotese` (hipótese alterada), `diferenca_vs_anterior` (diferença objetiva em relação à tentativa `N-1`) e referência verificável de evidência (`file:`/`cmd:`/`event:`/`mcp:`). Ausência ou `[LACUNA]` nesse conjunto **bloqueia o retry como cosmético** em `F_VAL` e força reclassificação, acionamento de `psio-diagnostico-iterativo` (se `lógica`) ou escalonamento conforme D4.
+
 ### 3.1 Tabela de contadores (D4)
 
 > Contadores são independentes salvo indicação explícita. "Tentativa inicial" conta como tentativa 1; "retry" é nova tentativa além da inicial.
@@ -85,6 +96,16 @@
 | `skill_ativacao` | invocações de skill por episódio (ex.: `critica-construtiva`) | 0 | 1 invocação/episódio | reset somente com novo `episode_id` | saída da skill e refs persistidas | bloquear repetição no mesmo `episode_id`; exigir novo episódio ou escalar (`G-H8`) |
 | `redelegacao_resumo_invalido` | re-delegações R11 por dispatch/resumo | 0 | 1 re-delegação | reset por novo dispatch/tarefa; independente de retry_flaky e skill_ativacao | resumo inválido, logs e efeitos do subagente já persistidos; R7 | escalar ao usuário com evidência da falha de contrato; não tentar 3ª delegação |
 | `reconciliacao_gestores` | ciclos de reconciliação PO/PM/TL por divergência | 0 | 1 ciclo antes de P4/P5/escalonamento | reset após decisão registrada/reconciliada com `decision_key` válida | handoffs, decisões e evidências persistidos | seguir `P4`/`P5` conforme FSM; escalar se persistir |
+
+### 3.2 Protocolo de Reparo Semântico e Rollback (`F_VAL`)
+
+Aplica-se quando uma mudança normativa ou técnica passa nos validadores estáticos (*lint verde*), mas introduz **regressão semântica**, contradição entre SoTs/prompts ou perda de invariante contratual:
+
+1. **Detecção e classificação:** em `F_VAL`, classificar como falha `lógica` (ou `crítico` se violar segurança/gate Classe C) com evidência verificável (`file:`/`cmd:`/`episode_id`). **Proibido mascarar** a regressão com ajuste textual cosmético sem evidência.
+2. **Reparo ou reversão rastreável:** optar explicitamente por:
+   - **(a) Reparo com hipótese distinta:** registrar `retry_hipotese`, `diferenca_vs_anterior` e evidência antes de nova edição (`§3.1`); ou
+   - **(b) Rollback por patch/diff rastreável:** reverter alterações locais ainda não commitadas via patch/diff documentado com refs (`file:`/`cmd:`/`episode_id`).
+3. **Preservação de efeitos persistidos (R7) e gate Classe C:** efeitos já persistidos (logs, artefatos externos, commits, custos, decisões) nunca são revertidos implicitamente. **Não executar `git revert` automático:** commit, push ou reversão de histórico permanecem ações humanas / **Classe C** com gate explícito.
 
 ## 4. Dimensões Ortogonais, Chaves e Guardas (`F_VAL`)
 

@@ -43,6 +43,10 @@ recebendo → analisando → decidindo → emitindo → aguardando_aprovacao(C) 
 
 **3 strikes:** 3 falhas consecutivas na mesma tarefa/dispatch no mesmo escopo lógico → `blocked` + escalar, respeitando contadores D4 em `fsm-orchestrator.md §3.1` (ex.: flaky esgota em 4 tentativas totais; lógica aciona PSIO antes de novo ciclo cego). **1 crítico:** parada imediata. Efeitos já persistidos não são revertidos (R7).
 
+**Mudança de abordagem obrigatória (`attempt_n >= 2`):** a partir da 2ª tentativa na mesma classe de falha, exigir `retry_hipotese`, `diferenca_vs_anterior` (vs. tentativa `N-1`) e evidência verificável (SoT: `fsm-orchestrator.md §3.1`). Ausência ou `[LACUNA]` nesse conjunto bloqueia retry cosmético e força reclassificação/PSIO/escalonamento.
+
+**Regressão semântica com lint verde:** mudança normativa ruim que passa no lint é falha `lógica` (ou `crítico` se violar gate Classe C/segurança). Exige reparo com hipótese distinta ou rollback rastreável por patch/diff (preservando efeitos persistidos, R7; SoT: `fsm-orchestrator.md §3.2`). Sem mascaramento textual; `git revert` e alterações de histórico exigem gate humano Classe C.
+
 ## Contrato de saída (resumo subagente)
 - `done` ⇒ evidência verificável (path/comando/saída/hash/diff). Sem evidência, não é `done`.
 - `blocked/partial` ⇒ bloqueios, lacunas e próxima ação explícitos.

@@ -1,8 +1,8 @@
 {
   "manifest_version": "1.0",
   "schema_version": "1.0",
-  "generated_at": "2026-12-01T02:02:54Z",
-  "last_verified_at": "2026-11-30",
+  "generated_at": "2026-12-01T03:49:40Z",
+  "last_verified_at": "2026-12-01",
   "sots": [
     {
       "id": "contrato-resumo-subagentes",
@@ -13,7 +13,7 @@
         "orchestrator-agent.md §3.1,§3.9,§5",
         "fsm-orchestrator.md §1,§4.3"
       ],
-      "sha256": "f53173f8f8c8c9f5755b46156ade310fc2ca208e0025a5f22dc4ab99eb0ae3b0",
+      "sha256": "8919d7036e8620357972fc81d162523854726d14bafed3025c3999fc435548ac",
       "owner": "orchestrator",
       "status": "active"
     },
@@ -26,7 +26,7 @@
         "orchestrator-agent.md §3.0,§3.9",
         "fsm-orchestrator.md §1"
       ],
-      "sha256": "fd9c54f099e126fb2297ed9316acfd5e91328bc68fb7b7271a9e1e72a1e61b76",
+      "sha256": "92198588c21f2baa1782639f5d349393736440cb5d0839fdd3408d6863e07eb8",
       "owner": "orchestrator",
       "status": "active"
     },
@@ -38,7 +38,7 @@
       "required_by": [
         "orchestrator-agent.md §3.9"
       ],
-      "sha256": "5914426be6d37803ca1a71eb4d081db1cc5b4fc38c09390ffc973d9925a76574",
+      "sha256": "e0d6a8785eb462b19b8e8407fa78472861f52e464767628b58ed54ca9c16ed4a",
       "owner": "orchestrator",
       "status": "active"
     },

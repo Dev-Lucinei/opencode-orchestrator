@@ -45,6 +45,7 @@ class ArchitectureContractTest(unittest.TestCase):
             "---\ndescription: x\n---\nDiretrizes do runtime OpenCode: ~/.config/opencode/AGENTS.md\n\n"
             "## 4. Domínios\n- **Especialistas de repositório:** `prompt-architect`\n\n"
             "Matriz em [`references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) §1.1 boot matrix.\n"
+            "Cadência em [`fsm-orchestrator.md §1.2`](../references/fsm-orchestrator.md) e rollback em [`fsm-orchestrator.md §3.2`](../references/fsm-orchestrator.md).\n"
             "WIP D3: [`delegacao-e-board.md §4`](../references/delegacao-e-board.md).\n",
         )
         self._write(
@@ -52,8 +53,18 @@ class ArchitectureContractTest(unittest.TestCase):
             "references/fsm-orchestrator.md",
             "## 0. Matriz de canonicidade (Fase 1)\n\n"
             "### 1.1 Boot completo vs leve (fast-path)\n\n"
+            "### 1.2 Cadência de Execução por Unidade\n\n"
             "### 3.0 Distinção de conceitos operacionais (D3/D4)\n\n"
-            "### 3.1 Tabela de contadores (D4)\n",
+            "### 3.1 Tabela de contadores (D4)\n"
+            "Exigir retry_hipotese (hipótese), diferenca_vs_anterior (diferença) e efeitos persistidos.\n\n"
+            "### 3.2 Protocolo de Reparo Semântico e Rollback\n"
+            "Rollback por patch/diff; efeitos persistidos preservados.\n",
+        )
+        self._write(
+            root,
+            "references/implementer-checklist.md",
+            "R13.7.1: retry_hipotese e diferenca_vs_anterior obrigatórios.\n"
+            "R15.4.1: Ler-Editar-Verificar (fsm-orchestrator.md §1.2).\n",
         )
         self._write(
             root,
@@ -96,9 +107,53 @@ class ArchitectureContractTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             self._make_minimal_valid(root)
-            self._write(root, "references/fsm-orchestrator.md", "## 0. Matriz de canonicidade\n### 1.1 Boot completo vs leve\n### 3.0 Distinção de conceitos operacionais (D3/D4)\n")
+            self._write(root, "references/fsm-orchestrator.md", "## 0. Matriz de canonicidade\n### 1.1 Boot completo vs leve\n### 1.2 Cadência de Execução por Unidade\n### 3.0 Distinção de conceitos operacionais (D3/D4)\n### 3.2 Protocolo de Reparo Semântico e Rollback\n")
             findings = self.mod.collect_architecture_findings(root)
             self.assertTrue(any(f.severidade == "ERRO" and "§3.1" in f.msg for f in findings))
+
+    def test_negative_missing_fsm_anchor_1_2(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_minimal_valid(root)
+            self._write(
+                root,
+                "references/fsm-orchestrator.md",
+                "## 0. Matriz de canonicidade\n### 1.1 Boot completo vs leve\n### 3.0 Distinção de conceitos operacionais (D3/D4)\n### 3.1 Tabela de contadores (D4)\n### 3.2 Protocolo de Reparo Semântico e Rollback\nhipótese diferença rollback efeitos persistidos\n",
+            )
+            findings = self.mod.collect_architecture_findings(root)
+            self.assertTrue(any(f.severidade == "ERRO" and "§1.2" in f.msg for f in findings))
+
+    def test_negative_missing_fsm_anchor_3_2(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_minimal_valid(root)
+            self._write(
+                root,
+                "references/fsm-orchestrator.md",
+                "## 0. Matriz de canonicidade\n### 1.1 Boot completo vs leve\n### 1.2 Cadência de Execução por Unidade\n### 3.0 Distinção de conceitos operacionais (D3/D4)\n### 3.1 Tabela de contadores (D4)\nhipótese diferença rollback efeitos persistidos\n",
+            )
+            findings = self.mod.collect_architecture_findings(root)
+            self.assertTrue(any(f.severidade == "ERRO" and "§3.2" in f.msg for f in findings))
+
+    def test_negative_missing_fsm_critical_terms(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_minimal_valid(root)
+            self._write(
+                root,
+                "references/fsm-orchestrator.md",
+                "## 0. Matriz de canonicidade\n### 1.1 Boot completo vs leve\n### 1.2 Cadência de Execução por Unidade\n### 3.0 Distinção de conceitos operacionais (D3/D4)\n### 3.1 Tabela de contadores (D4)\n### 3.2 Protocolo de Reparo Semântico e Rollback\n",
+            )
+            findings = self.mod.collect_architecture_findings(root)
+            self.assertTrue(any(f.severidade == "ERRO" and "termo crítico ausente" in f.msg for f in findings))
+
+    def test_negative_missing_implementer_checklist_bridge(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_minimal_valid(root)
+            self._write(root, "references/implementer-checklist.md", "sem referências mínimas\n")
+            findings = self.mod.collect_architecture_findings(root)
+            self.assertTrue(any(f.severidade == "ERRO" and f.arquivo == "references/implementer-checklist.md" for f in findings))
 
     def test_negative_inventory_extra_forbidden_runtime(self):
         with tempfile.TemporaryDirectory() as td:
