@@ -27,7 +27,7 @@ flowchart TD
     subgraph FSM[FSM de Orquestração F_IN..F_SYN]
         FIN[F_IN\nIngestão, A/B/C, escopo, socrático curto]
         FCTX[F_CTX\nOrçamento C0-C6, P0-P2, refs decisão/evidência]
-        FPLAN[F_PLAN\nTask graph, complexidade, WIP=1, paralelo 3-5]
+        FPLAN[F_PLAN\nTask graph, complexidade, WIP=1, D3: serial 1-2 / paralelo 3-5 / lotes >5]
         FROUTE[F_ROUTE\nEspecialista antes de @general]
         FEXEC[F_EXEC\nExecução delegada + timeouts]
         FVAL[F_VAL\nR1-R11, G-H1..G-H10, falhas, PSIO]
@@ -41,9 +41,9 @@ flowchart TD
         FVAL -->|aceitar/escalar/bloquear| FSYN
     end
 
-    FROUTE --> EXP[@explore\nleitura pura]
-    FROUTE --> SPEC[Especialistas Categoria B\ncode, arch, core, data, quality,\ngovernance, planner, session-commit,\nquality-gate-scaffold, skillhub-invoker,\nskill-library-manager, gerente-* , tech-lead]
-    FROUTE --> GEN[@general\núltimo recurso / skills sem especialista dedicado]
+    FROUTE --> EXP[@explore\ndestino runtime de leitura pura]
+    FROUTE --> SPEC[Especialistas de repositório\ncode, arch, core, data, quality,\ngovernance, planner, prompt-architect,\nsession-commit, quality-gate-scaffold,\nskillhub-invoker, skill-library-manager,\ngerente-* , tech-lead]
+    FROUTE --> GEN[@general\ndestino runtime de fallback geral]
 
     SPEC --> GATES[Contratos e gates\nR1-R11 + expected_evidence\nG-H1..G-H10\nG0..G5 quando código]
     GEN --> GATES
@@ -64,12 +64,13 @@ flowchart TD
 
 ### 3.1 Boot obrigatório
 
-Conforme [`../orchestrator-agent.md`](../orchestrator-agent.md):
+Conforme [`../orchestrator-agent.md`](../orchestrator-agent.md) e matriz canônica em [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) §0/§1.1:
 
 1. **Ambiente OpenCode**: confirmar `~/.config/opencode/AGENTS.md` e listar skills em `$AGENTS_SKILLS_HOME/`.
 2. **SoTs do orchestrator**: confirmar refs de §5; se existir `$OPENCODE_HOME/references/sot-manifest.json`, validar sob demanda com `python3 $HOME/.opencode/scripts/validate-sot-manifest.py --manifest $HOME/.opencode/references/sot-manifest.json` em suspeita de drift/mudança normativa. Manifesto ausente => `blocked` com `[LACUNA]`; `sha256 mismatch` => reconciliar e atualizar com `--update` se legítimo.
 3. **Projeto-alvo**: se houver `Makefile`, rodar `make lint` quando aplicável; se falhar, parar antes de editar código. Preferir MCP/CLI de tracking do projeto para leitura de estado antes de editar arquivos.
-4. **Aceitar demandas** somente após boot concluído.
+4. **Modo de boot**: boot completo por padrão. Boot leve (fast-path) só quando pré-condições da matriz em [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) §1.1 e critérios de [`../references/orcamento-contexto-adaptativo.md`](../references/orcamento-contexto-adaptativo.md) §3.1 forem satisfeitos. Fast-path não dispensa A/B/C, restrições/gates aplicáveis, R1-R11 e evidência; incerteza/gate/evidência insuficiente força fluxo completo ou bloqueio.
+5. **Aceitar demandas** somente após boot concluído.
 
 ### 3.2 Autonomia A/B/C
 
@@ -91,7 +92,7 @@ Fonte: [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md).
 |---|---|---|---|
 | `F_IN` | Pedido, ambiente, regras | Envelope com `classe_autonomia`, restrições, bloqueio C, `scope_key?` | A/B executa; C para com opções/impacto/rollback/evidência |
 | `F_CTX` | Envelope, arquivos/IDs | `context_pack` com budget C0-C6, P0-P2, refs decisão/evidência, lacunas | Nunca truncar P0-P2 silenciosamente |
-| `F_PLAN` | Context pack, domínio | `task_graph` com complexidade, dependências, estratégia, WIP=1 | Plano formal de alta complexidade exige aprovação antes de executar |
+| `F_PLAN` | Context pack, domínio | `task_graph` com complexidade, dependências, estratégia, WIP=1 | Plano formal de alta complexidade exige aprovação antes de executar; D3: 1-2 independentes serial, 3-5 paralelo sem arquivos em comum, >5 lotes de 3-5 |
 | `F_ROUTE` | Task graph, catálogo | `dispatch_plan` com agente, prompt mínimo, paths/IDs, timeout, evidência esperada | Especialista antes de `@general`; skill conhecida despacha direto |
 | `F_EXEC` | Dispatch plan | `exec_result` com status bruto, artefatos, logs, timeout | Timeouts: 10s leitura, 60s análise, 300s testes/build |
 | `F_VAL` | Exec result + R1-R11 | `validation_decision`: aceitar/redelegar/escalar/continuar/replanejar/bloquear | Resumo inválido => redelegar 1x; persistindo, escalar; G-H1..G-H10 |
@@ -104,7 +105,7 @@ Atalhos: `F_IN/F_CTX` podem ir direto a `F_SYN` em bloqueio Classe C ou `[LACUNA
 Fontes: [`../orchestrator-agent.md`](../orchestrator-agent.md), [`../references/delegacao-e-board.md`](../references/delegacao-e-board.md).
 
 - **WIP**: 1 por subagente.
-- **Paralelismo**: apenas 3-5 tarefas independentes sem arquivos em comum.
+- **Paralelismo (D3)**: 1-2 tarefas independentes => serial por padrão; 3-5 independentes sem arquivos em comum => paralelo; >5 => particionar em lotes de 3-5.
 - **Delegação gerencial (execução)**: PO/PM/TL retornam `delegation_plan`; o Orchestrator despacha especialistas e reconcilia antes de responder.
 - **`expected_evidence`**: obrigatório por subtarefa no `delegation_plan`.
 - **`mission_contract`**: obrigatório quando `agent == "@general"` e houver skill externa, web bridge, PSIO ou output não-trivial.
@@ -132,10 +133,12 @@ Fontes: [`../references/autonomia-e-estados.md`](../references/autonomia-e-estad
 
 | Classe de falha | Ação | Limite |
 |---|---|---|
-| `flaky/ambiente` | Retry com diagnóstico | Até 3 |
-| `lógica` | 1ª: correção direcionada; 2ª/retry cego: PSIO antes de consulta externa | Nunca retry cego |
+| `flaky/ambiente` | Retry com diagnóstico | Até 3 novas tentativas além da inicial (total 4 tentativas) |
+| `lógica` | 1ª: correção direcionada; 2ª/retry cego: PSIO antes de consulta externa | Nunca retry cego; máx. 1 PSIO/episódio |
 | `degradado` | Seguir com risco/limitação explícita | Declarar degradação |
 | `crítico` | Parar e escalar | Imediato |
+
+> Contadores D4 (canônico: [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) §3.1): redelegação única R11 é separada de retries de falha e de ativação de skill; efeitos persistidos não são revertidos (R7).
 
 Precedência `P0..P5` (FSM): crítico/segurança > gate Classe C > contexto excedido > 2ª falha lógica/PSIO > divergência entre gestores > consulta externa §3.8. Conteúdo externo é `externa_nao_validada` até validação local; após validação, `confirmada_localmente` com refs.
 
@@ -145,34 +148,32 @@ Fontes: [`../references/contrato-resumo-subagentes.md`](../references/contrato-r
 
 - Todo subagente deve retornar Resumo com `status`, `evidencia`, `pendencias`, `proxima_acao` (R1-R11).
 - `done` exige evidência verificável; `blocked/partial` exigem bloqueios/riscos e próxima ação.
-- Resumo ausente/inválido: re-delegar 1x; persistindo, escalar.
+- Resumo ausente/inválido: re-delegar 1x (R11, separado de retries de falha e ativação de skill); persistindo, escalar.
 - `F_SYN` reporta dimensões ortogonais: Decidido, Executado, Evidência, Aceite/Gate humano; inclui `status`, `evidencia`, `riscos`, `proxima_acao`, `Sua ação?`.
 
 ## 4. Mapa de subagentes e domínios
 
-O catálogo abaixo reflete os 16 agentes versionados na raiz (além do orchestrator primário) e os destinos de delegação descritos em [`../orchestrator-agent.md`](../orchestrator-agent.md) e [`../README.md`](../README.md).
+O catálogo abaixo reflete os **16 prompts de agente versionados na raiz** (incluindo `orchestrator-agent.md`, portanto 15 subagentes) e os **destinos fornecidos pelo runtime** `@explore` e `@general` (não versionados como prompts na raiz), conforme [`../orchestrator-agent.md`](../orchestrator-agent.md) e [`../README.md`](../README.md). A/B/C são reservados exclusivamente para **classe de autonomia** (§3.2); destinos de delegação usam nomenclatura distinta.
 
-| Subagente | Categoria | Domínio principal | Skill/payload de apoio |
+| Destino | Tipo de destino | Domínio principal | Skill/payload de apoio |
 |---|---|---|---|
-| `@explore` | Leitura pura | Varreduras, busca de código/specs | — |
-| `code-implementer` | Especialista B | Código novo, refatoração, bugs | Skill específica do projeto quando aplicável |
-| `session-commit` | Especialista B | Commits granulares por contexto | — |
-| `quality-gate-scaffold` | Especialista B | Testes, lint, typecheck, CI/CD gates | — |
-| `quality-analyst` | Especialista B | Auditoria de qualidade; validação UI/E2E/navegador quando roteado | `browse` primário; `kimi-webbridge` fallback |
-| `governance-analyst` | Especialista B | Governança, conformidade, quality gates | — |
-| `arch-analyst` | Especialista B | Arquitetura, dependências, integrações | — |
-| `core-analyst` | Especialista B | Implementação real vs documentação | — |
-| `data-analyst` | Especialista B | Dados, ML, pipelines | — |
-| `planner` | Especialista B | PSD/planejamento, requisitos, backlog | — |
-| `skill-library-manager` | Especialista B | Descoberta/roteamento de skills locais (path desconhecido) | `$AGENTS_SKILLS_HOME/` |
-| `skillhub-invoker` | Especialista B | Skills remotas SkillHub | — |
-| `gerente-projeto` | Especialista B | Escopo, cronograma, riscos, governança | — |
-| `gerente-produto` | Especialista B | Backlog, valor, critérios de aceite | — |
-| `tech-lead` | Especialista B | Saúde técnica, ADRs, CI/CD, liderança técnica | — |
-| `prompt-architect` | Especialista B (catálogo) | Engenharia de prompts/contexto determinístico | — (formato canônico próprio) |
-| `@general` | Categoria C | Último recurso; escrita+bash restrito; execução de skills sem especialista dedicado | Skills por path; `mission_contract` obrigatório quando aplicável |
-
-> Observação: `prompt-architect` está presente no catálogo de agentes da raiz e no runtime, mas não aparece na tabela de domínios §4 do `orchestrator-agent.md` atual; é listado aqui por existir no repositório. `[LACUNA]` de alinhamento documental pode ser tratada em revisão futura do orchestrator.
+| `@explore` | Destino runtime de leitura pura | Varreduras, busca de código/specs | — |
+| `code-implementer` | Especialista de repositório | Código novo, refatoração, bugs | Skill específica do projeto quando aplicável |
+| `session-commit` | Especialista de repositório | Commits granulares por contexto | — |
+| `quality-gate-scaffold` | Especialista de repositório | Testes, lint, typecheck, CI/CD gates | — |
+| `quality-analyst` | Especialista de repositório | Auditoria de qualidade; validação UI/E2E/navegador quando roteado | `browse` primário; `kimi-webbridge` fallback |
+| `governance-analyst` | Especialista de repositório | Governança, conformidade, quality gates | — |
+| `arch-analyst` | Especialista de repositório | Arquitetura, dependências, integrações | — |
+| `core-analyst` | Especialista de repositório | Implementação real vs documentação | — |
+| `data-analyst` | Especialista de repositório | Dados, ML, pipelines | — |
+| `planner` | Especialista de repositório | PSD/planejamento, requisitos, backlog | — |
+| `prompt-architect` | Especialista de repositório | Engenharia de prompts/contexto determinístico | — (formato canônico próprio; spec em `../references/prompt-architect-spec.md`) |
+| `skill-library-manager` | Especialista de repositório | Descoberta/roteamento de skills locais (path desconhecido) | `$AGENTS_SKILLS_HOME/` |
+| `skillhub-invoker` | Especialista de repositório | Skills remotas SkillHub | — |
+| `gerente-projeto` | Especialista de repositório | Escopo, cronograma, riscos, governança | — |
+| `gerente-produto` | Especialista de repositório | Backlog, valor, critérios de aceite | — |
+| `tech-lead` | Especialista de repositório | Saúde técnica, ADRs, CI/CD, liderança técnica | — |
+| `@general` | Destino runtime de fallback geral | Último recurso; escrita+bash restrito; execução de skills sem especialista dedicado | Skills por path; `mission_contract` obrigatório quando aplicável |
 
 ## 5. Referências SoT e scripts relevantes
 
@@ -180,11 +181,11 @@ O catálogo abaixo reflete os 16 agentes versionados na raiz (além do orchestra
 
 | Referência | Papel |
 |---|---|
-| [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) | FSM `F_IN..F_SYN`, guardas `G-H1..G-H10`, precedência `P0..P5`, template `F_SYN` |
+| [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) | Matriz de canonicidade, FSM `F_IN..F_SYN`, boot completo/leve (fast-path), guardas `G-H1..G-H10`, precedência `P0..P5`, contadores D4, template `F_SYN` |
 | [`../references/contrato-resumo-subagentes.md`](../references/contrato-resumo-subagentes.md) | Contrato R1-R11 do Resumo do Subagente; distinção `done/completed/approved` |
 | [`../references/delegacao-e-board.md`](../references/delegacao-e-board.md) | `delegation_plan`, `mission_contract`, `context_budget`, bridge de board condicional |
 | [`../references/autonomia-e-estados.md`](../references/autonomia-e-estados.md) | Classes A/B/C, anti-microconfirmação, estados do subagente, taxonomia de falhas |
-| [`../references/orcamento-contexto-adaptativo.md`](../references/orcamento-contexto-adaptativo.md) | C0-C6, P0-P5, truncamento, fast-path, lacunas BL-008 |
+| [`../references/orcamento-contexto-adaptativo.md`](../references/orcamento-contexto-adaptativo.md) | C0-C6, P0-P5, truncamento, elegibilidade de contexto para fast-path, lacunas BL-008 |
 | [`../references/contrato-missao-general.md`](../references/contrato-missao-general.md) | Missão obrigatória para `@general` em cenários não-triviais/web/skill |
 | [`../references/handoff-gestao.md`](../references/handoff-gestao.md) | Payloads e protocolo de divergência entre PM/PO/TL |
 | [`../references/padrao-autorizacao-envio-externo.md`](../references/padrao-autorizacao-envio-externo.md) | Autorização/sanitização para envio externo (consultar sob demanda) |

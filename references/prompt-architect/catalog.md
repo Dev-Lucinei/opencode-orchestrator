@@ -194,7 +194,9 @@ nomeada ou parada, nunca omissão silenciosa:
 **WIP.** 1 tarefa por execução de subagente. Exceção única: lote homogêneo de
 **3 a 5** tarefas, todas do mesmo subagente, mesmo perfil de skill, sem
 dependência entre elas e sem arquivo em comum; nunca mais que 5 em paralelo.
-Fora dessas 4 condições, execução em série.
+Fora dessas 4 condições, execução em série. Esta regra governa batching dentro
+da execução do subagente no workspace/prompt; paralelismo de dispatch entre
+subagentes no orchestrator segue `../delegacao-e-board.md` §4 (D3, SoT).
 
 **Precedência documental.** Ordem de autoridade:
 `BRIEF → PRD → DESIGN → ADR → BACKLOG/task_board`. A fonte superior nunca é

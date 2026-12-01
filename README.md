@@ -6,7 +6,7 @@ Repositório portátil do ecossistema **OpenCode Orchestrator**: agentes, refer�
 
 Este repositório organiza o sistema em componentes portáveis:
 
-- **16 agentes na raiz** (`*.md`): prompts de agente consumidos pelo OpenCode.
+- **16 prompts de agente na raiz** (`*.md`, incluindo `orchestrator-agent.md`; 15 subagentes): consumidos pelo OpenCode. `@explore` e `@general` são destinos runtime, não prompts versionados na raiz.
 - **`references/`**: referências SoT (contratos, FSM, templates, manifesto e políticas canônicas).
 - **`scripts/`**: scripts de validação/lint e githooks.
 - **`skills/`**: skills versionadas no repo (estratégia **S3 parcial**).
@@ -19,7 +19,7 @@ Este repositório organiza o sistema em componentes portáveis:
 
 ## Agentes (raiz)
 
-Os 16 agentes mantidos na raiz do repositório:
+Os 16 prompts de agente mantidos na raiz do repositório incluem `orchestrator-agent.md` (agente primário) e 15 subagentes. `@explore` e `@general` são destinos fornecidos pelo runtime do OpenCode, não prompts versionados na raiz.
 
 | Agente | Papel |
 |---|---|
