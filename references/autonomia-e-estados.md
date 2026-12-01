@@ -35,13 +35,13 @@ recebendo → analisando → decidindo → emitindo → aguardando_aprovacao(C) 
 
 | Tipo | Ação |
 |---|---|
-| `flaky/ambiente` | Diagnosticar; retry máx. 3x com evidência. |
-| `lógica` | **Nunca retry cego**; 1ª falha: correção direcionada; 2ª+ falha similar: ativar `psio-diagnostico-iterativo` em `F_VAL` antes de consulta externa (§3.8). |
+| `flaky/ambiente` | Diagnosticar; até 3 novas tentativas além da inicial (total 4 tentativas), com evidência. Contador: `retry_flaky_ambiente` (SoT: `fsm-orchestrator.md §3.1`). |
+| `lógica` | **Nunca retry cego**; 1ª falha: correção direcionada; 2ª falha lógica similar/retry cego: ativar `psio-diagnostico-iterativo` em `F_VAL` antes de consulta externa (§3.8), máx. 1 invocação/episódio. Contadores: `falha_logica_correcao`, `psio_ativacao` (SoT: `fsm-orchestrator.md §3.1`). |
 | `degradado` | Registrar warning, seguir com escopo seguro. |
 | `crítico` | **Parada imediata** e escala humana. |
 | `lacuna` | `[LACUNA]`/`[NECESSITA VERIFICAÇÃO]`; não inferir. |
 
-**3 strikes:** 3 falhas consecutivas na mesma tarefa → `blocked` + escalar. **1 crítico:** parada imediata.
+**3 strikes:** 3 falhas consecutivas na mesma tarefa/dispatch no mesmo escopo lógico → `blocked` + escalar, respeitando contadores D4 em `fsm-orchestrator.md §3.1` (ex.: flaky esgota em 4 tentativas totais; lógica aciona PSIO antes de novo ciclo cego). **1 crítico:** parada imediata. Efeitos já persistidos não são revertidos (R7).
 
 ## Contrato de saída (resumo subagente)
 - `done` ⇒ evidência verificável (path/comando/saída/hash/diff). Sem evidência, não é `done`.

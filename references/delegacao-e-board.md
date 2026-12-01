@@ -80,3 +80,36 @@ Aplicável **somente** em projetos que utilizam `~/.agents/orchestrator.py` + `t
 
 - Se existirem `$AGENTS_DOCS_HOME/operations/decisions.md` e `$AGENTS_DOCS_HOME/adr/core/INDEX.md`, ler antes de aceitar execução para reportar `Decisões abertas: N | ADRs ativos: M` (em `sdlc-agentico`, a fonte canônica é `.agents/DECISIONS.md`).
 - **Check-in proativo**: se detectar tasks bloqueadas sem atualização, dependências pendentes ou `[LACUNA]` acumulada, reportar `Status Proativo`; pedir confirmação antes de prosseguir **somente quando `status ∈ {blocked, partial}` ou houver gate Classe C aplicável** (`t8.DP-2=i`), caso contrário prosseguir após reportar.
+
+---
+
+## 4. Lotes, Paralelismo e WIP (D3 — fonte canônica)
+
+> **SoT desta seção:** `delegacao-e-board.md §4`. `fsm-orchestrator.md`, `orchestrator-agent.md` e demais documentos devem referenciar esta seção; não duplicar regras normativas.
+
+### 4.1 Definições
+
+| Conceito | Definição | Critério verificável |
+|---|---|---|
+| **WIP por subagente** | Máximo de tarefas em execução simultânea atribuídas ao mesmo subagente. | `WIP=1` por subagente. Não iniciar nova tarefa no mesmo subagente antes de `done/blocked/partial` validado (R1-R11) ou replanejamento explícito. |
+| **Tarefa independente** | Tarefa cujo resultado não depende de artefato/decisão de outra tarefa do mesmo lote e que pode ser validada isoladamente. | `depends_on` vazio para o lote e sem pré-condição implícita de saída de outra tarefa do lote. |
+| **Arquivos em comum / sobreposição** | Duas tarefas tocam o mesmo path, geram saída no mesmo arquivo, ou exigem edição concorrente no mesmo contrato/artefato. | Interseção não vazia entre paths/artefatos alvo, `expected_outputs`, ou arquivos de lock implícito (ex.: mesmo `task_board.json`, mesmo módulo sem merge seguro). |
+| **Lote paralelo** | Conjunto de dispatches iniciados na mesma janela de planejamento para subagentes distintos, sem dependência interna. | Somente quando elegível por §4.2; cada dispatch tem `expected_evidence` e budget próprios. |
+| **Particionamento** | Divisão de backlog elegível em lotes sequenciais, preservando dependências e rastreabilidade. | Lotes executados em ordem; próximo lote só após validação/síntese do lote anterior ou critério explícito do gestor. |
+
+### 4.2 Elegibilidade e tamanho
+
+| Cenário | Estratégia | Condições |
+|---|---|---|
+| 1-2 tarefas independentes | **Serial por padrão** | Paralelo só se houver ganho claro e custo de coordenação baixo; manter WIP=1/subagente. |
+| 3-5 tarefas independentes, sem arquivos em comum | **Paralelo permitido** | Máx. 5 dispatches paralelos no lote; WIP=1 por subagente; sem sobreposição de paths/artefatos; evidência esperada por tarefa. |
+| >5 tarefas independentes elegíveis | **Particionar** | Dividir em lotes de 3-5; executar lotes sequencialmente; reavaliar dependências/arquivos em comum a cada lote. |
+| Qualquer dependência ou arquivo em comum | **Serial ou particionado por dependência** | Respeitar `depends_on`; não paralelizar tarefas com sobreposição. |
+
+### 4.3 Regras operacionais
+
+- **Independência declarada:** o plano/`delegation_plan` deve tornar verificável a independência (paths, `depends_on`, artefatos). Na dúvida, tratar como dependente (`[LACUNA]` se necessário) e serializar.
+- **Sem paralelismo implícito:** ausência de conflito declarado não autoriza paralelismo quando houver risco plausível de sobreposição; exigir evidência de paths/escopo.
+- **Falha em lote:** falha de uma tarefa não cancela automaticamente outras sem avaliação; efeitos já persistidos seguem R7. Replanejar lote seguinte com base em `F_VAL`.
+- **Rastreabilidade:** cada tarefa do lote mantém resumo próprio (R1-R11), refs/evidência e, quando aplicável, `episode_id`/`scope_key`.
+- **Compatibilidade com K6 do prompt-architect:** K6 trata batching homogêneo dentro de uma execução de subagente no fluxo de prompts; esta seção governa dispatch/paralelismo do orchestrator. Não confundir os conceitos.

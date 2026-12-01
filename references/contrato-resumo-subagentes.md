@@ -41,7 +41,7 @@ O `prompt-architect` preserva sua forma canônica de um único artefato: o resum
 - **R8 (BL-008, opcional/condicional).** Campos `contexto_classe`, `budget_estimado`, `truncamento`, `evidencia_critica_preservada`, `itens_omitidos_resumo` são **opcionais** para compatibilidade, mas **recomendados** em delegações C5, tarefas C2-C4/C6, ou quando houver omissão de contexto. Política: `$OPENCODE_HOME/references/orcamento-contexto-adaptativo.md`.
 - **R9 (BL-008).** Se `truncamento:aplicado`, `itens_omitidos_resumo` deve ser não vazio (o que foi omitido, motivo, como recuperar). Se desconhecido, usar `[LACUNA]` e `status` não pode ser `done` sem justificativa explícita.
 - **R10 (BL-008).** `budget_estimado`/contagem de tokens pode usar proxy declarado (`[PREMISSA] tokens_est=ceil(chars/4)`) ou `[LACUNA]` quando telemetria indisponível. Não inventar medição runtime.
-- **R11 (BL-014).** O Orchestrator valida o resumo contra R1-R10. Resumo ausente/inválido ⇒ re-delegar **1x** pedindo correção; persistindo, escalar ao usuário com evidência da falha de contrato. Re-delegação não altera efeitos já persistidos (R7).
+- **R11 (BL-014).** O Orchestrator valida o resumo contra R1-R10. Resumo ausente/inválido ⇒ re-delegar **1x** pedindo correção; persistindo, escalar ao usuário com evidência da falha de contrato. Re-delegação é separada de retry técnico e de ativação de skill/PSIO (SoT contadores: `fsm-orchestrator.md §3.1`); não altera efeitos já persistidos (R7).
 
 ## Metadados observáveis opcionais (extensão compatível, não-envelope)
 

@@ -40,6 +40,8 @@
 
 ## 3.1 Fast-path (baixo overhead, sem enfraquecer governança)
 
+> **Canonicidade:** matriz operacional de boot completo vs leve em [`fsm-orchestrator.md`](fsm-orchestrator.md) §1.1. Esta seção é SoT para elegibilidade de **contexto/classe** no fast-path; não duplica a matriz de boot.
+
 Aplicável apenas quando **todos** os critérios forem verdadeiros:
 - Classe C0-C2;
 - Sem gate Classe C, sem ambiguidade semântica crítica, sem conflito `G-H4`;
@@ -47,13 +49,13 @@ Aplicável apenas quando **todos** os critérios forem verdadeiros:
 - Sem alteração de estado formal (`approved/accepted/completed`) nem decisão DEC/ADR;
 - Evidência verificável disponível ou obtível localmente.
 
-| Classe | Permissão | Limites |
+| Classe | Permissão de contexto/fluxo | Limites mínimos (não dispensáveis) |
 |---|---|---|
-| C0-C1 | Boot leve + resumo `F_SYN` compacto | Manter A/B/C, R1-R11, evidência; sem `delegation_plan` completo |
-| C2 | Fluxo reduzido | Sem pular `F_VAL`; sem aceitar `done` sem evidência; WIP/timeout aplicáveis |
+| C0-C1 | Boot leve + resumo `F_SYN` compacto | Manter classificação A/B/C, restrições/gates aplicáveis, R1-R11, evidência; sem `delegation_plan` completo |
+| C2 | Fluxo reduzido | Sem pular `F_VAL`; sem aceitar `done` sem evidência; WIP/timeout aplicáveis; A/B/C e gates aplicáveis preservados |
 | C3+ | Fluxo completo | Sem fast-path |
 
-**Fallback obrigatório:** qualquer dúvida, falha de evidência, resumo inválido, ou sinal de Classe C => voltar ao fluxo completo.
+**Fallback obrigatório:** qualquer dúvida, gate aplicável, conflito, falha de evidência, resumo inválido ou sinal de Classe C => voltar ao fluxo completo ou bloqueio apropriado. Fast-path reduz overhead, mas **não** dispensa classificação de autonomia, restrições aplicáveis, gates e evidência.
 
 ## 4. Prioridade de contexto (P0-P5)
 

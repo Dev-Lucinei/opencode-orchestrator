@@ -1,6 +1,17 @@
 # FSM do Orchestrator (`F_IN..F_SYN`)
 
-> **Papel:** Referência operacional sob demanda para a Máquina de Estados de Orquestração (`orchestrator-agent.md §3.9`). **Não redefine** os SoTs canônicos (`autonomia-e-estados.md`, `orcamento-contexto-adaptativo.md`, `delegacao-e-board.md`, `contrato-resumo-subagentes.md`). Em caso de conflito, prevalece o SoT e registra-se `[LACUNA]`.
+> **Papel:** Referência operacional canônica para a Máquina de Estados de Orquestração (`orchestrator-agent.md §3.9`), matriz de boot completo vs leve (fast-path) e contadores/retries de execução. **Não redefine** contratos cujo SoT é outro arquivo; em conflito, prevalece o SoT indicado na matriz de canonicidade e registra-se `[LACUNA]`.
+
+## 0. Matriz de canonicidade (Fase 1)
+
+| Contrato | Fonte canônica (SoT) | Papel deste arquivo / outros | Regra de uso |
+|---|---|---|---|
+| Autonomia A/B/C e taxonomia de falhas | [`autonomia-e-estados.md`](autonomia-e-estados.md) | `orchestrator-agent.md` resume; `fsm-orchestrator.md` aplica guardas/transições; `docs/ARCHITECTURE.md` é visão geral | Em dúvida, classe mais restritiva + `[LACUNA]`. Não duplicar regras normativas fora do SoT. |
+| Contexto, C0-C6, P0-P5, truncamento, evidência crítica | [`orcamento-contexto-adaptativo.md`](orcamento-contexto-adaptativo.md) | `fsm-orchestrator.md` consome budget/fast-path; `orchestrator-agent.md` resume; `docs/ARCHITECTURE.md` é visão geral | Budget/truncamento seguem o SoT; este arquivo não redefine classes C0-C6 nem P0-P5. |
+| Boot completo vs leve (fast-path) | [`fsm-orchestrator.md`](fsm-orchestrator.md) §1.1 (esta matriz) | `orcamento-contexto-adaptativo.md §3.1` define critérios de elegibilidade de contexto/classe; `orchestrator-agent.md` e `docs/ARCHITECTURE.md` apontam para cá | Fast-path reduz overhead, mas não dispensa A/B/C, restrições aplicáveis, gates e evidência. Incerteza/gate/evidência insuficiente => fluxo completo ou bloqueio. |
+| Delegação, `delegation_plan`, `mission_contract`, board | [`delegacao-e-board.md`](delegacao-e-board.md) | `orchestrator-agent.md`/FSM referenciam; `docs/ARCHITECTURE.md` é visão geral | Não inventar campos obrigatórios; `expected_evidence` e WIP seguem SoT. |
+| Resumo do Subagente (R1-R11) | [`contrato-resumo-subagentes.md`](contrato-resumo-subagentes.md) | FSM `F_VAL`/`F_SYN` consomem; `orchestrator-agent.md` resume | Resumo inválido => R11. `done` != `completed` != `approved`. |
+| FSM `F_IN..F_SYN`, guardas G-H1..G-H10, precedência P0..P5 | [`fsm-orchestrator.md`](fsm-orchestrator.md) (este arquivo) | `orchestrator-agent.md §3.9` é resumo normativo curto; `docs/ARCHITECTURE.md` é navegação/visão geral | Detalhe operacional da FSM vive aqui; prompt/ARCHITECTURE não devem divergir. |
 
 ## 1. Contratos por Estado
 
@@ -8,11 +19,29 @@
 |---|---|---|---|---|
 | `F_IN` | Pedido, ambiente, regras do projeto | `envelope {objetivo, classe_autonomia:A\|B\|C, restricoes[], trilha, bloqueio_classe_c?, skill_activation?, human_gate_required?, scope_key?}` | A/B executa sem microconfirmação; C para com opções/impacto/rollback/evidência | `autonomia-e-estados.md`, `orchestrator-agent.md §1,§3.0` |
 | `F_CTX` | `envelope`, arquivos/IDs, telemetria | `context_pack {context_budget{class:C0-C6, max_input_tokens_est, max_output_tokens_est}, prioridade_p0_p2[], plano_truncamento, itens_omitidos[], lacunas[], decision_refs[], evidence_refs[], scope_key?}` | Nunca truncar P0-P2 silenciosamente; registrar omissões e refs de decisão/evidência | `orcamento-contexto-adaptativo.md` |
-| `F_PLAN` | `context_pack`, domínio, dependências | `task_graph {complexidade:trivial\|media\|alta, tarefas[], dependencias[], estrategia:serial\|paralelo, wip_por_agente=1, delegation_plan?, skill_episode?}` | `trivial`: execução direta/fast-path; `media`: plano 3–12 passos; `alta`: plano formal + aprovação explícita antes de `F_ROUTE`. WIP=1/subagente; paralelo só 3–5 independentes sem arquivos em comum; máx. 1 invocação/episódio | `delegacao-e-board.md`, `orchestrator-agent.md §3.3-3.4` |
+| `F_PLAN` | `context_pack`, domínio, dependências | `task_graph {complexidade:trivial\|media\|alta, tarefas[], dependencias[], estrategia:serial\|paralelo, wip_por_agente=1, delegation_plan?, skill_episode?}` | `trivial`: execução direta/fast-path; `media`: plano 3–12 passos; `alta`: plano formal + aprovação explícita antes de `F_ROUTE`. WIP/lotes/paralelismo: SoT [`delegacao-e-board.md §4`](delegacao-e-board.md) (D3). Máx. 1 invocação/episódio para skill/PSIO (contadores §3.1). | `delegacao-e-board.md §4`, `orchestrator-agent.md §3.3-3.4` |
 | `F_ROUTE` | `task_graph`, catálogo, budget | `dispatch_plan {tarefa_id, agente, prompt_minimo, paths_ids[], timeout, evidencia_esperada[], skill_path?, episode_id?, context_budget?}` | Especialista antes de `@general`; quando `skill_path` conhecido, despachar direto para `@general` (`@skill-library-manager` apenas para descoberta) | `orchestrator-agent.md §2,§4`, `delegacao-e-board.md` |
 | `F_EXEC` | `dispatch_plan` | `exec_result {status_bruto, artefatos[], logs[], latencia_ms?, timeout:bool, domain_output?, resumo_subagente?}` | Timeouts: leitura `10s`, análise `60s`, testes/build `300s`; timeout → `partial`/`blocked` | `orchestrator-agent.md §2` |
 | `F_VAL` | `exec_result`, contrato R1–R11 | `validation_decision {decisao:aceitar\|redelegar_1x\|escalar\|continuar\|replanejar\|bloquear, motivo, classe_falha?, guardrail?, next_state?, acao_pendente?}` | Resumo inválido → re-delegar **1×**, persistindo → escalar; `done` exige evidência; aplicar guardas `G-H1..G-H10`; `work_status=reconciling` tratado aqui (sem `F_RECON`) | `contrato-resumo-subagentes.md`, `orchestrator-agent.md §3.1,§3.7` |
 | `F_SYN` | `validation_decision`, evidências, pendências | `resposta_final {status, dimensoes, evidencia, riscos, proxima_acao, sua_acao?}` | `done` ≠ `completed` ≠ `approved`; `human_gate_status=recorded` ≠ `value_acceptance=accepted`; nunca inferir aprovação humana | `contrato-resumo-subagentes.md`, `autonomia-e-estados.md` |
+
+### 1.1 Boot completo vs leve (fast-path) — matriz canônica
+
+> **SoT desta matriz:** este arquivo (§1.1). Critérios de elegibilidade de contexto/classe: `orcamento-contexto-adaptativo.md §3.1`. O fast-path reduz overhead, mas **não** dispensa classificação de autonomia, restrições aplicáveis, gates e evidência.
+
+**Pré-condições de fast-path (todas obrigatórias):** classe C0-C2; sem gate Classe C; sem ambiguidade semântica crítica; sem conflito `G-H4`; sem envio externo/web bridge; sem alteração de estado formal (`approved/accepted/completed`) nem decisão DEC/ADR; evidência verificável disponível ou obtível localmente. Se qualquer pré-condição falhar, usar fluxo completo.
+
+| verificação | completa | leve | condição | evidência | fallback |
+|---|---|---|---|---|---|
+| Ambiente/boot base (AGENTS, skills, SoTs) | Executar boot §1 `orchestrator-agent.md` completo | Confirmar pré-requisitos mínimos já conhecidos na sessão/projeto; revalidar SoT apenas se drift/mudança normativa suspeita | Sempre obrigatória; leve só se ambiente já verificado e sem sinal de drift | caminho/comando/saída ou referência verificável ao boot prévio | Fluxo completo se SoT ausente, mismatch, ou contexto de projeto incerto |
+| Classificação de autonomia A/B/C | Obrigatória em `F_IN` | Obrigatória em `F_IN` | Sempre obrigatória | classe registrada no envelope/resposta; `[LACUNA]` se incerta | Classe C, ambiguidade crítica ou dúvida => fluxo completo/bloqueio `F_SYN` |
+| Restrições/gates aplicáveis (Classe C, DEC/ADR, estado formal, externo) | Verificar todas as guardas aplicáveis | Verificar guardas aplicáveis ao escopo; não pular C/externo/estado formal | Sempre obrigatória | guardas avaliadas, gate registrado, ou "não aplicável" com justificativa | Qualquer gate aplicável ou incerto => fluxo completo/bloqueio apropriado |
+| Orçamento/contexto (C0-C6, P0-P2) | `F_CTX` completo com `context_pack` | Classificação rápida C0-C2 + preservação P0-P2; sem `context_pack` completo desnecessário | Sempre obrigatória; completa em C3+ ou quando budget incerto | `contexto_classe`, evidência crítica preservada; truncamento registrado se aplicado | C3+, budget incerto, truncamento de P0-P2 ou evidência insuficiente => fluxo completo |
+| Plano/delegação formal | `F_PLAN` + `delegation_plan` quando aplicável | Omitir `delegation_plan` completo em C0-C1; em C2 apenas plano mínimo local | Condicional à complexidade/delegação | task graph/plano mínimo ou justificativa de execução direta | Delegação gerencial, multiagente, dependências ou C3+ => fluxo completo |
+| Validação R1-R11 / evidência | `F_VAL` completo | `F_VAL` essencial: status válido, evidência para `done`, bloqueios/próxima ação para `blocked/partial` | Sempre obrigatória quando há subagente/entrega | Resumo do Subagente válido ou evidência local equivalente | Resumo inválido, evidência ausente/insuficiente => R11/redelegar 1x ou fluxo completo |
+| Síntese `F_SYN` | Completa com dimensões | Compacta permitida em A/B simples sem mudança relevante de estado | Condicional; ver `fsm-orchestrator.md §5` | `status`, `evidencia`, `pendencias`, `proxima_acao` quando aplicável | Classe C, bloqueio, conflito, decisão/gate pendente => `F_SYN` completa |
+
+**Regra de fallback:** incerteza, gate aplicável, conflito, evidência insuficiente ou falha de contrato força **fluxo completo** ou **bloqueio apropriado**. O fast-path nunca autoriza inferir aprovação humana, pular `F_VAL`, nem declarar `done` sem evidência verificável.
 
 ## 2. Transições e Atalhos
 
@@ -27,10 +56,35 @@
 
 | Classe | Ação FSM | Limite |
 |---|---|---|
-| `flaky/ambiente` | Retry com diagnóstico | Até 3 retries |
-| `lógica` | 1ª falha: correção direcionada (`F_EXEC`/`F_PLAN`); 2ª falha / retry cego: **PSIO** em `F_VAL` antes de §3.8 | Nunca retry cego; máx. 1 invocação/episódio |
+| `flaky/ambiente` | Retry com diagnóstico | Até 3 novas tentativas além da inicial (total 4 tentativas) |
+| `lógica` | 1ª falha: correção direcionada (`F_EXEC`/`F_PLAN`); 2ª falha lógica similar / retry cego: **PSIO** em `F_VAL` antes de §3.8 | Nunca retry cego; máx. 1 invocação PSIO/episódio |
 | `degradado` | `F_SYN` com risco/limitação explícita | Declarar degradação |
 | `crítico` | `F_SYN` escalado/bloqueado | Parar e escalar imediatamente |
+
+### 3.0 Distinção de conceitos operacionais (D3/D4)
+
+| Conceito | Definição | Contador/limite | Transição/efeito | Não confundir com |
+|---|---|---|---|---|
+| **Chamada de agente (dispatch)** | Uma invocação de subagente via `F_ROUTE → F_EXEC` para uma tarefa/dispatch. | Não é contador de falha por si; gera `exec_result`. | Pode produzir `resumo_subagente` válido, inválido, timeout ou ausência. | Retry técnico, replanejamento, redelegação R11. |
+| **Retry técnico** | Nova tentativa da **mesma** tarefa/dispatch após falha transitória/degradada, com diagnóstico. | `retry_flaky_ambiente`: tentativa inicial = 1; máx. 4 tentativas totais (3 retries). Independente de R11 e skill/PSIO. | `F_VAL → F_ROUTE/F_EXEC` conforme diagnóstico; efeitos persistidos não revertidos (R7). | Correção lógica, PSIO, replanejamento, redelegação R11. |
+| **Replanejamento** | Mudança de estratégia, decomposição, rota ou escopo técnico após `partial/blocked` replanejável ou decisão PSIO pivô. | Não consome contador de retry flaky nem R11; pode criar novo dispatch/tarefa. Mudança material de escopo/causa pode exigir novo `episode_id`. | `F_VAL → F_PLAN`; preservar rastreabilidade e refs de efeitos já persistidos. | Retry técnico (mesma estratégia), redelegação R11 (mesmo dispatch, contrato inválido). |
+| **Ativação de skill** | Invocação de skill via `F_ROUTE → @general` com gatilho verificável (ex.: PSIO, critica-construtiva). | `psio_ativacao` e `skill_ativacao`: máx. 1 invocação/episódio por tipo. Independente de R11 e retry flaky. | `G-H7/G-H8`; novo episódio exige novo `episode_id`. Saída da skill é evidência persistida. | Retry técnico, chamada normal de agente, redelegação R11. |
+| **Redelegação por resumo inválido (R11)** | Reenvio do **mesmo dispatch** pedindo correção de resumo ausente/inválido R1-R10. | `redelegacao_resumo_invalido`: máx. 1 re-delegação; persistindo, escalar. Separada de retry flaky e ativação de skill. | `F_VAL → F_ROUTE`; não altera efeitos já persistidos (R7). | Retry técnico por falha de execução, replanejamento, ativação de skill. |
+
+**Episódio e rastreabilidade:** `episode_id = "<scope_key>|<skill_or_flow>|<artifact_ref_or_hash>|<attempt_n>"` (§4.2). `attempt_n` é monotônico dentro do episódio. Novo `episode_id` é obrigatório para nova invocação de skill/PSIO no mesmo escopo lógico, nova submissão/gatilho verificável, ou mudança material de causa raiz/artefato. Retries técnicos flaky podem registrar `attempt_n` quando houver `episode_id`, mas não exigem novo episódio por si. Efeitos já persistidos (logs, artefatos, comandos, custos, decisões, evidências externas) nunca são revertidos implicitamente; R7 aplica-se a reentregas/redelegações.
+
+### 3.1 Tabela de contadores (D4)
+
+> Contadores são independentes salvo indicação explícita. "Tentativa inicial" conta como tentativa 1; "retry" é nova tentativa além da inicial.
+
+| tipo_evento | contador | valor_inicial | máximo | reset/episode_id | efeitos_persistidos | ação em exaustão |
+|---|---|---:|---:|---|---|---|
+| `retry_flaky_ambiente` | tentativas por tarefa/dispatch para falha flaky/ambiente | 1 (tentativa inicial) | 4 tentativas totais (3 retries) | reset ao mudar `scope_key` ou tarefa/dispatch; novo episódio não é obrigatório só por retry, mas registrar `attempt_n` quando houver `episode_id` | logs, artefatos, comandos, custos e efeitos externos já ocorridos **não** são revertidos; R7 | `blocked` ou `partial` com diagnóstico, evidência e próxima ação; escalar se sem alternativa segura |
+| `falha_logica_correcao` | falhas lógicas similares na mesma tarefa/episódio | 0 | 1 correção direcionada antes de PSIO; 2ª falha similar/retry cego dispara PSIO | reset em novo `episode_id`/nova causa raiz comprovada; mesma causa = mesmo episódio lógico | correções/commits/artefatos já persistidos permanecem; registrar refs | acionar PSIO em `F_VAL` antes de §3.8; após PSIO, seguir decisão (refinar/pivô/bloquear) |
+| `psio_ativacao` | invocações PSIO por episódio | 0 | 1 invocação/episódio | reset somente com novo `episode_id` | diagnóstico PSIO, refs e decisões persistidos | `blocked` + `[LACUNA]` ou escalar; não loopar PSIO no mesmo episódio |
+| `skill_ativacao` | invocações de skill por episódio (ex.: `critica-construtiva`) | 0 | 1 invocação/episódio | reset somente com novo `episode_id` | saída da skill e refs persistidas | bloquear repetição no mesmo `episode_id`; exigir novo episódio ou escalar (`G-H8`) |
+| `redelegacao_resumo_invalido` | re-delegações R11 por dispatch/resumo | 0 | 1 re-delegação | reset por novo dispatch/tarefa; independente de retry_flaky e skill_ativacao | resumo inválido, logs e efeitos do subagente já persistidos; R7 | escalar ao usuário com evidência da falha de contrato; não tentar 3ª delegação |
+| `reconciliacao_gestores` | ciclos de reconciliação PO/PM/TL por divergência | 0 | 1 ciclo antes de P4/P5/escalonamento | reset após decisão registrada/reconciliada com `decision_key` válida | handoffs, decisões e evidências persistidos | seguir `P4`/`P5` conforme FSM; escalar se persistir |
 
 ## 4. Dimensões Ortogonais, Chaves e Guardas (`F_VAL`)
 
