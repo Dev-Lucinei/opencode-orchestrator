@@ -12,6 +12,12 @@ superior. A fonte global e `~/.config/opencode/AGENTS.md`; o manifesto
 `validate-sot-manifest.py`, incluindo existencia e SHA-256 das SoTs ativas.
 Referencias a contrato, mapa SDLC e ledger removidos nao sao mais requisitos.
 
+Além dessas verificações, o linter invoca `validate-architecture-contract.py`
+para validar invariantes estáticos de contrato de arquitetura (inventário de
+prompts raiz, roteamento de `prompt-architect`, nomenclatura de destinos vs.
+autonomia, âncoras canônicas e referências cruzadas mínimas). Falhas de
+contrato de arquitetura são reportadas como ERRO (R12) e bloqueiam o commit.
+
 ```bash
 python3 $OPENCODE_HOME/scripts/lint_prompts.py                 # usa o diretorio atual
 python3 $OPENCODE_HOME/scripts/lint_prompts.py --root /caminho # aponta para outra copia
@@ -21,6 +27,41 @@ python3 $OPENCODE_HOME/scripts/lint_prompts.py --verbose       # imprime o resum
 O codigo de saida e 0 quando nao ha ERRO e 1 quando ha pelo menos um ERRO. Os
 AVISO nao alteram o codigo de saida. O linter le apenas os `.md` da raiz e
 valida as fontes canonicas externas sem atualiza-las.
+
+## `validate-architecture-contract.py`
+
+Validador estático (somente leitura) dos invariantes de contrato de arquitetura
+do Orchestrator. Verifica, com âncoras estruturadas:
+
+- inventário de 16 prompts `*.md` na raiz (denylist de docs), incluindo
+  `orchestrator-agent.md` e 15 subagentes; `explore.md`/`general.md` não devem
+  existir na raiz;
+- `prompt-architect` roteado em `orchestrator-agent.md` (§4/lista de
+  especialistas) e listado em `README.md` e `docs/ARCHITECTURE.md`;
+- nomenclatura sem ambiguidade: não usar `Categoria B/C` como rótulo de destino;
+  `Classe A/B/C` permanece reservada para autonomia;
+- presença de âncoras canônicas em SoTs (`fsm-orchestrator.md` §0/§1.1/§3.0/§3.1;
+  `delegacao-e-board.md` §4 D3);
+- referências cruzadas mínimas (boot matrix §1.1, delegação §4, contadores D4/R11).
+
+```bash
+python3 scripts/validate-architecture-contract.py --root . --verbose
+```
+
+O código de saída é 0 quando não há ERRO e 1 quando há pelo menos um ERRO.
+Achados usam o formato `R12 arquivo:linha [SEVERIDADE] mensagem`.
+
+## Testes
+
+Testes unitários do validador de contrato de arquitetura (stdlib `unittest`,
+sem dependências externas):
+
+```bash
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Os testes cobrem casos positivos no repo atual e negativos com fixtures
+temporárias, incluindo integração do linter com o validador (R12).
 
 ## `githooks/pre-commit`
 

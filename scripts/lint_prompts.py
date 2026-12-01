@@ -16,6 +16,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import os
 import re
 import subprocess
@@ -27,6 +28,7 @@ CONFIG_DIR = Path(os.environ.get("OPENCODE_CONFIG_DIR", str(Path.home() / ".conf
 RUNTIME_INSTRUCTIONS = CONFIG_DIR / "AGENTS.md"
 RUNTIME_DIRECTIVE = "Diretrizes do runtime OpenCode: ~/.config/opencode/AGENTS.md"
 SOT_VALIDATOR = Path(__file__).with_name("validate-sot-manifest.py")
+ARCH_CONTRACT_VALIDATOR = Path(__file__).with_name("validate-architecture-contract.py")
 ROOT_DOCS_DENYLIST = {"README.md", "CONTRIBUTING.md", "CHANGELOG.md", "AGENTS.md"}
 
 
@@ -174,6 +176,39 @@ def corpo_do_prompt(nome: str, linhas: list[str], rel: Relatorio) -> list[tuple[
     return list(enumerate(linhas[fecha:], start=fecha + 1))
 
 
+def _carrega_validador_arquitetura():
+    """Carrega validate-architecture-contract.py por caminho (nome com hífens)."""
+    mod_name = "validate_architecture_contract"
+    spec = importlib.util.spec_from_file_location(mod_name, ARCH_CONTRACT_VALIDATOR)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"não foi possível carregar {ARCH_CONTRACT_VALIDATOR}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    try:
+        spec.loader.exec_module(mod)
+    except Exception:
+        sys.modules.pop(mod_name, None)
+        raise
+    return mod
+
+
+def checa_contrato_arquitetura(rel: Relatorio, root: Path) -> None:
+    """Executa verificação estática de contrato de arquitetura (R12)."""
+    if not ARCH_CONTRACT_VALIDATOR.is_file():
+        rel.erro("R12", ARCH_CONTRACT_VALIDATOR.name, 1,
+                 f"validador de contrato de arquitetura ausente: {ARCH_CONTRACT_VALIDATOR}")
+        return
+    try:
+        mod = _carrega_validador_arquitetura()
+        findings = mod.collect_architecture_findings(root)
+    except Exception as exc:  # noqa: BLE001 - falha do validador deve ser reportada como ERRO
+        rel.erro("R12", ARCH_CONTRACT_VALIDATOR.name, 1,
+                 f"falha ao executar validador de contrato de arquitetura: {exc}")
+        return
+    for f in findings:
+        rel.achado(f.severidade, f.rule, f.arquivo, f.linha, f.msg)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Linter somente-leitura dos prompts.")
     ap.add_argument("--root", type=Path, default=Path.cwd(),
@@ -225,6 +260,8 @@ def main() -> int:
     if citantes_seal and all(dono is None for _, _, dono in citantes_seal):
         for nome, numero, _ in citantes_seal:
             rel.aviso("R10", nome, numero, "citante de --seal sem dono declarado")
+
+    checa_contrato_arquitetura(rel, root=root)
 
     rel.imprime()
     if args.verbose:
