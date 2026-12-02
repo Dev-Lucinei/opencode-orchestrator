@@ -110,6 +110,21 @@ Após a instalação, o layout esperado no runtime é:
 
 Recomendação: em scripts, docs e configurações portáveis, use essas variáveis ou paths relativos ao repo; evite caminhos absolutos pessoais.
 
+## CI / Quality Gates (P0)
+
+O workflow de CI está versionado em `.github/workflows/ci.yml`; push/ativação remota no GitHub é ação **Classe C** e exige autorização explícita do mantenedor, além de gate de segredos. Este repositório não promete CI remoto ativo apenas pela presença do arquivo versionado.
+
+Gates P0 canônicos (mesmos comandos usados no workflow):
+
+```bash
+python3 scripts/lint_prompts.py --root . --verbose --sot-manifest references/sot-manifest.json
+python3 scripts/validate-architecture-contract.py --root . --verbose
+python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
+python3 -m pytest -q
+```
+
+Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI.
+
 ## Portabilidade e segurança
 
 - O contrato de portabilidade está em [`docs/PORTABILITY.md`](docs/PORTABILITY.md).
