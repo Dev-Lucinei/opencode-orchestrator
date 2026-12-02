@@ -120,11 +120,28 @@ Gates P0 canônicos (mesmos comandos usados no workflow):
 python3 scripts/lint_prompts.py --root . --verbose --sot-manifest references/sot-manifest.json
 shellcheck -x install/*.sh scripts/githooks/*
 python3 scripts/validate-architecture-contract.py --root . --verbose
+python3 scripts/validate-skills.py --root . --verbose
 python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
 python3 -m pytest -q
 ```
 
 Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI. O gate `shellcheck` exige `shellcheck` instalado localmente (ubuntu-latest já inclui; localmente: `apt-get install shellcheck` ou `pip install shellcheck-py`).
+
+### Scan de segredos (P2)
+
+O CI inclui o job `secret-scan` em `.github/workflows/ci.yml`, que instala o [gitleaks](https://github.com/gitleaks/gitleaks) (versão pinada no workflow) e executa scan no repositório (histórico git, com `fetch-depth: 0`). O job falha se algum segredo for detectado; achados são redigidos (`--redact`).
+
+Execução local (sem sudo; binário em `/tmp`):
+
+```bash
+VER="8.30.1"
+mkdir -p /tmp/opencode/gitleaks
+curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" -o /tmp/opencode/gitleaks/gitleaks.tar.gz
+tar -xzf /tmp/opencode/gitleaks/gitleaks.tar.gz -C /tmp/opencode/gitleaks gitleaks
+/tmp/opencode/gitleaks/gitleaks detect --source . --redact --exit-code 1
+```
+
+Para scan leve de mudanças staged (pre-commit): `gitleaks protect --staged --redact --exit-code 1`. O hook `scripts/githooks/pre-commit` executa essa verificação automaticamente quando `gitleaks` está disponível no `PATH`; se ausente, emite aviso e não bloqueia (o gate determinístico permanece no CI). Não adicione allowlist/baseline sem justificativa explícita e revisão; se houver falso positivo, prefira correção/contexto documentado.
 
 ## Portabilidade e segurança
 

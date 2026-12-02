@@ -7,7 +7,8 @@
 ## Comandos verificados
 - Lint prompts: `python3 scripts/lint_prompts.py --root . --verbose` (flags: `--root`, `--verbose`, `--portable`). Exit 0 sem ERRO; AVISO não bloqueia.
 - ShellCheck: `shellcheck -x install/*.sh scripts/githooks/*` (gate em CI e pre-commit; requer `shellcheck` instalado).
-- Pre-commit versionado: `scripts/githooks/pre-commit` executa `shellcheck` e o linter e bloqueia commit em falha; política do hook proíbe `--no-verify`. Ative com `git config core.hooksPath scripts/githooks` (o instalador configura isso).
+- Scan de segredos (P2): `gitleaks detect --source . --redact --exit-code 1` (CI: job `secret-scan` em `.github/workflows/ci.yml`, gitleaks pinado; local: instalar binário em `/tmp` sem sudo, ver README.md).
+- Pre-commit versionado: `scripts/githooks/pre-commit` executa `shellcheck`, `gitleaks protect --staged --redact` (se `gitleaks` no `PATH`; ausente => aviso, sem bloqueio) e o linter; bloqueia commit em falha. Política do hook proíbe `--no-verify`. Ative com `git config core.hooksPath scripts/githooks` (o instalador configura isso).
 - Validar manifesto SoT: `python3 scripts/validate-sot-manifest.py --manifest <path>`. `--update` recalcula `sha256` e `last_verified_at`.
 - Instalar: `bash install/install.sh [--force] [--install-template]` a partir do repo clonado **fora** de `$OPENCODE_HOME/agent`. Idempotente.
 - Desinstalar: `bash install/uninstall.sh`.

@@ -87,7 +87,8 @@ temporárias, incluindo integração do linter com os validadores (R12/R13).
 ## `githooks/pre-commit`
 
 Hook pre-commit versionado. Ele executa `shellcheck` nos scripts shell
-(`install/*.sh scripts/githooks/*`) e, em seguida, o linter de prompts, com
+(`install/*.sh scripts/githooks/*`), um scan de segredos com `gitleaks protect --staged --redact`
+quando `gitleaks` está disponível no `PATH`, e, em seguida, o linter de prompts, com
 `--root` apontado para a raiz do repo. Propaga o codigo de saida: falha em
 qualquer gate imprime o relatorio e bloqueia o commit. O hook nao roda harness,
 pytest, mypy, ruff, make nem pre-commit.
@@ -98,6 +99,18 @@ hook falha com mensagem acionável (exit 1). Exemplo de instalação:
 
 ```bash
 shellcheck -x install/*.sh scripts/githooks/*
+```
+
+Scan de segredos (opcional no pre-commit, determinístico no CI): se `gitleaks`
+estiver instalado, o hook executa `gitleaks protect --staged --redact --exit-code 1`;
+se ausente, emite aviso e não bloqueia. Execução local completa:
+
+```bash
+VER="8.30.1"
+mkdir -p /tmp/opencode/gitleaks
+curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" -o /tmp/opencode/gitleaks/gitleaks.tar.gz
+tar -xzf /tmp/opencode/gitleaks/gitleaks.tar.gz -C /tmp/opencode/gitleaks gitleaks
+/tmp/opencode/gitleaks/gitleaks detect --source . --redact --exit-code 1
 ```
 
 ### Ativacao
@@ -111,7 +124,7 @@ git -C $OPENCODE_HOME/agent config --local core.hooksPath scripts/githooks
 git -C $OPENCODE_HOME/agent config --local --get core.hooksPath   # deve imprimir scripts/githooks
 ```
 
-Depois da ativacao, todo `git commit` no repo A passa pelos gates do hook (`shellcheck` + `lint_prompts`).
+Depois da ativacao, todo `git commit` no repo A passa pelos gates do hook (`shellcheck` + `gitleaks` quando disponível + `lint_prompts`).
 
 ### Desativacao temporaria
 
