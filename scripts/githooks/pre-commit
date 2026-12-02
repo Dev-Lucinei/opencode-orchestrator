@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Hook pre-commit do repo A. Somente-leitura: executa shellcheck e o linter de
-# prompts e propaga o codigo de saida. Nao roda harness, pytest, mypy, ruff,
-# make nem pre-commit. Nao aceita --no-verify: a politica de commit gate proibe.
+# Hook pre-commit do repo A. Somente-leitura: executa shellcheck, scan de segredos
+# (gitleaks, se instalado) e o linter de prompts, propagando o codigo de saida.
+# Nao roda harness, pytest, mypy, ruff, make nem pre-commit. Nao aceita --no-verify:
+# a politica de commit gate proibe.
 set -euo pipefail
 
 toplevel="$(git rev-parse --show-toplevel)"
@@ -28,6 +29,20 @@ else
   echo "$sc_relatorio"
   echo "shellcheck: FALHA (exit $sc_saida); commit bloqueado" >&2
   exit "$sc_saida"
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gl_saida=0
+  gl_relatorio="$(gitleaks protect --staged --redact --exit-code 1 2>&1)" || gl_saida=$?
+  if [ "$gl_saida" -eq 0 ]; then
+    echo "gitleaks: OK"
+  else
+    echo "$gl_relatorio"
+    echo "gitleaks: FALHA (exit $gl_saida); commit bloqueado" >&2
+    exit "$gl_saida"
+  fi
+else
+  echo "gitleaks: AVISO: não encontrado; scan de segredos ignorado no pre-commit (instale gitleaks; veja README.md)" >&2
 fi
 
 saida=0
