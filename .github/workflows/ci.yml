@@ -37,6 +37,9 @@ jobs:
       - name: Validate architecture contract
         run: python3 scripts/validate-architecture-contract.py --root . --verbose
 
+      - name: Validate skills
+        run: python3 scripts/validate-skills.py --root . --verbose
+
       - name: Validate SoT manifest
         run: python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
 

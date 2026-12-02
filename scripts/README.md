@@ -13,10 +13,9 @@ superior. A fonte global e `~/.config/opencode/AGENTS.md`; o manifesto
 Referencias a contrato, mapa SDLC e ledger removidos nao sao mais requisitos.
 
 Além dessas verificações, o linter invoca `validate-architecture-contract.py`
-para validar invariantes estáticos de contrato de arquitetura (inventário de
-prompts raiz, roteamento de `prompt-architect`, nomenclatura de destinos vs.
-autonomia, âncoras canônicas e referências cruzadas mínimas). Falhas de
-contrato de arquitetura são reportadas como ERRO (R12) e bloqueiam o commit.
+(R12, contrato de arquitetura) e `validate-skills.py` (R13, skills gate:
+estrutura/frontmatter de `skills/*/SKILL.md` e mapeamento em README/AGENTS/
+orchestrator/skills/README). Falhas são reportadas como ERRO e bloqueiam o commit.
 
 ```bash
 python3 $OPENCODE_HOME/scripts/lint_prompts.py                 # usa o diretorio atual
@@ -52,17 +51,38 @@ python3 scripts/validate-architecture-contract.py --root . --verbose
 O código de saída é 0 quando não há ERRO e 1 quando há pelo menos um ERRO.
 Achados usam o formato `R12 arquivo:linha [SEVERIDADE] mensagem`.
 
+## `validate-skills.py`
+
+Validador estático (somente leitura) do gate de skills empacotadas (P1-B/R13).
+Verifica:
+
+- diretórios diretos em `skills/` com `SKILL.md` (dir sem `SKILL.md` => ERRO);
+- frontmatter YAML delimitado por `---`; campos obrigatórios `name` e
+  `description` (ERRO se ausentes/vazios); `name` deve corresponder ao
+  diretório; `type` deve ser `skill` se presente (ausente => AVISO; valor
+  inválido => ERRO); `version` e `tags` ausentes/vazios => AVISO;
+- mapeamento do nome da skill em `README.md`, `AGENTS.md`,
+  `orchestrator-agent.md` e `skills/README.md` (ausência => ERRO).
+
+```bash
+python3 scripts/validate-skills.py --root . --verbose
+```
+
+O código de saída é 0 quando não há ERRO e 1 quando há pelo menos um ERRO.
+Achados usam o formato `R13 arquivo:linha [SEVERIDADE] mensagem`.
+
 ## Testes
 
 Testes unitários do validador de contrato de arquitetura (stdlib `unittest`,
-sem dependências externas):
+sem dependências externas) e testes pytest dos validadores/linter:
 
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py'
+python3 -m pytest -q
 ```
 
 Os testes cobrem casos positivos no repo atual e negativos com fixtures
-temporárias, incluindo integração do linter com o validador (R12).
+temporárias, incluindo integração do linter com os validadores (R12/R13).
 
 ## `githooks/pre-commit`
 

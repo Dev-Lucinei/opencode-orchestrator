@@ -29,6 +29,7 @@ RUNTIME_INSTRUCTIONS = CONFIG_DIR / "AGENTS.md"
 RUNTIME_DIRECTIVE = "Diretrizes do runtime OpenCode: ~/.config/opencode/AGENTS.md"
 SOT_VALIDATOR = Path(__file__).with_name("validate-sot-manifest.py")
 ARCH_CONTRACT_VALIDATOR = Path(__file__).with_name("validate-architecture-contract.py")
+SKILLS_VALIDATOR = Path(__file__).with_name("validate-skills.py")
 ROOT_DOCS_DENYLIST = {"README.md", "CONTRIBUTING.md", "CHANGELOG.md", "AGENTS.md"}
 
 
@@ -216,6 +217,39 @@ def checa_contrato_arquitetura(rel: Relatorio, root: Path) -> None:
         rel.achado(f.severidade, f.rule, f.arquivo, f.linha, f.msg)
 
 
+def _carrega_validador_skills():
+    """Carrega validate-skills.py por caminho (nome com hífens)."""
+    mod_name = "validate_skills"
+    spec = importlib.util.spec_from_file_location(mod_name, SKILLS_VALIDATOR)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"não foi possível carregar {SKILLS_VALIDATOR}")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    try:
+        spec.loader.exec_module(mod)
+    except Exception:
+        sys.modules.pop(mod_name, None)
+        raise
+    return mod
+
+
+def checa_skills(rel: Relatorio, root: Path) -> None:
+    """Executa verificação estática de skills empacotadas (R13)."""
+    if not SKILLS_VALIDATOR.is_file():
+        rel.erro("R13", SKILLS_VALIDATOR.name, 1,
+                 f"validador de skills ausente: {SKILLS_VALIDATOR}")
+        return
+    try:
+        mod = _carrega_validador_skills()
+        findings = mod.collect_skill_findings(root)
+    except Exception as exc:  # noqa: BLE001 - falha do validador deve ser reportada como ERRO
+        rel.erro("R13", SKILLS_VALIDATOR.name, 1,
+                 f"falha ao executar validador de skills: {exc}")
+        return
+    for f in findings:
+        rel.achado(f.severidade, f.rule, f.arquivo, f.linha, f.msg)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Linter somente-leitura dos prompts.")
     ap.add_argument("--root", type=Path, default=Path.cwd(),
@@ -274,6 +308,7 @@ def main() -> int:
             rel.aviso("R10", nome, numero, "citante de --seal sem dono declarado")
 
     checa_contrato_arquitetura(rel, root=root)
+    checa_skills(rel, root=root)
 
     rel.imprime()
     if args.verbose:
