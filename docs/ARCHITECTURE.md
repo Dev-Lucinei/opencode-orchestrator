@@ -215,7 +215,7 @@ Fonte: [`../scripts/README.md`](../scripts/README.md) e arquivos em `scripts/`.
 
 Skills em `$AGENTS_SKILLS_HOME/` são **payload de apoio**, não destino direto de delegação. O Orchestrator passa o caminho da skill; o delegado carrega apenas seções necessárias. Cópia integral só quando o contrato da skill exigir execução isolada e o orçamento permitir.
 
-No repositório (S3 parcial, ver [`PORTABILITY.md`](PORTABILITY.md)): `critica-construtiva`, `external-agent-consultation`, `kimi-webbridge`, `knowledge-graph-extractor`, `monitor-opencode`, `notas-revisao-tecnica`, `psio-diagnostico-iterativo`. Skills `grill-me` e `writing-for-agents` são excluídas do pacote público, mas podem existir localmente.
+No repositório (S3 parcial, 10 skills empacotadas, ver [`PORTABILITY.md`](PORTABILITY.md)): `challenger-premortem`, `clarify-requirements`, `critica-construtiva`, `debugger-debate`, `external-agent-consultation`, `kimi-webbridge`, `knowledge-graph-extractor`, `monitor-opencode`, `notas-revisao-tecnica`, `psio-diagnostico-iterativo`. Skills `grill-me` e `writing-for-agents` são excluídas do pacote público, mas podem existir localmente.
 
 ## 7. Consulta externa e navegação browser
 
