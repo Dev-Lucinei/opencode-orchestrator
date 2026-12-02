@@ -30,7 +30,7 @@ aprovacao_humana_antes:
 <Estado final concreto.> Verificavel? <sim (numero/comando) | nao (endurecer em Verificacao)>.
 
 ## Verificacao (o check que manda)
-A cada volta, **rode o check externo** e **registre a evidencia** conforme `references/loop-spec-conventions.md §5` (`evidencia_minima_ref: loop-spec-conventions.md#5@1.0`). O avaliador nao infere sucesso sem essa evidencia.
+A cada volta, **rode o check externo** e **registre a evidencia** conforme `references/loop-spec-conventions.md §5` (`evidencia_minima_ref: loop-spec-conventions.md#5@1.0`). O avaliador nao infere sucesso sem essa evidencia. Evidencias e o registro do `LoopGate v1` ficam no **state primário** (`caminho_estado`); relatorios/F_SYN podem referenciar via `file://`, mas **nao** duplicam o `LoopGate v1` como fonte da verdade.
 
 - **Check:** `<comando deterministico>` (ou criterio endurecido se juiz-LLM: rubrica congelada + separacao gerador/avaliador + quebra de simetria de contexto)
 - **Pronto =** <condicao lida da saida>
@@ -85,8 +85,8 @@ Nao disponivel automaticamente nesta fase ate existir `scripts/ralph-loop/` port
 **Criterio para revisitar fase 2 (preencher quando `executor_futuro != nao_planejado`):** revisar Ralph se (a) `teto_voltas` for insuficiente de forma recorrente, (b) custo/tempo de voltas guiadas exceder o viavel para o mantenedor, ou (c) houver necessidade de contexto fresco entre muitas iteracoes. Antes de migrar, exigir: doc estavel (F2 ok), sandbox definido, teto e aprovacao humana documentados.
 
 ## Evidencia e registro
-- Registrar em cada volta: comando, resumo da saida (ou trecho), decisao (manter/reverter), timestamp/log.
-- Referencias no relatorio final com links `file://` quando aplicavel.
+- Registrar em cada volta no **state primário** (`caminho_estado`): comando, resumo da saida (ou trecho), decisao (manter/reverter), timestamp/log e `LoopGate v1` quando aplicavel.
+- Referencias no relatorio final/F_SYN com links `file://` quando aplicavel; **não** duplicar o `LoopGate v1` como verdade fora do state.
 
 ## Metricas de saude
 - Formula: <ex.: mudancas_aceitas / voltas_executadas>. Registrar tambem falhas/voltas e motivos de parada.
