@@ -54,6 +54,8 @@ Este protocolo é o substituto do `/goal` do ecossistema Claude quando não houv
 ## 5. Regras de evidência e P5 (evidência mínima por tipo)
 **`versao_evidencia`: `1.0`** (última atualização: 2026-02-17). Consumidores (template de loop, `ralph-executor-policy.md`, loops concretos) devem referenciar esta seção e declarar `evidencia_minima_ref: loop-spec-conventions.md#5@1.0` (ou equivalente) na spec do loop quando aplicável.
 
+**Regra de bump (manual, obrigatória em mudança semântica):** ao alterar esta seção (tipos A/B/C, regras transversais, `LoopGate v1`/G1–G4/âncoras em §5.2), **incrementar `versao_evidencia`** (ex.: `1.0` → `1.1`), atualizar `evidencia_minima_ref@...` em consumidores (`skills/loop-spec/references/loop-spec-template.md`, `references/ralph-executor-policy.md`, specs de loops concretos em `docs/loops/`) e registrar o ajuste no estado/retro quando aplicável (checklist curto). **Mudança só editorial/clareza** (sem alterar semântica de tipos, G1–G4 ou regras transversais) **não exige bump**; se fizer, documente no registro do ciclo/retro.
+
 ### 5.1 Evidência mínima por tipo (obrigatória)
 - **Evidência verificável:** comando + saída relevante (ou caminho de artefato). Resumos sem lastro são insuficientes para declarar `sucesso`.
 - **No relatório final (`F_SYN` do orchestrator):** citar caminhos com `file://` quando referenciar arquivos do workspace.
@@ -69,11 +71,13 @@ Este protocolo é o substituto do `/goal` do ecossistema Claude quando não houv
 ### 5.2 LoopGate v1 (P3) — gate antes de declarar sucesso do ciclo/volta
 **Nome/escopo:** `LoopGate v1` (não usar “GateOrchestrator”). Valida o **ciclo/volta de loop guiado** antes de registrar estado terminal `sucesso` no `caminho_estado` (e antes do Orchestrator declarar sucesso no `F_SYN` para esse ciclo). **Não substitui** R1–R11 do contrato de resumo de subagente; se aplicado a resumos, deve ser declarado explicitamente como complemento (decisão do fluxo).
 
-**Local primário:** seção dedicada no arquivo de estado (`docs/loops/.state/<slug>.state.md`), ex.: `## LoopGate v1`. Secundário: relatório da volta/F_SYN pode referenciar via `file://` (não duplicar como fonte da verdade).
+**Local primário:** seção dedicada no arquivo de estado (`docs/loops/.state/<slug>.state.md`), ex.: `## LoopGate v1`. **Fonte da verdade:** `LoopGate v1` deve existir apenas no **state primário** como fonte da verdade; relatórios da volta, `F_SYN` e demais docs podem referenciar via `file://` (ou caminho), mas **não** devem duplicar a linha/registro como verdade. Secundário apenas como referência apontando para o state.
 
 **Formato canônico (linha/registro):**
 - `LoopGate v1: OK (G1–G4) — evidencia_minima_ref: loop-spec-conventions.md#5@1.0 — evidencia: <refs verificáveis (cmd/exit/paths/file:///campos)> — acao: n/a`
 - `LoopGate v1: FAIL (G1–G4) — evidencia_minima_ref: loop-spec-conventions.md#5@1.0 — evidencia: <o que faltou/falhou> — acao: <ação corretiva obrigatória (próximo passo concreto)>`
+
+**Mini-gramática (v1, sugestão informativa):** campos obrigatórios na linha (na ordem lógica recomendada): `LoopGate v1: <OK|FAIL> (G1–G4) — evidencia_minima_ref: <ref@versao> — evidencia: <texto> — acao: <texto>`. Regras: `OK` exige `acao: n/a`; `FAIL` exige `acao` não vazia (passo concreto). Tratamento de multiline: **recomendado em linha única**; se necessário quebrar linha, indentar a continuidade e manter os rótulos `evidencia:` / `acao:` identificáveis (os separadores `—` fora de trechos citados no registro). Regex sugerido (informativo, não normativa): `^LoopGate v1: (OK|FAIL) \(G1–G4\) — evidencia_minima_ref: .+ — evidencia: .+ — acao: .+$` (pode falhar com multiline; valide manualmente em caso de dúvida).
 
 Regras:
 - Escrever **antes** de registrar `sucesso`. Em `FAIL`, `acao` é obrigatória e não vazia; o estado do ciclo **não** pode ser `sucesso`.
@@ -84,6 +88,8 @@ Regras:
 - **G2:** evidência registrada conforme `evidencia_minima_ref` do(s) tipo(s) aplicados (A/B/C), sem segredos, com ponteiros/localização claros.
 - **G3:** estados/guardas respeitados — sem declarar sucesso em erro de comando/timeout/teto estourado; `sem_progresso`/`bloqueado`/`esgotado` coerentes com o doc.
 - **G4:** aprovações humanas exigidas registradas (ou `N/A` com justificativa curta).
+
+Ao ajustar G1–G4 semanticamente para um loop específico, registrar em `decisoes_recentes` do state o ajuste e, de preferência, a chave de rastreabilidade `loopgate_ganchors: v1+adjust:<slug-do-loop>` (ou equivalente documentado no próprio state).
 
 ## 6. Relação com o Orchestrator (FSM)
 - Demandas candidatas a loop iterativo: tratar **Estágio S** (esta convenção + skill `loop-spec`) antes de `F_EXEC` prolongado.
