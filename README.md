@@ -47,7 +47,7 @@ Os 17 prompts de agente mantidos na raiz do repositório incluem `orchestrator-a
 
 As skills são versionadas diretamente no repositório em `skills/` (sem submódulo), conforme decisão do mantenedor. No runtime, `$AGENTS_SKILLS_HOME` permanece um diretório real: o instalador cria symlinks individuais apenas para as skills empacotadas e preserva entradas locais existentes.
 
-### Incluídas (10)
+### Incluídas (11)
 
 - `challenger-premortem`
 - `clarify-requirements`
@@ -56,6 +56,7 @@ As skills são versionadas diretamente no repositório em `skills/` (sem submód
 - `external-agent-consultation`
 - `kimi-webbridge`
 - `knowledge-graph-extractor`
+- `loop-spec`
 - `monitor-opencode`
 - `notas-revisao-tecnica`
 - `psio-diagnostico-iterativo`

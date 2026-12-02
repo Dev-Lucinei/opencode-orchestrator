@@ -52,6 +52,12 @@ Entre `F_CTX → F_EXEC → F_VAL`, toda unidade de alteração (arquivo ou lote
 3. **Editar cirurgicamente:** aplicar alterações contíguas e localizadas, respeitando a ordem dependências/contratos antes de interface pública/documentação.
 4. **Validar incrementalmente:** executar lint, contrato ou testes pertinentes por arquivo/lote antes de avançar para o próximo lote ou encerrar `F_VAL`.
 
+### 1.3 Demandas iterativas (Estágio S / loop-spec)
+- Demandas candidatas a loop iterativo (intenção “até passar”, “loop”, “rodar sozinho até”, “de madrugada”, etc.) exigem **Estágio S** antes de `F_EXEC` prolongado: produzir `docs/loops/<slug>-loop.md` via skill `loop-spec` e seguir `loop-spec-conventions.md`.
+- Triagem F0: se não há iteração real, registrar prompt agendado em `F_SYN` (sem spec).
+- Execução automatizada longa (Ralph/shell) é **fase posterior**; nesta etapa apenas especificação + protocolo de **voltas guiadas** no doc.
+- `F_SYN` deve explicitar artefatos `file://`, estado (apenas spec ou terminal), métrica de saúde quando aplicável e `human_gate_status` se houver gate.
+
 ## 2. Transições e Atalhos
 
 - `F_IN → F_CTX` (demanda A/B/C classificada) | `F_IN → F_SYN` (Classe C bloqueia avanço)

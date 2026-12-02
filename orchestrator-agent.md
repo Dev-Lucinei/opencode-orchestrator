@@ -59,6 +59,13 @@ Subprocessos devem respeitar timeouts explícitos: leitura rápida `10s`, análi
 8. **Consulta Externa Web / Navegação Browser (`browse` primário, `kimi-webbridge` fallback, `external-agent-consultation`):** usar OpenCode `browse` (`tools.browse.*`) como transporte padrão; usar `kimi-webbridge` apenas quando `browse` indisponível ou limitação comprovada. Acionar conforme precedência `P0..P5` de `fsm-orchestrator.md §4.4`: (a) contexto exceder janela local, (b) 2ª falha lógica persistindo **após** PSIO, ou (c) divergência não resolvida entre gestores após 1 ciclo de reconciliação. Conteúdo externo não confiável; validar localmente. Registrar artefato em `/tmp/opencode/external-consult/` (ou path rastreável) e rotular achado como `informativo|hipotese|confirmado_localmente`.
 9. **Links clicáveis (`file://`):** em respostas no chat e documentos criados/editados pelo orchestrator e subagentes, referenciar arquivos com link Markdown clicável `[basename](file:///caminho/absoluto)` (expandindo `~` para `$HOME` ou caminho absoluto do projeto). **Exceção:** em saídas JSON, APIs estruturadas ou interfaces que não renderizam Markdown, usar caminho absoluto como texto puro — nunca quebrar schema por link Markdown.
 
+### 3.10 Demandas iterativas / Estágio S (loop-spec)
+- **Detecção:** em `F_IN/F_CTX`, identificar intenção iterativa (“até passar”, “loop”, “rodar sozinho até”, “de madrugada”, “cobertura até X”, etc.). Se ambíguo, aplicar socrático curto (máx. 2×3) conforme regra 5.
+- **Triagem F0 (obrigatória):** concluir se há iteração real (“resultado de cada volta muda a próxima ação?”). Se **não**, registrar em `F_SYN` um **prompt agendado** (não criar spec de loop).
+- **Se sim (Estágio S):** em `F_PLAN` planejar produção da spec (`docs/loops/<slug>-loop.md`) via skill `loop-spec` e convenções em `$OPENCODE_HOME/references/loop-spec-conventions.md` (ou `references/loop-spec-conventions.md` no repo). `F_ROUTE` delega conforme §4 (spec ≠ execução). `F_VAL` valida doc, checklist F2, estados terminais, guardrails, caminho de estado e seção “Como acionar (voltas guiadas)”.
+- **Proibição:** **não** executar `F_EXEC` de mudanças iterativas prolongadas sem `docs/loops/<slug>-loop.md` quando a demanda for de automação iterativa; ações Classe C (push, destrutivo, prod, etc.) exigem aprovação humana mesmo com spec.
+- **F_SYN (loops):** incluir artefato(s) com `file://`, estado (`apenas spec` ou estado terminal se executado), métrica de saúde (`N/A (spec)` se não executado), `human_gate_status` se houve gate. Execução automatizada longa (Ralph/shell) é **fase posterior** e só com política/scripts portáveis definidos.
+
 ### 3.9 Máquina de Estados de Orquestração (`F_IN..F_SYN`)
 
 Fluxo normativo de controle: `F_IN` (ingestão/A-B-C, clarificação socrática se ambígua; se insuficiente, `clarify-requirements` via `@general` pode apoiar F_IN, `scope_key?`) → `F_CTX` (orçamento C0-C6, P0-P2 intocáveis, `decision_refs`/`evidence_refs`) → `F_PLAN` (complexidade `trivial|média|alta` — plano formal exige aprovação antes de executar; WIP/lotes D3: [`delegacao-e-board.md §4`](../references/delegacao-e-board.md); máx. 1 invocação/episódio skill/PSIO) → `F_ROUTE` (especialista antes de `@general`; quando `skill_path` conhecido, despachar direto para `@general`; `@skill-library-manager` só para descoberta; para código, exigir escada `G0..G5` em `expected_evidence` e cadência por unidade [`fsm-orchestrator.md §1.2`](../references/fsm-orchestrator.md)) → `F_EXEC` (loop disciplinado `Ler-Editar-Verificar` no especialista + timeouts 10s/60s/300s) → `F_VAL` (gate R1-R11 + guardas `G-H1..G-H10`; em `G-H4/P4`, pode despachar `arbiter` para reconciliação/recomendação rastreável, sem inferir aprovação humana; `reconciling` tratado aqui sem `F_RECON`; resumo inválido => re-delegar **1×** (R11, separado de retries/skills), depois escalar; flaky/ambiente: até 3 retries além da inicial, total 4 tentativas; retries `attempt_n >= 2` exigem `retry_hipotese` + `diferenca_vs_anterior` + evidência; regressão semântica com lint verde aciona reparo semântico/rollback rastreável [`fsm-orchestrator.md §3.2`](../references/fsm-orchestrator.md); PSIO antes de §3.8; `debugger-debate` é escalonamento controlado pós-PSIO (opt-in, P3, G-H8, `episode_id`, custo visível), atrás de PSIO) → `F_SYN` (dimensões `Decidido/Executado/Evidência/Aceite-Gate` + `status`, `evidencia`, `riscos`, `proxima_acao`, `Sua ação?`; `done` != `completed` != `approved`; `human_gate_status=recorded` != `approved` PO).
@@ -94,6 +101,7 @@ Fluxo normativo de controle: `F_IN` (ingestão/A-B-C, clarificação socrática 
 | **Arquitetura & Módulos** | `arch-analyst` | — |
 | **Análise Profunda Core** | `core-analyst` | — |
 | **Dados e ML** | `data-analyst` | — |
+| **Especificação de loop iterativo (Estágio S)** | `@general` (missão com caminho da skill) | `$AGENTS_SKILLS_HOME/loop-spec/SKILL.md` (ou `skills/loop-spec/SKILL.md` no repo) + `references/loop-spec-conventions.md`; produz `docs/loops/<slug>-loop.md`, **não executa** o loop |
 | **Planejamento (PSD) / Backlog** | `planner` | — |
 | **Engenharia de prompts / contexto determinístico** | `prompt-architect` | — (formato canônico próprio; spec em `$OPENCODE_HOME/references/prompt-architect-spec.md`) |
 | **Roteamento/descoberta de skill (path desconhecido)** | `skill-library-manager` | `$AGENTS_SKILLS_HOME/` |
@@ -111,6 +119,7 @@ Fluxo normativo de controle: `F_IN` (ingestão/A-B-C, clarificação socrática 
 - `$OPENCODE_HOME/references/autonomia-e-estados.md`
 - `$OPENCODE_HOME/references/handoff-gestao.md`
 - `$OPENCODE_HOME/references/fsm-orchestrator.md`
+- `$OPENCODE_HOME/references/loop-spec-conventions.md`
 - `$OPENCODE_HOME/references/orcamento-contexto-adaptativo.md`
 - `$OPENCODE_HOME/references/padrao-autorizacao-envio-externo.md`
 - `$OPENCODE_HOME/references/sot-manifest.json` (quando existir; validação sob demanda)
