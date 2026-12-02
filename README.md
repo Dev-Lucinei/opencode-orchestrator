@@ -118,12 +118,13 @@ Gates P0 canônicos (mesmos comandos usados no workflow):
 
 ```bash
 python3 scripts/lint_prompts.py --root . --verbose --sot-manifest references/sot-manifest.json
+shellcheck -x install/*.sh scripts/githooks/*
 python3 scripts/validate-architecture-contract.py --root . --verbose
 python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
 python3 -m pytest -q
 ```
 
-Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI.
+Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI. O gate `shellcheck` exige `shellcheck` instalado localmente (ubuntu-latest já inclui; localmente: `apt-get install shellcheck` ou `pip install shellcheck-py`).
 
 ## Portabilidade e segurança
 

@@ -6,7 +6,8 @@
 
 ## Comandos verificados
 - Lint prompts: `python3 scripts/lint_prompts.py --root . --verbose` (flags: `--root`, `--verbose`, `--portable`). Exit 0 sem ERRO; AVISO não bloqueia.
-- Pre-commit versionado: `scripts/githooks/pre-commit` executa o linter e bloqueia commit em falha; política do hook proíbe `--no-verify`. Ative com `git config core.hooksPath scripts/githooks` (o instalador configura isso).
+- ShellCheck: `shellcheck -x install/*.sh scripts/githooks/*` (gate em CI e pre-commit; requer `shellcheck` instalado).
+- Pre-commit versionado: `scripts/githooks/pre-commit` executa `shellcheck` e o linter e bloqueia commit em falha; política do hook proíbe `--no-verify`. Ative com `git config core.hooksPath scripts/githooks` (o instalador configura isso).
 - Validar manifesto SoT: `python3 scripts/validate-sot-manifest.py --manifest <path>`. `--update` recalcula `sha256` e `last_verified_at`.
 - Instalar: `bash install/install.sh [--force] [--install-template]` a partir do repo clonado **fora** de `$OPENCODE_HOME/agent`. Idempotente.
 - Desinstalar: `bash install/uninstall.sh`.

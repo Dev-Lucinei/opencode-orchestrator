@@ -86,11 +86,19 @@ temporárias, incluindo integração do linter com os validadores (R12/R13).
 
 ## `githooks/pre-commit`
 
-Hook pre-commit versionado. Ele executa somente o linter, com o `--root` apontado
-para a raiz do repo, e propaga o codigo de saida: 0 imprime `lint_prompts: OK` e
-deixa passar; 1 imprime o relatorio integral e bloqueia o commit. O linter
-valida o manifesto SoT antes de verificar os prompts. O hook nao
-roda harness, pytest, mypy, ruff, make nem pre-commit.
+Hook pre-commit versionado. Ele executa `shellcheck` nos scripts shell
+(`install/*.sh scripts/githooks/*`) e, em seguida, o linter de prompts, com
+`--root` apontado para a raiz do repo. Propaga o codigo de saida: falha em
+qualquer gate imprime o relatorio e bloqueia o commit. O hook nao roda harness,
+pytest, mypy, ruff, make nem pre-commit.
+
+Requisito local: `shellcheck` instalado e disponível no `PATH`. Se ausente, o
+hook falha com mensagem acionável (exit 1). Exemplo de instalação:
+`apt-get install shellcheck` ou `pip install shellcheck-py`.
+
+```bash
+shellcheck -x install/*.sh scripts/githooks/*
+```
 
 ### Ativacao
 
@@ -103,7 +111,7 @@ git -C $OPENCODE_HOME/agent config --local core.hooksPath scripts/githooks
 git -C $OPENCODE_HOME/agent config --local --get core.hooksPath   # deve imprimir scripts/githooks
 ```
 
-Depois da ativacao, todo `git commit` no repo A passa pelo linter.
+Depois da ativacao, todo `git commit` no repo A passa pelos gates do hook (`shellcheck` + `lint_prompts`).
 
 ### Desativacao temporaria
 
