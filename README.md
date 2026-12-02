@@ -6,7 +6,7 @@ Repositório portátil do ecossistema **OpenCode Orchestrator**: agentes, refer�
 
 Este repositório organiza o sistema em componentes portáveis:
 
-- **16 prompts de agente na raiz** (`*.md`, incluindo `orchestrator-agent.md`; 15 subagentes): consumidos pelo OpenCode. `@explore` e `@general` são destinos runtime, não prompts versionados na raiz.
+- **17 prompts de agente na raiz** (`*.md`, incluindo `orchestrator-agent.md`; 16 subagentes): consumidos pelo OpenCode. `@explore` e `@general` são destinos runtime, não prompts versionados na raiz.
 - **`references/`**: referências SoT (contratos, FSM, templates, manifesto e políticas canônicas).
 - **`scripts/`**: scripts de validação/lint e githooks.
 - **`skills/`**: skills versionadas no repo (estratégia **S3 parcial**).
@@ -19,11 +19,12 @@ Este repositório organiza o sistema em componentes portáveis:
 
 ## Agentes (raiz)
 
-Os 16 prompts de agente mantidos na raiz do repositório incluem `orchestrator-agent.md` (agente primário) e 15 subagentes. `@explore` e `@general` são destinos fornecidos pelo runtime do OpenCode, não prompts versionados na raiz.
+Os 17 prompts de agente mantidos na raiz do repositório incluem `orchestrator-agent.md` (agente primário) e 16 subagentes. `@explore` e `@general` são destinos fornecidos pelo runtime do OpenCode, não prompts versionados na raiz.
 
 | Agente | Papel |
 |---|---|
 | `arch-analyst.md` | Análise de arquitetura, dependências e integrações |
+| `arbiter.md` | Arbitragem/reconciliação de conflitos, opções e decisão humana rastreável |
 | `code-implementer.md` | Implementação, refatoração e correção de bugs |
 | `core-analyst.md` | Análise profunda de implementação vs. documentação |
 | `data-analyst.md` | Análise de dados, ML e pipelines |
@@ -44,9 +45,12 @@ Os 16 prompts de agente mantidos na raiz do repositório incluem `orchestrator-a
 
 As skills são versionadas diretamente no repositório em `skills/` (sem submódulo), conforme decisão do mantenedor. No runtime, `$AGENTS_SKILLS_HOME` permanece um diretório real: o instalador cria symlinks individuais apenas para as skills empacotadas e preserva entradas locais existentes.
 
-### Incluídas (7)
+### Incluídas (10)
 
+- `challenger-premortem`
+- `clarify-requirements`
 - `critica-construtiva`
+- `debugger-debate`
 - `external-agent-consultation`
 - `kimi-webbridge`
 - `knowledge-graph-extractor`

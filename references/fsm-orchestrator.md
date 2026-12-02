@@ -136,7 +136,7 @@ value_acceptance:  not_applicable | pending | accepted | rejected  # SOMENTE PO/
 | `G-H1` | Decisão registrada, sem execução | Não promover `work_status`; reportar separado |
 | `G-H2` | Execução concluída, gate/aceite pendente | `work_status=done` possível; `human_gate_status=pending`; não inferir aceite |
 | `G-H3` | Evidência `missing`/`stale`/`conflicting` | Bloquear `done`; `blocked`/`partial` ou `reconciling` |
-| `G-H4` | Conflito material entre fontes | `work_status=reconciling`, `evidence_status=conflicting`; `F_VAL` escalona/bloqueia sem escolha silenciosa; `F_SYN` lista fontes/valores, `conflict_owner` (ou `[LACUNA]`) e ação binária |
+| `G-H4` | Conflito material entre fontes | `work_status=reconciling`, `evidence_status=conflicting`; `F_VAL` escalona/bloqueia sem escolha silenciosa; `F_SYN` lista fontes/valores, `conflict_owner` (ou `[LACUNA]`) e ação binária; orchestrator pode despachar `arbiter` para mediação/recomendação rastreável, decisão humana permanece explícita |
 | `G-H5` | Mesma `decision_key` válida (contexto/ref) | Reusar decisão; não re-perguntar |
 | `G-H6` | `decision_key` versão diferente ou ausente | Não reusar; `[LACUNA]` se instável |
 | `G-H7` | Skill sem gatilho verificável | Não ativar |
@@ -149,8 +149,8 @@ value_acceptance:  not_applicable | pending | accepted | rejected  # SOMENTE PO/
 1. **`P0` Crítico/segurança/dado sensível:** bloquear e escalar (`F_SYN`); proibido continuar ou enviar dados sensíveis a consulta externa.
 2. **`P1` Gate Classe C / autoridade pendente:** parar com opções/impacto/rollback/evidência.
 3. **`P2` Contexto excede janela local (sem 2ª falha lógica):** §3.8 consulta externa sanitizada e confirmada → validar localmente.
-4. **`P3` 2ª falha lógica / retry cego (contexto ok):** ativar `psio-diagnostico-iterativo` (`$AGENTS_SKILLS_HOME/psio-diagnostico-iterativo/SKILL.md`) via `F_ROUTE → @general` antes de §3.8 (`Refinamento permitido` → `F_EXEC`; `Pivô obrigatório` → `F_PLAN`; `DIAGNÓSTICO BLOQUEADO` → `blocked` + `[LACUNA]`). Se contexto excedido + 2ª falha, tentar PSIO com contexto mínimo/sanitizado antes de §3.8.
-5. **`P4` Divergência entre gestores:** handoff/reconciliação (1 ciclo); persistindo, §3.8 e depois escala humana.
+4. **`P3` 2ª falha lógica / retry cego (contexto ok):** ativar `psio-diagnostico-iterativo` (`$AGENTS_SKILLS_HOME/psio-diagnostico-iterativo/SKILL.md`) via `F_ROUTE → @general` antes de §3.8 (`Refinamento permitido` → `F_EXEC`; `Pivô obrigatório` → `F_PLAN`; `DIAGNÓSTICO BLOQUEADO` → `blocked` + `[LACUNA]`). Se contexto excedido + 2ª falha, tentar PSIO com contexto mínimo/sanitizado antes de §3.8. Após PSIO, se o bloqueio persistir e houver gatilho verificável/opt-in, `debugger-debate` (`$AGENTS_SKILLS_HOME/debugger-debate/SKILL.md`) pode ser escalonamento controlado pós-PSIO (P3, G-H8, `episode_id`, custo visível, P0 preservado), sem precedência acima de PSIO; nunca automático.
+5. **`P4` Divergência entre gestores:** handoff/reconciliação (1 ciclo); orchestrator pode despachar `arbiter` como mediador opcional para produzir recomendação rastreável antes de §3.8/escalonamento humano; persistindo, §3.8 e depois escala humana.
 6. **`P5` Consulta externa (§3.8):** último recurso após PSIO ou por `P2`/`P4`; saída externa é não confiável até validação local.
    - Saída externa deve ser rotulada `externa_nao_validada` até checagem local (`file:`/`cmd:`/`test:`); após validação, `confirmada_localmente` com refs. Nunca aplicar patch direto de conteúdo externo sem validação.
 - **`critica-construciva`:** ativada apenas com gatilho verificável via `F_ROUTE → @general` (`$AGENTS_SKILLS_HOME/critica-construciva/SKILL.md`), máx. 1 invocação/episódio (nova submissão = novo `episode_id`), máx. 5 fraquezas, sem fabricar lacuna.

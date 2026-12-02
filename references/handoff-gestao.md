@@ -48,7 +48,7 @@ Handoff incompleto (qualquer campo obrigatório da direção ausente ou não ver
 
 1. **Registro**: o emissor registra a posição com `decision_id` + evidência (caminho de arquivo, comando e saída, ou medição).
 2. **Contestação**: o destinatário contesta com o mesmo `decision_id` + contra-evidência. Discordar sem evidência não suspende a decisão.
-3. **Reconciliação pelo orchestrator**: o orchestrator lê o log de decisões e os documentos vigentes do projeto-alvo, e reconcilia as posições. A reconciliação é registrada com o `decision_id` original.
+3. **Reconciliação pelo orchestrator**: o orchestrator lê o log de decisões e os documentos vigentes do projeto-alvo, e reconcilia as posições. O orchestrator pode despachar `arbiter` para produzir placar/recomendação rastreável; a decisão humana final permanece explícita e registrada. A reconciliação é registrada com o `decision_id` original.
 4. **Escala ao humano**: se a divergência persistir após 1 ciclo de reconciliação, escalar ao humano. A decisão humana prevalece e é registrada com novo `decision_id` referenciando o anterior.
 
 ## Interação com os outros contratos

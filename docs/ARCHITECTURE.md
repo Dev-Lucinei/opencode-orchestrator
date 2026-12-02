@@ -42,7 +42,7 @@ flowchart TD
     end
 
     FROUTE --> EXP[@explore\ndestino runtime de leitura pura]
-    FROUTE --> SPEC[Especialistas de repositório\ncode, arch, core, data, quality,\ngovernance, planner, prompt-architect,\nsession-commit, quality-gate-scaffold,\nskillhub-invoker, skill-library-manager,\ngerente-* , tech-lead]
+    FROUTE --> SPEC[Especialistas de repositório\ncode, arch, arbiter, core, data, quality,\ngovernance, planner, prompt-architect,\nsession-commit, quality-gate-scaffold,\nskillhub-invoker, skill-library-manager,\ngerente-* , tech-lead]
     FROUTE --> GEN[@general\ndestino runtime de fallback geral]
 
     SPEC --> GATES[Contratos e gates\nR1-R11 + expected_evidence\nG-H1..G-H10\nG0..G5 quando código]
@@ -142,6 +142,8 @@ Fontes: [`../references/autonomia-e-estados.md`](../references/autonomia-e-estad
 
 Precedência `P0..P5` (FSM): crítico/segurança > gate Classe C > contexto excedido > 2ª falha lógica/PSIO > divergência entre gestores > consulta externa §3.8. Conteúdo externo é `externa_nao_validada` até validação local; após validação, `confirmada_localmente` com refs.
 
+Skills de apoio sob gatilho (G-H7/G-H8, máx. 1 invocação/episódio, `episode_id`): `challenger-premortem` para stress-test/premortem de plano (gatilho verificável em F_PLAN/F_VAL), `clarify-requirements` para clarificação de requisitos além do socrático curto em F_IN, e `debugger-debate` como escalonamento controlado pós-PSIO (opt-in, P3, G-H8, custo visível), atrás de PSIO e sem precedência acima dele. Em G-H4/P4, o orchestrator pode despachar `arbiter` para mediação/recomendação rastreável; decisão humana permanece explícita.
+
 ### 3.7 Validação e síntese `F_SYN`
 
 Fontes: [`../references/contrato-resumo-subagentes.md`](../references/contrato-resumo-subagentes.md), [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md).
@@ -153,7 +155,7 @@ Fontes: [`../references/contrato-resumo-subagentes.md`](../references/contrato-r
 
 ## 4. Mapa de subagentes e domínios
 
-O catálogo abaixo reflete os **16 prompts de agente versionados na raiz** (incluindo `orchestrator-agent.md`, portanto 15 subagentes) e os **destinos fornecidos pelo runtime** `@explore` e `@general` (não versionados como prompts na raiz), conforme [`../orchestrator-agent.md`](../orchestrator-agent.md) e [`../README.md`](../README.md). A/B/C são reservados exclusivamente para **classe de autonomia** (§3.2); destinos de delegação usam nomenclatura distinta.
+O catálogo abaixo reflete os **17 prompts de agente versionados na raiz** (incluindo `orchestrator-agent.md`, portanto 16 subagentes) e os **destinos fornecidos pelo runtime** `@explore` e `@general` (não versionados como prompts na raiz), conforme [`../orchestrator-agent.md`](../orchestrator-agent.md) e [`../README.md`](../README.md). A/B/C são reservados exclusivamente para **classe de autonomia** (§3.2); destinos de delegação usam nomenclatura distinta.
 
 | Destino | Tipo de destino | Domínio principal | Skill/payload de apoio |
 |---|---|---|---|
@@ -164,6 +166,7 @@ O catálogo abaixo reflete os **16 prompts de agente versionados na raiz** (incl
 | `quality-analyst` | Especialista de repositório | Auditoria de qualidade; validação UI/E2E/navegador quando roteado | `browse` primário; `kimi-webbridge` fallback |
 | `governance-analyst` | Especialista de repositório | Governança, conformidade, quality gates | — |
 | `arch-analyst` | Especialista de repositório | Arquitetura, dependências, integrações | — |
+| `arbiter` | Especialista de repositório | Reconciliação G-H4/P4, decisão rastreável com trade-off | — |
 | `core-analyst` | Especialista de repositório | Implementação real vs documentação | — |
 | `data-analyst` | Especialista de repositório | Dados, ML, pipelines | — |
 | `planner` | Especialista de repositório | PSD/planejamento, requisitos, backlog | — |
