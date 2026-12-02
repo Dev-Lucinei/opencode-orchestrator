@@ -119,7 +119,7 @@ O workflow de CI está versionado em `.github/workflows/ci.yml`; push/ativação
 Gates P0 canônicos (mesmos comandos usados no workflow):
 
 ```bash
-python3 scripts/lint_prompts.py --root . --verbose --sot-manifest references/sot-manifest.json
+python3 scripts/lint_prompts.py --root . --verbose --sot-manifest references/sot-manifest.json --portable
 shellcheck -x install/*.sh scripts/githooks/*
 python3 scripts/validate-architecture-contract.py --root . --verbose
 python3 scripts/validate-skills.py --root . --verbose
