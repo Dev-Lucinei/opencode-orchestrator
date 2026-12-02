@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  p0-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pytest
+
+      - name: Lint prompts
+        run: python3 scripts/lint_prompts.py --root . --verbose --sot-manifest references/sot-manifest.json
+
+      - name: Validate architecture contract
+        run: python3 scripts/validate-architecture-contract.py --root . --verbose
+
+      - name: Validate SoT manifest
+        run: python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
+
+      - name: Run tests
+        run: python3 -m pytest -q
