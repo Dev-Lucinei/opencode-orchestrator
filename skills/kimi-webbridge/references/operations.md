@@ -29,3 +29,6 @@ Never run `stop` / `restart` / `uninstall` on your own. They kill the running da
 - `extension_connected` (bool) — a WebSocket client (the browser extension) is attached
 - `extension_id` (string) — the Chrome/Edge extension ID, empty if none
 - `uptime_seconds` (int)
+- `skill_mismatch` / `update_available` (objects, optional) — version advisories. Do not run suggested installation or upgrade commands automatically.
+
+`extension_connected:true` confirms the extension WebSocket is attached; it does **not** confirm Chrome/Edge's separate “Allow access to file URLs” permission required by local-file uploads.
