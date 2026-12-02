@@ -4,7 +4,7 @@ PYTHON ?= python3
 LINT_SCRIPT := scripts/lint_prompts.py
 VALIDATE_SOT_SCRIPT := scripts/validate-sot-manifest.py
 SOT_MANIFEST := references/sot-manifest.json
-SHELLCHECK_PATHS := install/*.sh scripts/githooks/*
+SHELLCHECK_PATHS := install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh
 
 help: ## Exibe este menu de ajuda
 	@echo "Makefile - opencode-orchestrator (auditoria/lint/validacao)"
