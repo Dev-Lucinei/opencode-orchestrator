@@ -1,0 +1,169 @@
+"""Testes para scripts/validate-subagent-summary.py (R1-R11 subset checkável)."""
+from __future__ import annotations
+
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = REPO_ROOT / "scripts" / "validate-subagent-summary.py"
+
+
+def load_mod():
+    spec = importlib.util.spec_from_file_location("validate_subagent_summary", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture(scope="module")
+def mod():
+    return load_mod()
+
+
+VALID_DONE = """\
+## Resumo do Subagente
+- objetivo: implementar testes
+- ação executada: criou testes pytest
+- resultado/artefato: tests/test_x.py
+- evidência: `python3 -m pytest -q` => 15 passed, exit 0
+- status: done
+"""
+
+VALID_BLOCKED = """\
+## Resumo do Subagente
+- objetivo: implementar testes
+- ação executada: analisou scripts
+- resultado/artefato: [LACUNA]
+- evidência: [LACUNA]
+- status: blocked
+- bloqueios/riscos: dependência ausente
+- próxima ação recomendada: instalar dependência e reexecutar
+"""
+
+VALID_PARTIAL_TRUNC = """\
+## Resumo do Subagente
+- objetivo: analisar repo
+- ação executada: leitura parcial
+- resultado/artefato: relatório parcial
+- evidência: leitura de 2 arquivos
+- status: partial
+- bloqueios/riscos: contexto truncado
+- próxima ação recomendada: continuar análise
+- truncamento: aplicado
+- itens_omitidos_resumo: arquivos grandes omitidos; motivo=budget; recuperar=ler com offset
+"""
+
+
+def test_norm(mod):
+    assert mod.norm("Ação Executada") == "acao executada"
+    assert mod.norm("  resultado_artefato  ") == "resultado artefato"
+
+
+def test_parse_extracts_fields(mod):
+    f = mod.parse(VALID_DONE)
+    assert f["objetivo"] == "implementar testes"
+    assert f["status"] == "done"
+    assert "evidencia" in f
+
+
+def test_parse_missing_block(mod):
+    assert mod.parse("sem resumo aqui") == {}
+
+
+def test_parse_stops_at_next_heading(mod):
+    text = VALID_DONE + "\n## Outro\n- status: blocked\n"
+    f = mod.parse(text)
+    assert f["status"] == "done"
+
+
+def run_cli(input_path: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), "--input", str(input_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_cli_valid_done(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(VALID_DONE, encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "OK" in r.stdout
+
+
+def test_cli_valid_blocked(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(VALID_BLOCKED, encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_cli_invalid_status(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(VALID_DONE.replace("status: done", "status: completed"), encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 1
+    assert "R1" in r.stdout
+    assert "completed" in r.stdout
+
+
+def test_cli_done_without_evidence(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(VALID_DONE.replace(
+        "evidência: `python3 -m pytest -q` => 15 passed, exit 0",
+        "evidência: [LACUNA]",
+    ), encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 1
+    assert "R3" in r.stdout
+
+
+def test_cli_blocked_missing_fields(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(
+        "## Resumo do Subagente\n"
+        "- objetivo: x\n- ação executada: y\n- resultado/artefato: z\n"
+        "- evidência: [LACUNA]\n- status: blocked\n",
+        encoding="utf-8",
+    )
+    r = run_cli(p)
+    assert r.returncode == 1
+    assert "R4" in r.stdout
+
+
+def test_cli_truncamento_aplicado_requires_itens(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(
+        "## Resumo do Subagente\n"
+        "- objetivo: x\n- ação executada: y\n- resultado/artefato: z\n"
+        "- evidência: ev\n- status: partial\n"
+        "- bloqueios/riscos: b\n- próxima ação recomendada: p\n"
+        "- truncamento: aplicado\n- itens_omitidos_resumo: []\n",
+        encoding="utf-8",
+    )
+    r = run_cli(p)
+    assert r.returncode == 1
+    assert "R9" in r.stdout
+
+
+def test_cli_valid_partial_with_truncamento(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(VALID_PARTIAL_TRUNC, encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_cli_missing_block(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text("nada", encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 1
+    assert "R0" in r.stdout
