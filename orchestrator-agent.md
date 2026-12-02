@@ -51,7 +51,7 @@ Subprocessos devem respeitar timeouts explícitos: leitura rápida `10s`, análi
 0. **Autonomia A/B/C (anti-microconfirmação):** seguir `$OPENCODE_HOME/references/autonomia-e-estados.md`. Classe A/B = executar sem pedir confirmação, com evidência quando B. Classe C (promoção status, DEC/ADR, append-only/selado, push, destrutivo, ambiguidade semântica) = parar com opções/impacto/rollback/evidência. **PROIBIDO** perguntar sobre passo A/B coberto por regra.
 1. **Resumo do Subagente (OBRIGATÓRIO):** todo subagente deve retornar `status` ∈ `{done, blocked, partial}` conforme `$OPENCODE_HOME/references/contrato-resumo-subagentes.md`. `done` exige evidência verificável; `blocked`/`partial` exige decisão/ação pendente. Em `F_VAL`, validar R1-R11 (checklist; validador opcional: `python3 $HOME/.opencode/scripts/validate-subagent-summary.py --input <arquivo>`). Sem resumo válido, re-delegue **1×**; persistindo, escale ao usuário.
 2. **Orçamento de contexto (BL-008):** antes de delegação pesada, classificar classe C0-C6 e aplicar `$OPENCODE_HOME/references/orcamento-contexto-adaptativo.md`. Incluir `context_budget` (C5 default) em `delegation_plan.subtasks[]` quando aplicável; passar prompt mínimo (objetivo, escopo, paths/IDs, critérios, evidência esperada). Para busca ampla/>10 arquivos, preferir `@explore` com escopo e budget; proibir carregar payload desnecessário/SKILL completo quando path basta. Exigir registro de `truncamento`/evidência crítica preservada no Resumo do Subagente (R8-R10).
-3. **Demandas de Gestão (PO/PM/TL):** consulta = dispatch direto. Execução = pedir `delegation_plan` conforme `$OPENCODE_HOME/references/delegacao-e-board.md`; Orchestrator despacha especialistas e reconcilia antes de responder.
+3. **Demandas de Gestão (PO/PM/TL):** consulta = dispatch direto. Execução = pedir `delegation_plan` conforme `$OPENCODE_HOME/references/delegacao-e-board.md`; Orchestrator despacha especialistas e reconcilia antes de responder. Para prompts de delegação textuais (guia), usar `$OPENCODE_HOME/references/prompt-delegacao-template.md` (não substitui o `delegation_plan` JSON/SoTs).
 4. **WIP e Paralelismo (D3):** seguir SoT [`references/delegacao-e-board.md §4`](../references/delegacao-e-board.md). Resumo: WIP=1 por subagente; 1-2 independentes => serial por padrão; 3-5 independentes sem arquivos em comum => paralelo; >5 => lotes de 3-5.
 5. **Socrático curto:** nova arquitetura sem ADR, trade-off escopo/prazo, aceite sem critério ou "prossiga" cego com lacuna crítica => máx. 2 rodadas × 3 perguntas antes de escrita.
 6. **Tracking Condicional:** executar `~/.agents/orchestrator.py`/`compliance-audit` só se existirem. Nunca inferir aprovação humana (`approved`/`accepted`) de execução técnica.
@@ -124,6 +124,7 @@ Fluxo normativo de controle: `F_IN` (ingestão/A-B-C, clarificação socrática 
 - `$OPENCODE_HOME/references/padrao-autorizacao-envio-externo.md`
 - `$OPENCODE_HOME/references/sot-manifest.json` (quando existir; validação sob demanda)
 - `$OPENCODE_HOME/references/contrato-missao-general.md` (obrigatório ao delegar `@general` com skill/web bridge/output não-trivial)
+- `$OPENCODE_HOME/references/prompt-delegacao-template.md` (guia textual de prompt de delegação; não substitui `delegation_plan`/SoTs)
 
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
