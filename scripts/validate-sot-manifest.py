@@ -48,7 +48,7 @@ def main() -> int:
         actual = sha256(p)
         if args.update:
             s["sha256"] = actual
-        elif s["sha256"] and s["sha256"] != actual:
+        elif not s["sha256"] or s["sha256"] != actual:
             errors.append(f"{s['id']}: sha256 mismatch expected={s['sha256']} actual={actual}")
     if args.update and not errors:
         data["last_verified_at"] = date.today().isoformat()
