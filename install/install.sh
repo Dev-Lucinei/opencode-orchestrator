@@ -88,7 +88,8 @@ path_under() {
 
 backup_real() {
   local path="$1"
-  mkdir -p -m 0700 "$BACKUP_DIR"
+  mkdir -p "$BACKUP_DIR"
+  chmod 0700 "$BACKUP_DIR"
   local base dest
   base="$(basename "$path")"
   dest="$BACKUP_DIR/${base}.$TS.$$"

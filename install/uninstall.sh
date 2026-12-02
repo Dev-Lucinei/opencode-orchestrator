@@ -116,7 +116,7 @@ cleanup_agent_dir() {
     return 0
   fi
 
-  local entry cur_abs removed_any=0
+  local entry cur_abs
   while IFS= read -r entry; do
     [[ -L "$entry" ]] || continue
     cur_abs="$(resolve_link "$entry")"
@@ -124,7 +124,6 @@ cleanup_agent_dir() {
       rm "$entry"
       REMOVED+=("agent-symlink: $entry -> $cur_abs")
       log "[REMOVIDO] agent-symlink: $entry (era -> $cur_abs)"
-      removed_any=1
     else
       KEPT+=("agent-symlink: $entry -> $cur_abs (aponta fora do repo)")
       log "[MANTIDO] agent-symlink aponta fora do repo: $entry -> $cur_abs"
