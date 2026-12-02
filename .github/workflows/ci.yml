@@ -24,9 +24,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Python
+        id: setup-python
         uses: actions/setup-python@v5
         with:
           python-version: "3.x"
+          cache: "pip"
+          cache-dependency-path: .github/workflows/ci.yml
 
       - name: Install dependencies
         run: python -m pip install --upgrade pip pytest
@@ -45,6 +48,15 @@ jobs:
 
       - name: Validate SoT manifest
         run: python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
+
+      - name: Cache pytest
+        uses: actions/cache@v4
+        with:
+          path: .pytest_cache
+          key: pytest-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('tests/**/*.py', 'scripts/**/*.py') }}
+          restore-keys: |
+            pytest-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-
+            pytest-${{ runner.os }}-
 
       - name: Run tests
         run: python3 -m pytest -q
