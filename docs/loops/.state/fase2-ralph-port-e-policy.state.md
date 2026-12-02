@@ -26,5 +26,8 @@
   - "references/ralph-executor-policy.md"
   - "docs/loops/fase2-ralph-port-e-policy-loop.md (doc drift, 2026-12-02)"
   - "docs/loops/.state/fase2-ralph-port-e-policy.state.md (atualizado, 2026-12-02)"
-- proxima_acao_sugerida: "Fase 2 fechada (sucesso) com evidências no state e fronteira de runtime registrada. Próximos passos opcionais (fora desta fase): (a) commitar alterações da Fase 2, (b) planejar integração/adaptação real do stop-hook para OpenCode se automação futura for desejada (com checklist da policy §7)."
+- proxima_acao_sugerida: "Fase 2 fechada (sucesso) com evidências no state e fronteira de runtime registrada. Próximos passos opcionais (fora desta fase): (a) commitar alterações da Fase 2, (b) planejar integração/adaptação real do stop-hook para OpenCode se automação futura for desejada (com checklist della policy §7)."
+
+## LoopGate v1 (piloto D1 — exemplo)
+- LoopGate v1: OK (G1–G4) — evidencia_minima_ref: loop-spec-conventions.md#5@1.0 — evidencia: "state#ultimo_check_resumo (2026-12-02): test -f/-x setup+stop; shellcheck -x scripts/ralph-loop/{setup-ralph-loop.sh,stop-hook.sh} exit 0; python3 scripts/lint_prompts.py --root . --verbose erros=0 (avisos R07 em outros arquivos). Frontiera runtime registrada em ralph-executor-policy.md §6/estado." — acao: n/a
 

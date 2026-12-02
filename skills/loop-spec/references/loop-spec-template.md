@@ -30,27 +30,29 @@ aprovacao_humana_antes:
 <Estado final concreto.> Verificavel? <sim (numero/comando) | nao (endurecer em Verificacao)>.
 
 ## Verificacao (o check que manda)
-A cada volta, **rode o check externo** e **registre a evidencia** (saida resumida + caminho/trecho). O avaliador nao infere sucesso sem essa evidencia.
+A cada volta, **rode o check externo** e **registre a evidencia** conforme `references/loop-spec-conventions.md §5` (`evidencia_minima_ref: loop-spec-conventions.md#5@1.0`). O avaliador nao infere sucesso sem essa evidencia.
 
 - **Check:** `<comando deterministico>` (ou criterio endurecido se juiz-LLM: rubrica congelada + separacao gerador/avaliador + quebra de simetria de contexto)
 - **Pronto =** <condicao lida da saida>
+- **evidencia_minima_ref:** `loop-spec-conventions.md#5@1.0` (e tipos A/B/C aplicaveis)
 
 ### Avaliacao nao deterministica (se aplicavel)
 - **Rubrica congelada (versao):** <ex.: v1, data>.
 - **Papeis:** gerador != avaliador (sessao/modelo ou pessoa diferente); nao compartilhar historico do gerador com o avaliador.
-- **Evidencia registrada:** registrar prompt/contexto relevante sem expor dados proibidos; se houver seed/config, registrar referencia; registrar decisao do avaliador e criterio aplicado.
+- **Evidencia registrada:** registrar prompt/contexto relevante sem expor dados proibidos; se houver seed/config, registrar referencia; registrar decisao do avaliador e criterio aplicado conforme §5 (transversal).
 
 ## Passos da volta
 1. Ler estado/baseline em `<caminho_estado>`.
 2. Fotografar baseline comparavel (se ainda nao existir).
 3. Escolher **uma** mudanca de maior impacto (pior primeiro).
 4. Aplicar a mudanca (delegar a especialista quando aplicavel).
-5. Rodar o check e registrar evidencia.
-6. Manter so se nada regrediu; senao reverter.
-7. Atualizar estado (iteracao, ganhos, sem_progresso_count).
+5. Rodar o check e registrar evidencia (P5).
+6. Preencher/atualizar **`LoopGate v1`** no state (ver `loop-spec-conventions.md §5.2`) antes de declarar sucesso.
+7. Manter so se nada regrediu; senao reverter.
+8. Atualizar estado (iteracao, ganhos, sem_progresso_count, registro do LoopGate).
 
 ## Estados de parada
-- **sucesso:** <condicao lida do check>.
+- **sucesso:** <condicao lida do check> **e** `LoopGate v1: OK (G1–G4)` registrado no state com evidencias verificaveis.
 - **sem-progresso:** `sem_progresso_n` voltas consecutivas sem **ganho mensuravel**. Definir ganho mensuravel = <ex.: delta no numero do check, saida do comando acima de limiar, ou artefato comparavel>; registrar baseline em `caminho_estado`.
 - **bloqueado:** <quando pedir ajuda humana>.
 - **esgotado:** atingiu `teto_voltas` (ou teto de custo). **Erro/budget estourado NUNCA e sucesso.**
@@ -58,7 +60,7 @@ A cada volta, **rode o check externo** e **registre a evidencia** (saida resumid
 ## Guardrails
 - Teto de voltas: `teto_voltas`.
 - Aprovacao humana antes de: <lista do frontmatter>.
-- Uma mudanca por volta; nunca declarar sucesso sem evidencia do check.
+- Uma mudanca por volta; nunca declarar sucesso sem evidencia do check e sem `LoopGate v1: OK`.
 
 ## Memoria / estado
 - Caminho: `<caminho_estado>`.

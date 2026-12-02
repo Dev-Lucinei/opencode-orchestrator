@@ -33,7 +33,8 @@ A ausência de aprovação registrada **bloqueia** o avanço dessas etapas (esta
 - **Arquivo de estado:** caminho definido na spec do loop (ex.: `docs/loops/.state/<slug>.state.md`). Para scripts portados, o padrão legado pode ser `.claude/ralph-loop.local.md` com override via `RALPH_STATE_FILE`; a spec do loop deve declarar o caminho canônico usado.
 - **Campos mínimos recomendados:** `iteracao_atual`, `baseline_resumo`, `ultimo_check_resumo`, `sem_progresso_count`, `decisoes_recentes`, `aprovacoes_humanas`, `arquivos_tocados`, `proxima_acao_sugerida` (conforme `loop-spec-conventions.md`).
 - **Estados terminais** (sempre explícitos): `sucesso`, `sem-progresso`, `bloqueado`, `esgotado`. O registro deve indicar qual estado foi atingido e a evidência (comandos, saídas resumidas, caminhos `file://`).
-- **Proibição absoluta:** **erro de comando, falha de ferramenta, timeout, estouro de teto (voltas/custo/tempo) NUNCA constituem sucesso.** Declarar sucesso exige evidência do check externo definido na spec, registrada.
+- **Evidência (P5) e gate (P3):** registrar evidência conforme `references/loop-spec-conventions.md §5` (`evidencia_minima_ref@versao`) e, em voltas guiadas, preencher `LoopGate v1` (§5.2) no state antes de declarar `sucesso`.
+- **Proibição absoluta:** **erro de comando, falha de ferramenta, timeout, estouro de teto (voltas/custo/tempo) NUNCA constituem sucesso.** Declarar sucesso exige evidência do check externo definido na spec, registrada e coerente com `LoopGate v1: OK` quando aplicável.
 
 ## 6. Relação com voltas guiadas e com `scripts/ralph-loop/`
 - `setup-ralph-loop.sh`: inicializa/atualiza estado em Markdown com frontmatter YAML contendo ao menos `active`, `iteration`, `session_id`, `max_iterations`, `completion_promise`, `started_at` e o prompt no corpo. Respeita `RALPH_STATE_FILE` quando definido (default `.claude/ralph-loop.local.md`). Não substitui o julgamento humano sobre manter/reverter mudanças.
