@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Hook pre-commit do repo A. Somente-leitura: executa o linter de prompts e
-# propaga o codigo de saida. Nao roda harness, pytest, mypy, ruff, make nem
-# pre-commit. Nao aceita --no-verify: a politica de commit gate proibe.
+# Hook pre-commit do repo A. Somente-leitura: executa shellcheck e o linter de
+# prompts e propaga o codigo de saida. Nao roda harness, pytest, mypy, ruff,
+# make nem pre-commit. Nao aceita --no-verify: a politica de commit gate proibe.
 set -euo pipefail
 
 toplevel="$(git rev-parse --show-toplevel)"
@@ -11,6 +11,23 @@ linter="$script_dir/../lint_prompts.py"
 if [ ! -f "$linter" ]; then
   echo "lint_prompts: linter ausente em $linter" >&2
   exit 1
+fi
+
+if ! command -v shellcheck >/dev/null 2>&1; then
+  echo "shellcheck: não encontrado; instale-o (ex.: apt-get install shellcheck ou pip install shellcheck-py) e tente novamente" >&2
+  exit 1
+fi
+
+cd "$toplevel"
+
+sc_saida=0
+sc_relatorio="$(shellcheck -x install/*.sh scripts/githooks/* 2>&1)" || sc_saida=$?
+if [ "$sc_saida" -eq 0 ]; then
+  echo "shellcheck: OK"
+else
+  echo "$sc_relatorio"
+  echo "shellcheck: FALHA (exit $sc_saida); commit bloqueado" >&2
+  exit "$sc_saida"
 fi
 
 saida=0
