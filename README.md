@@ -1,5 +1,7 @@
 # `opencode-orchestrator`
 
+[![CI](https://github.com/Dev-Lucinei/opencode-orchestrator/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Dev-Lucinei/opencode-orchestrator/actions/workflows/ci.yml)
+
 Repositório portátil do ecossistema **OpenCode Orchestrator**: agentes, referências de fonte da verdade (SoT), scripts de validação, templates sanitizados e skills empacotadas para replicação em outro ambiente.
 
 ## Visão geral
