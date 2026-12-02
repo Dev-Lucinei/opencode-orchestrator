@@ -137,9 +137,9 @@ def test_cli_smoke_portable_on_repo(tmp_path):
 
 
 def test_cli_existing_repo_lints_clean():
-    # The real repo should lint clean with portable not required; use actual environment.
+    # The real repo should lint clean in portable mode (CI runners may lack ~/.config/opencode/AGENTS.md).
     r = subprocess.run(
-        [sys.executable, str(SCRIPT), "--root", str(REPO_ROOT), "--verbose"],
+        [sys.executable, str(SCRIPT), "--root", str(REPO_ROOT), "--portable", "--verbose"],
         capture_output=True,
         text=True,
         check=False,
