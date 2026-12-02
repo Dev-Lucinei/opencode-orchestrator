@@ -12,6 +12,24 @@
 | Delegação, `delegation_plan`, `mission_contract`, board | [`delegacao-e-board.md`](delegacao-e-board.md) | `orchestrator-agent.md`/FSM referenciam; `docs/ARCHITECTURE.md` é visão geral | Não inventar campos obrigatórios; `expected_evidence` e WIP seguem SoT. |
 | Resumo do Subagente (R1-R11) | [`contrato-resumo-subagentes.md`](contrato-resumo-subagentes.md) | FSM `F_VAL`/`F_SYN` consomem; `orchestrator-agent.md` resume | Resumo inválido => R11. `done` != `completed` != `approved`. |
 | FSM `F_IN..F_SYN`, guardas G-H1..G-H10, precedência P0..P5 | [`fsm-orchestrator.md`](fsm-orchestrator.md) (este arquivo) | `orchestrator-agent.md §3.9` é resumo normativo curto; `docs/ARCHITECTURE.md` é navegação/visão geral | Detalhe operacional da FSM vive aqui; prompt/ARCHITECTURE não devem divergir. |
+| Loops guiados, `LoopGate v1`, evidência mínima por tipo (P5) | [`loop-spec-conventions.md`](loop-spec-conventions.md) (§5, `evidencia_minima_ref@versao`) | `skills/loop-spec/`, `references/ralph-executor-policy.md`, specs em `docs/loops/*.md` | Gate P3 e P5 são SoT em `loop-spec-conventions.md`; FSM não redefine formato do gate. |
+| Template de prompt de delegação (guia textual) | [`prompt-delegacao-template.md`](prompt-delegacao-template.md) | `delegacao-e-board.md §1` continua SoT do JSON/contrato estrutural | Uso opcional como formulário; não substitui SoTs de contrato/delegação. |
+
+### 0.1 Onde editar (SoT por dimensão) — referência rápida
+
+| Dimensão | Editar em (SoT) | Não editar como verdade paralela |
+|---|---|---|
+| Autonomia A/B/C, estados formais, falhas | `references/autonomia-e-estados.md` | Duplicar tabelas em prompts/docs normativos |
+| C0–C6, P0–P2, truncamento, evidência crítica | `references/orcamento-contexto-adaptativo.md` | Redefinir classes em `fsm-orchestrator.md` |
+| Boot completo vs fast-path | `references/fsm-orchestrator.md` (§1.1) + elegibilidade em `orcamento-contexto-adaptativo.md §3.1` | Divergências em `orchestrator-agent.md` sem atualizar aqui |
+| Delegação, `delegation_plan`, WIP/lotes, `mission_contract` | `references/delegacao-e-board.md`, `references/contrato-missao-general.md` | Inventar campos no prompt do agente |
+| Resumo de subagente (R1–R11) | `references/contrato-resumo-subagentes.md` | Regras de `done/partial/blocked` em outros docs |
+| FSM, guardas G-H*, precedência P*, contadores D4 | `references/fsm-orchestrator.md` | “Resumos” em ARCHITECTURE como norma |
+| Loops guiados, `LoopGate v1`, P5 | `references/loop-spec-conventions.md` | Formato de gate em specs de loop sem atualizar convenções |
+| Política do executor Ralph | `references/ralph-executor-policy.md` | Duplicar guardas da FSM; apontar para SoTs |
+| Prompts de agentes (`*.md` raiz, exceto denylist) | Arquivo do agente + SoTs referenciados | Embutir regras de SoT como cópia longa |
+
+**Exceção explícita:** **Ralph executor** referencia `fsm-orchestrator.md` e `loop-spec-conventions.md` (e pode ter convenções específicas de runtime/sandbox em `ralph-executor-policy.md`); não consolidar toda política Ralph dentro da FSM. **`docs/ARCHITECTURE.md`** é navegação/visão geral — nunca fonte normativa que contradiga os SoTs acima; ao mudar contrato, atualizar o SoT e, se necessário, o índice/matriz aqui e em `sot-manifest.json`.
 
 ## 1. Contratos por Estado
 

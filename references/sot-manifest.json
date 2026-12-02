@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.0",
   "schema_version": "1.0",
-  "generated_at": "2026-12-02T16:10:39Z",
+  "generated_at": "2026-12-02T20:00:44Z",
   "last_verified_at": "2026-12-02",
   "sots": [
     {
@@ -38,7 +38,7 @@
       "required_by": [
         "orchestrator-agent.md §3.9"
       ],
-      "sha256": "24a4efd67561228e00439d853a3c191cba92907244d87dddfadaf48b17af6941",
+      "sha256": "414b83b271f8417c48b1380fa6825244026d29ff47084dd0ea54b3faf3e5677c",
       "owner": "orchestrator",
       "status": "active"
     },
