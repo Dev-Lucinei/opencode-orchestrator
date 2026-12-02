@@ -29,7 +29,7 @@
 - Docs versionados usam links relativos; exceção de portabilidade deve ser consciente e documentada.
 
 ## Skills empacotadas (S3 parcial)
-- Incluídas: `challenger-premortem`, `clarify-requirements`, `critica-construtiva`, `debugger-debate`, `external-agent-consultation`, `kimi-webbridge`, `knowledge-graph-extractor`, `monitor-opencode`, `notas-revisao-tecnica`, `psio-diagnostico-iterativo`.
+- Incluídas: `challenger-premortem`, `clarify-requirements`, `critica-construciva`, `debugger-debate`, `external-agent-consultation`, `kimi-webbridge`, `knowledge-graph-extractor`, `monitor-opencode`, `notas-revisao-tecnica`, `psio-diagnostico-iterativo`.
 - Excluídas do pacote público por decisão do mantenedor: `grill-me`, `writing-for-agents`. Não adicionar ao repo/pacote sem decisão explícita.
 
 ## Publicação (Classe C)

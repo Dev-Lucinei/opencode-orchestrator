@@ -86,6 +86,8 @@ Fluxo normativo de controle: `F_IN` (ingestão/A-B-C, clarificação socrática 
 | **Análise crítica construtiva (com gatilho)** | `@general` | `$AGENTS_SKILLS_HOME/critica-construciva/SKILL.md` |
 | **Stress-test/premortem de plano (gatilho verificável)** | `@general` | `$AGENTS_SKILLS_HOME/challenger-premortem/SKILL.md` |
 | **Clarificação de requisitos (além do socrático curto)** | `@general` | `$AGENTS_SKILLS_HOME/clarify-requirements/SKILL.md` |
+| **Extração de knowledge graph / entidades e relações** | `@general` | `$AGENTS_SKILLS_HOME/knowledge-graph-extractor/SKILL.md` |
+| **Notas de revisão técnica / síntese estruturada** | `@general` | `$AGENTS_SKILLS_HOME/notas-revisao-tecnica/SKILL.md` |
 | **Reconciliação G-H4 / decisão rastreável** | `arbiter` | — |
 | **Auditoria de Qualidade** | `quality-analyst` | — |
 | **Auditoria de Governança** | `governance-analyst` | — |

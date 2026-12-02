@@ -49,7 +49,7 @@ As skills são versionadas diretamente no repositório em `skills/` (sem submód
 
 - `challenger-premortem`
 - `clarify-requirements`
-- `critica-construtiva`
+- `critica-construciva`
 - `debugger-debate`
 - `external-agent-consultation`
 - `kimi-webbridge`
