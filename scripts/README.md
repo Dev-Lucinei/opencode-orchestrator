@@ -22,6 +22,7 @@ contrato de arquitetura são reportadas como ERRO (R12) e bloqueiam o commit.
 python3 $OPENCODE_HOME/scripts/lint_prompts.py                 # usa o diretorio atual
 python3 $OPENCODE_HOME/scripts/lint_prompts.py --root /caminho # aponta para outra copia
 python3 $OPENCODE_HOME/scripts/lint_prompts.py --verbose       # imprime o resumo
+python3 $OPENCODE_HOME/scripts/lint_prompts.py --sot-manifest references/sot-manifest.json
 ```
 
 O codigo de saida e 0 quando nao ha ERRO e 1 quando ha pelo menos um ERRO. Os

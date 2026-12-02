@@ -10,7 +10,7 @@ mensagem". Codigo de saida: 0 se nenhum ERRO, 1 se qualquer ERRO. AVISO nao
 altera o codigo de saida.
 
 Uso:
-    python3 scripts/lint_prompts.py [--root DIR] [--verbose] [--portable]
+    python3 scripts/lint_prompts.py [--root DIR] [--verbose] [--portable] [--sot-manifest PATH]
 """
 
 from __future__ import annotations
@@ -120,12 +120,14 @@ def dono_da_linha(linha: str, nomes: set[str]) -> str | None:
     return next((nome for nome in sorted(nomes) if nome in linha), None)
 
 
-def checa_fontes_canonicas(rel: Relatorio, root: Path, portable: bool = False) -> Path:
+def checa_fontes_canonicas(rel: Relatorio, root: Path, portable: bool = False,
+                           sot_manifest: Path | None = None) -> Path:
     """Valida as fontes ativas do runtime e o manifesto de SoTs.
 
     Retorna o caminho do manifesto SoT resolvido para uso no resumo.
     """
-    sot_manifest = resolve_sot_manifest(root)
+    if sot_manifest is None:
+        sot_manifest = resolve_sot_manifest(root)
     if not RUNTIME_INSTRUCTIONS.is_file():
         severidade = AVISO if portable else ERRO
         rel.achado(severidade, "R01", RUNTIME_INSTRUCTIONS.name, 1,
@@ -146,7 +148,12 @@ def checa_fontes_canonicas(rel: Relatorio, root: Path, portable: bool = False) -
             capture_output=True,
             text=True,
             check=False,
+            timeout=60,
         )
+    except subprocess.TimeoutExpired:
+        rel.erro("R02", sot_manifest.name, 1,
+                 "validacao do manifesto SoT excedeu timeout de 60s")
+        return sot_manifest
     except OSError as exc:
         rel.erro("R02", sot_manifest.name, 1,
                  f"nao foi possivel validar o manifesto SoT: {exc}")
@@ -217,6 +224,10 @@ def main() -> int:
     ap.add_argument("--portable", action="store_true",
                     help="modo portavel: R01 vira AVISO quando instrucoes canonicas "
                          "de runtime estiverem ausentes; demais regras inalteradas")
+    ap.add_argument("--sot-manifest", type=Path, default=None,
+                    help="caminho do manifesto SoT; se omitido, resolve em "
+                         "OPENCODE_HOME/references/sot-manifest.json com fallback "
+                         "em <root>/references/sot-manifest.json")
     args = ap.parse_args()
 
     root: Path = args.root
@@ -225,7 +236,8 @@ def main() -> int:
         return 1
 
     rel = Relatorio()
-    sot_manifest = checa_fontes_canonicas(rel, root=root, portable=args.portable)
+    sot_manifest = checa_fontes_canonicas(rel, root=root, portable=args.portable,
+                                          sot_manifest=args.sot_manifest)
     prompts = sorted(
         p for p in root.glob("*.md")
         if p.is_file() and p.name not in ROOT_DOCS_DENYLIST
