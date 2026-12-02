@@ -24,6 +24,7 @@ RULE = "R12"
 ROOT_DOCS_DENYLIST = {"README.md", "CONTRIBUTING.md", "CHANGELOG.md", "AGENTS.md"}
 EXPECTED_PROMPTS = {
     "arch-analyst.md",
+    "arbiter.md",
     "code-implementer.md",
     "core-analyst.md",
     "data-analyst.md",
@@ -78,16 +79,18 @@ def _findings_inventory(root: Path) -> list[Finding]:
     if extra:
         findings.append(Finding(RULE, "README.md", 1, ERRO,
                                 f"inventário raiz: prompts inesperados: {', '.join(extra)}"))
-    if len(actual) != 16:
+    expected_total = len(EXPECTED_PROMPTS)
+    expected_subagents = expected_total - 1
+    if len(actual) != expected_total:
         findings.append(Finding(RULE, "README.md", 1, ERRO,
-                                f"inventário raiz: esperado 16 prompts, encontrado {len(actual)}"))
+                                f"inventário raiz: esperado {expected_total} prompts, encontrado {len(actual)}"))
     if "orchestrator-agent.md" not in actual:
         findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
                                 "inventário raiz: orchestrator-agent.md ausente"))
     subagents = actual - {"orchestrator-agent.md"}
-    if "orchestrator-agent.md" in actual and len(subagents) != 15:
+    if "orchestrator-agent.md" in actual and len(subagents) != expected_subagents:
         findings.append(Finding(RULE, "README.md", 1, ERRO,
-                                f"inventário raiz: esperado 15 subagentes, encontrado {len(subagents)}"))
+                                f"inventário raiz: esperado {expected_subagents} subagentes, encontrado {len(subagents)}"))
     for forbidden in sorted(FORBIDDEN_RUNTIME_PROMPTS):
         if (root / forbidden).exists():
             findings.append(Finding(RULE, forbidden, 1, ERRO,

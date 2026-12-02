@@ -33,8 +33,8 @@ valida as fontes canonicas externas sem atualiza-las.
 Validador estático (somente leitura) dos invariantes de contrato de arquitetura
 do Orchestrator. Verifica, com âncoras estruturadas:
 
-- inventário de 16 prompts `*.md` na raiz (denylist de docs), incluindo
-  `orchestrator-agent.md` e 15 subagentes; `explore.md`/`general.md` não devem
+- inventário de 17 prompts `*.md` na raiz (denylist de docs), incluindo
+  `orchestrator-agent.md` e 16 subagentes; `explore.md`/`general.md` não devem
   existir na raiz;
 - `prompt-architect` roteado em `orchestrator-agent.md` (§4/lista de
   especialistas) e listado em `README.md` e `docs/ARCHITECTURE.md`;
