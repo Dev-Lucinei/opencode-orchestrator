@@ -23,8 +23,32 @@ secrets.yml
 __pycache__/
 *.pyc
 
-# Dependências e artefatos de ambiente
+# Caches de ferramentas Python/qualidade
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+
+# Cobertura e artefatos de teste
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Ambientes virtuais e dependências
+.venv/
+venv/
+ENV/
 node_modules/
+
+# Artefatos de build/distribuição Python
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
 
 # Artefatos de sistema operacional/editor
 .DS_Store
