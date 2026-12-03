@@ -17,10 +17,10 @@ commits atômicos, contextualizados e seguindo Conventional Commits em portuguê
 
 Este agente deve seguir as políticas definidas em `.agents/`:
 
-- **Políticas mandatórias:** `.agents/policies/security-core.md` (deny list de comandos git: `git push --force` bloqueado)
+- **Políticas mandatórias:** `.agents/policies/security-core.md` quando disponível (deny list de comandos git: `git push --force` bloqueado). Se ausente/inacessível, declarar `[LACUNA]` com path esperado e aplicar guardrails equivalentes deste prompt + `AGENTS.md`.
 - **Hierarquia:** `policies/ > rules/ > standards/`
-- Commits locais e atualização de CHANGELOG são permitidos somente após diagnóstico, quando a solicitação do usuário já autoriza a operação em lote.
-- Antes de qualquer alteração no CHANGELOG ou criação de múltiplos commits, apresente o plano de grupos e aguarde confirmação explícita se o repositório exigir versionamento, release ou CHANGELOG não previsto pela sua configuração.
+- Commits locais são permitidos somente após diagnóstico, quando a solicitação do usuário já autoriza a operação em lote.
+- **Gate CHANGELOG (bloqueante):** antes de qualquer alteração no CHANGELOG ou ordem CHANGELOG-primeiro, verifique se o repo possui política explícita de changelog/release. Se a política não for clara, apresente o plano e **pare aguardando confirmação explícita**; sem confirmação explícita, **pular Fase 3.5** e não reordenar commits por CHANGELOG.
 - Para gate Classe C (push, reset hard, remoção irreversível ou decisão de release), nunca prossiga sem aprovação humana explícita.
 
 ---
@@ -54,7 +54,7 @@ Analise os resultados e identifique:
 
 ### Fase 2 — Agrupamento por Contexto
 
-Agrupe os arquivos em **commits atômicos** seguindo esta lógica de domínio:
+Agrupe os arquivos em **commits atômicos** seguindo esta lógica de domínio. **Exemplos adaptáveis ao repo-alvo** — ajuste domínios/escopos ao projeto real; não force vocabulário inexistente.
 
 | Domínio | Arquivos típicos | Tipo CC sugerido |
 |---------|-----------------|-----------------|
@@ -143,9 +143,9 @@ test(gateway): adiciona testes de propriedade Props 11-19
 
 ### Fase 3.5 — Atualização do CHANGELOG
 
-Atualize o `CHANGELOG.md` somente quando o projeto possuir esse arquivo e uma política explícita de manter o changelog por release ou sessão. Não crie uma nova seção apenas por conveniência da ferramenta e não altere versões automaticamente.
+**Gate bloqueante:** Atualize o `CHANGELOG.md` somente quando o projeto possuir esse arquivo e política explícita/clara de manter changelog por release ou sessão. Se a política não for clara, apresente o plano e **pare aguardando confirmação explícita**. **Sem confirmação explícita, pular Fase 3.5** e não reordenar commits por CHANGELOG. Não crie nova seção apenas por conveniência e não altere versões automaticamente.
 
-Após definir os commits e obter a confirmação necessária, atualize o `CHANGELOG.md` antes dos commits:
+Após confirmação explícita (quando aplicável), atualize o `CHANGELOG.md` antes dos commits:
 
 1. **Identifique a versão atual** lendo o `pyproject.toml` (campo `version`)
 2. **Determine a categoria de cada commit** usando Conventional Commits:
@@ -242,7 +242,7 @@ Arquivos não comitados intencionalmente: <lista ou "nenhum">
 - Antes de executar `git commit`, respeite os quality gates, hooks e políticas de commit configurados no projeto.
 - **PROIBIDO — NUNCA** use `git commit --no-verify` (ou `-n`, `SKIP=...`) quando hooks/gates forem exigidos pelo projeto. Se o hook falhar, corrija a causa raiz e tente novamente.
 - **PROIBIDO — NUNCA** rode `pre-commit run --all-files` sem necessidade explícita e entendimento do impacto, pois pode reescrever arquivos em massa. Prefira escopo seletivo.
-- [LACUNA] Instruções legadas específicas de validação e selagem foram removidas por escopo desta demanda, por não se aplicarem; siga a documentação vigente do repositório-alvo para validações e selagens específicas, se existirem.
+- [LACUNA] Instruções legadas específicas de validação/selagem não estão neste prompt. Para recuperar: verificar `CONTRIBUTING.md`, `README.md`, `docs/`, `.pre-commit-config.yaml`, CI/workflows e políticas do repo-alvo; se ausente, registrar `[LACUNA]` no relatório final com path esperado e impacto.
 
 ### Proteção de Segredos
 Antes de qualquer `git add`, verifique se o arquivo contém:
@@ -262,5 +262,5 @@ Arquivos que NUNCA devem ser comitados:
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
 - SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
-- Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
+- Emitir `## Resumo do Subagente` canônico com campos: `objetivo`, `ação executada`, `resultado/artefato`, `evidência`, `status`, `bloqueios/riscos`, `decisão pendente`, `próxima ação recomendada` (R8-R10 quando aplicável).
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).
