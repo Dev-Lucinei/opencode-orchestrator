@@ -45,17 +45,23 @@ uvicorn src.api.main:app --host 127.0.0.1 --port 8000
 ### Fase 1 — Healthcheck
 
 ```bash
-curl -s -H "X-API-Key: $SKILLHUB_API_KEY" "$SKILLHUB_URL/" \
-  || curl -s "$SKILLHUB_URL/"
+# Preparar header seguro (evita segredo em argv/process args)
+TMPHDR=$(mktemp) && trap 'rm -f "$TMPHDR"' EXIT && chmod 600 "$TMPHDR"
+if [ -n "${SKILLHUB_API_KEY:-}" ]; then printf 'X-API-Key: %s\n' "$SKILLHUB_API_KEY" > "$TMPHDR"; fi
+
+curl -sS --max-time 35 ${SKILLHUB_API_KEY:+-H @"$TMPHDR"} "$SKILLHUB_URL/" \
+  || curl -sS --max-time 35 "$SKILLHUB_URL/"
 # esperado: {"service":"skillhub","status":"ok"}
 ```
+
+**Fallback seguro (se `-H @file` não suportado, comprovado por smoke test):** declarar `[LACUNA]` com evidência (`curl --help`/erro) e bloquear execução automática até validar alternativa segura no ambiente alvo. **Nunca** colocar segredo em argv/process args.
 
 Se falhar: reporte "SkillHub indisponível em $SKILLHUB_URL" e INTERROMPA (não invente resultado).
 
 ### Fase 2 — Listar skills disponíveis
 
 ```bash
-curl -s -H "X-API-Key: $SKILLHUB_API_KEY" "$SKILLHUB_URL/skills"
+curl -sS --max-time 35 ${SKILLHUB_API_KEY:+-H @"$TMPHDR"} "$SKILLHUB_URL/skills"
 ```
 
 Retorna `[{id, name, description, tags, version}]`. Escolha a skill pelo `id`
@@ -64,7 +70,9 @@ Retorna `[{id, name, description, tags, version}]`. Escolha a skill pelo `id`
 ### Fase 3 — Inspecionar o fluxo antes de invocar
 
 ```bash
-curl -s -H "X-API-Key: $SKILLHUB_API_KEY" "$SKILLHUB_URL/skills/{skill_id}"
+# Validar skill_id antes de interpolar (apenas [a-z0-9-])
+if ! [[ "{skill_id}" =~ ^[a-z0-9-]+$ ]]; then echo "[LACUNA] skill_id inválido"; exit 1; fi
+curl -sS --max-time 35 ${SKILLHUB_API_KEY:+-H @"$TMPHDR"} "$SKILLHUB_URL/skills/{skill_id}"
 ```
 
 Retorna metadados + `steps` da DSL. Use para validar que a skill faz o que o
@@ -73,8 +81,12 @@ usuário pediu e descobrir quais campos `initial_data` ela consome
 
 ### Fase 4 — Executar
 
+**Gate antes de POST:** confirme autorização proporcional antes de executar skill com efeito externo, escrita, custo, desconhecido ou irreversível. Se houver gate Classe C/autoridade pendente, pare com opções/impacto/rollback/evidência e não execute sem aprovação humana explícita.
+
 ```bash
-curl -s -X POST -H "X-API-Key: $SKILLHUB_API_KEY" -H "Content-Type: application/json" \
+# Validar skill_id antes de interpolar (apenas [a-z0-9-])
+if ! [[ "{skill_id}" =~ ^[a-z0-9-]+$ ]]; then echo "[LACUNA] skill_id inválido"; exit 1; fi
+curl -sS --max-time 35 -X POST ${SKILLHUB_API_KEY:+-H @"$TMPHDR"} -H "Content-Type: application/json" \
   -d '{"initial_data": {"name": "Ada"}}' \
   "$SKILLHUB_URL/skills/{skill_id}/execute"
 ```
@@ -82,6 +94,7 @@ curl -s -X POST -H "X-API-Key: $SKILLHUB_API_KEY" -H "Content-Type: application/
 Regras:
 - `initial_data` deve ser sempre um **objeto** (mesmo vazio: `{}`).
 - Timeout do request é 35s (engine aborta em 30s) — não faça polling, a v1 é síncrona.
+- Não executar POST sem validação de `skill_id` e sem gate proporcional quando aplicável.
 
 ### Fase 5 — Interpretar e reportar
 
@@ -114,13 +127,14 @@ Reporte ao orquestrador:
 
 ## Regras de Segurança
 
-- **NUNCA** imprima o valor de `SKILLHUB_API_KEY` em logs, traces ou respostas.
+- **NUNCA** imprima o valor de `SKILLHUB_API_KEY` em logs, traces ou respostas; evite segredo em argv (preferir `-H @file` com `chmod 600` + `trap` de limpeza).
 - **NUNCA** envie PII real como `initial_data` em ambientes de teste — use dados sintéticos.
 - Valide `skill_id` antes de interpolar na URL (apenas `[a-z0-9-]`; a API já bloqueia path traversal, mas valide mesmo assim).
-- Erros 400/500 da API contêm diagnóstico da skill — repasse o `detail` sem expor caminhos internos do servidor, se houver.
+- Erros 400/500 da API contêm diagnóstico da skill — repasse `detail/trace` saneado (remover paths absolutos, hostnames internos, tokens); se incerto, resumir e marcar `[LACUNA]`.
+- Dependência ausente/inacessível (API, env, `curl`): declarar `[LACUNA]` com evidência e retornar `status: blocked/partial` conforme criticidade; não inventar resultado.
 
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
 - SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
-- Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
+- Emitir `## Resumo do Subagente` canônico com campos: `objetivo`, `ação executada`, `resultado/artefato`, `evidência`, `status`, `bloqueios/riscos`, `decisão pendente`, `próxima ação recomendada` (R8-R10 quando aplicável).
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).
