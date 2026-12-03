@@ -146,3 +146,96 @@ def test_cli_existing_repo_lints_clean():
     )
     assert r.returncode == 0, r.stdout + r.stderr
     assert "erros=0" in r.stdout
+
+
+def test_r14_subagent_missing_dp4(mod):
+    rel = mod.Relatorio()
+    mod.checa_dp4_contrato("sub.md", ["---", "name: x", "---", "body"], rel)
+    assert rel.erros == 1
+    assert any(a[0] == "R14" and "Contrato de Saída (DP-4" in a[4] for a in rel.itens)
+
+
+def test_r14_subagent_missing_sot_ref(mod):
+    rel = mod.Relatorio()
+    mod.checa_dp4_contrato("sub.md", ["## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)", "texto"], rel)
+    assert rel.erros == 1
+    assert any("contrato-resumo-subagentes.md" in a[4] for a in rel.itens)
+
+
+def test_r14_subagent_valid(mod):
+    rel = mod.Relatorio()
+    mod.checa_dp4_contrato(
+        "sub.md",
+        ["## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)", "SoT: references/contrato-resumo-subagentes.md"],
+        rel,
+    )
+    assert rel.erros == 0
+
+
+def test_r14_orchestrator_requires_validacao(mod):
+    rel = mod.Relatorio()
+    mod.checa_dp4_contrato("orchestrator-agent.md", ["## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)"], rel)
+    assert rel.erros >= 1
+    assert any("Contrato de Validação" in a[4] for a in rel.itens)
+
+
+def test_r14_orchestrator_valid(mod):
+    rel = mod.Relatorio()
+    mod.checa_dp4_contrato(
+        "orchestrator-agent.md",
+        ["## Contrato de Validação de Subagentes (DP-4, DEC-CONV-ONDA1-001)", "references/contrato-resumo-subagentes.md", "F_SYN != DP-4"],
+        rel,
+    )
+    assert rel.erros == 0
+
+
+def test_r15_proposal_sem_banner_falha(mod, tmp_path):
+    root = tmp_path
+    (root / "docs" / "proposals").mkdir(parents=True)
+    (root / "docs" / "proposals" / "p.md").write_text("# Proposta\nsem banner\n", encoding="utf-8")
+    rel = mod.Relatorio()
+    mod.checa_quarentena_proposals(rel, root=root, prompts=[])
+    assert rel.erros == 1
+    assert any(a[0] == "R15" and "sem banner" in a[4] for a in rel.itens)
+
+
+def test_r15_proposal_com_banner_passa(mod, tmp_path):
+    root = tmp_path
+    (root / "docs" / "proposals").mkdir(parents=True)
+    (root / "docs" / "proposals" / "p.md").write_text(
+        "# Proposta\nStatus: proposal-quarantined\n\nconteúdo\n", encoding="utf-8"
+    )
+    rel = mod.Relatorio()
+    mod.checa_quarentena_proposals(rel, root=root, prompts=[])
+    assert rel.erros == 0
+
+
+def test_r15_referencia_normativa_a_proposal_falha(mod, tmp_path):
+    root = tmp_path
+    (root / "references").mkdir(parents=True)
+    ref = root / "references" / "r.md"
+    ref.write_text("A fonte da verdade está em docs/proposals/x.md\n", encoding="utf-8")
+    prompt = root / "a.md"
+    prompt.write_text("---\ndescription: x\n---\nbody\n", encoding="utf-8")
+    rel = mod.Relatorio()
+    mod.checa_quarentena_proposals(rel, root=root, prompts=[prompt])
+    assert rel.erros == 1
+    assert any(a[0] == "R15" and "referência normativa/SoT" in a[4] for a in rel.itens)
+
+
+def test_r15_citacao_nao_normativa_passa(mod, tmp_path):
+    root = tmp_path
+    (root / "references").mkdir(parents=True)
+    ref = root / "references" / "r.md"
+    ref.write_text(
+        "Material histórico (não normativo, proposta): ver docs/proposals/x.md\n",
+        encoding="utf-8",
+    )
+    prompt = root / "a.md"
+    prompt.write_text(
+        "---\ndescription: x\n---\nNão usar docs/proposals/x.md como SoT; é rascunho.\n",
+        encoding="utf-8",
+    )
+    rel = mod.Relatorio()
+    mod.checa_quarentena_proposals(rel, root=root, prompts=[prompt])
+    assert rel.erros == 0

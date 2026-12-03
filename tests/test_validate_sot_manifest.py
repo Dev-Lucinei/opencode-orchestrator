@@ -33,13 +33,13 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def make_manifest(tmp_path: Path, sots: list[dict]) -> Path:
+def make_manifest(tmp_path: Path, sots: list[dict], inventory: list[dict] | None = None) -> Path:
     mpath = tmp_path / "references" / "sot-manifest.json"
     mpath.parent.mkdir(parents=True, exist_ok=True)
-    mpath.write_text(
-        json.dumps({"schema_version": "1.0", "sots": sots, "last_verified_at": "2026-01-01"}, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    data = {"schema_version": "1.0", "sots": sots, "last_verified_at": "2026-01-01"}
+    if inventory is not None:
+        data["inventory"] = inventory
+    mpath.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     return mpath
 
 
@@ -147,3 +147,64 @@ def test_cli_update_recalculates_sha(tmp_path):
     actual = sha256_bytes(b"conteudo")
     assert data["sots"][0]["sha256"] == actual
     assert data["last_verified_at"]
+
+
+def make_inventory_entry(tmp_path: Path, *, inv_id="tmpl1", content="tmpl", role="template", rel_path="references/tmpl1.md"):
+    p = tmp_path / rel_path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(content, encoding="utf-8")
+    return {
+        "id": inv_id,
+        "path": rel_path,
+        "version": "v1",
+        "role": role,
+        "sha256": sha256_bytes(content.encode("utf-8")),
+        "owner": "orch",
+        "status": "active",
+    }
+
+
+def test_cli_invalid_role_rejected(tmp_path):
+    entry = make_sot_entry(tmp_path)
+    entry["role"] = "invalid-role"
+    mpath = make_manifest(tmp_path, [entry])
+    r = run_cli(mpath)
+    assert r.returncode == 1
+    assert "invalid role" in r.stdout
+
+
+def test_cli_completeness_fails_for_unclassified_md(tmp_path):
+    entry = make_sot_entry(tmp_path)
+    mpath = make_manifest(tmp_path, [entry])
+    # create an extra .md in references not classified
+    (tmp_path / "references" / "extra.md").write_text("x", encoding="utf-8")
+    r = run_cli(mpath)
+    assert r.returncode == 1
+    assert "completeness" in r.stdout
+    assert "extra.md" in r.stdout
+
+
+def test_cli_completeness_passes_with_inventory(tmp_path):
+    entry = make_sot_entry(tmp_path)
+    inv = make_inventory_entry(tmp_path, inv_id="extra", content="x", rel_path="references/extra.md")
+    mpath = make_manifest(tmp_path, [entry], inventory=[inv])
+    r = run_cli(mpath)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "OK 1 SoTs, 1 inventory" in r.stdout
+
+
+def test_cli_inventory_manifest_required_role_rejected(tmp_path):
+    entry = make_sot_entry(tmp_path)
+    inv = make_inventory_entry(tmp_path, inv_id="bad", content="x", role="SoT", rel_path="references/bad.md")
+    mpath = make_manifest(tmp_path, [entry], inventory=[inv])
+    r = run_cli(mpath)
+    assert r.returncode == 1
+    assert "requires entry in sots[]" in r.stdout
+
+
+def test_cli_skip_completeness_allows_unclassified(tmp_path):
+    entry = make_sot_entry(tmp_path)
+    mpath = make_manifest(tmp_path, [entry])
+    (tmp_path / "references" / "extra.md").write_text("x", encoding="utf-8")
+    r = run_cli(mpath, "--skip-completeness")
+    assert r.returncode == 0, r.stdout + r.stderr

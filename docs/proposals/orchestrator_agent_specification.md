@@ -6,6 +6,8 @@ description: >
   (kimi-webbridge + external-agent-consultation) e governança de qualidade.
 mode: primary
 ---
+Status: proposal-quarantined
+
 
 > **DOCUMENTO NÃO NORMATIVO — PROPOSTA/ VISÃO**
 >

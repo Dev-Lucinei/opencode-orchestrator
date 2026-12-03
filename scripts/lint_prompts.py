@@ -250,6 +250,98 @@ def checa_skills(rel: Relatorio, root: Path) -> None:
         rel.achado(f.severidade, f.rule, f.arquivo, f.linha, f.msg)
 
 
+DP4_SAIDA = "Contrato de Saída (DP-4"
+DP4_VALIDACAO = "Contrato de Validação"
+DP4_SOT_REF = "contrato-resumo-subagentes.md"
+ORCHESTRATOR_NAME = "orchestrator-agent.md"
+
+
+def checa_dp4_contrato(nome: str, linhas: list[str], rel: Relatorio) -> None:
+    """R14: valida presença mecânica do contrato DP-4 em prompts de agente."""
+    texto = "\n".join(linhas)
+    has_saida = DP4_SAIDA in texto
+    has_validacao = DP4_VALIDACAO in texto
+    has_sot = DP4_SOT_REF in texto
+
+    if nome == ORCHESTRATOR_NAME:
+        if not has_validacao:
+            rel.erro("R14", nome, 1,
+                     "orchestrator-agent deve conter seção 'Contrato de Validação' DP-4 (F_SYN != DP-4)")
+        if not has_sot:
+            rel.erro("R14", nome, 1,
+                     f"orchestrator-agent deve referenciar SoT {DP4_SOT_REF}")
+        if has_saida:
+            rel.aviso("R14", nome, 1,
+                      "orchestrator-agent usa Contrato de Validação; não deve declarar Contrato de Saída DP-4 como se fosse F_SYN")
+        return
+
+    if not has_saida:
+        rel.erro("R14", nome, 1,
+                 f"subagente sem seção 'Contrato de Saída (DP-4...)' canônica")
+        return
+    if not has_sot:
+        rel.erro("R14", nome, 1,
+                 f"seção DP-4 sem referência ao SoT {DP4_SOT_REF}")
+
+
+PROPOSAL_BANNER = "Status: proposal-quarantined"
+NORMATIVE_PROPOSAL_TERMS = ("sot", "fonte da verdade", "fonte canônica", "fonte canonica")
+NON_NORMATIVE_CITATION_TERMS = (
+    "não normativo", "nao normativo", "não-normativo", "nao-normativo",
+    "proposta", "rascunho", "draft", "stale", "histórico", "historico",
+    "não é fonte", "nao e fonte", "não usar como", "nao usar como",
+    "não canônico", "nao canonico", "não-canônico", "nao-canonico",
+)
+
+
+def _linha_referencia_normativa_proposal(linha: str) -> bool:
+    """Heurística binária R15: referência a docs/proposals com sinal normativo/SoT."""
+    lower = linha.lower()
+    if "docs/proposals/" not in lower:
+        return False
+    if any(term in lower for term in NON_NORMATIVE_CITATION_TERMS):
+        return False
+    if any(term in lower for term in NORMATIVE_PROPOSAL_TERMS):
+        return True
+    if "normativo" in lower and "não normativo" not in lower and "nao normativo" not in lower:
+        return True
+    return False
+
+
+def checa_quarentena_proposals(rel: Relatorio, root: Path, prompts: list[Path]) -> None:
+    """R15: quarentena anti-ingestão de docs/proposals/."""
+    proposal_dir = root / "docs" / "proposals"
+    if proposal_dir.is_dir():
+        for p in sorted(proposal_dir.glob("*.md")):
+            try:
+                texto = p.read_text(encoding="utf-8")
+            except OSError as exc:
+                rel.erro("R15", str(p.relative_to(root)), 1,
+                         f"não foi possível ler proposal: {exc}")
+                continue
+            if PROPOSAL_BANNER not in texto:
+                rel.erro("R15", str(p.relative_to(root)), 1,
+                         f"proposal sem banner de quarentena obrigatório: '{PROPOSAL_BANNER}'")
+
+    arquivos_alvo: list[Path] = list(prompts)
+    refs_dir = root / "references"
+    if refs_dir.is_dir():
+        arquivos_alvo.extend(sorted(p for p in refs_dir.rglob("*.md") if p.is_file()))
+
+    for arquivo in arquivos_alvo:
+        try:
+            linhas = arquivo.read_text(encoding="utf-8").splitlines()
+        except OSError as exc:
+            rel.erro("R15", str(arquivo.relative_to(root)), 1,
+                     f"não foi possível ler arquivo para verificação R15: {exc}")
+            continue
+        rel_path = str(arquivo.relative_to(root))
+        for i, linha in enumerate(linhas, start=1):
+            if _linha_referencia_normativa_proposal(linha):
+                rel.erro("R15", rel_path, i,
+                         "referência normativa/SoT a docs/proposals/ (quarentena anti-ingestão)")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Linter somente-leitura dos prompts.")
     ap.add_argument("--root", type=Path, default=Path.cwd(),
@@ -285,6 +377,7 @@ def main() -> int:
         nome = prompt.name
         linhas = prompt.read_text(encoding="utf-8").splitlines()
         checa_diretriz_runtime(nome, linhas, rel)
+        checa_dp4_contrato(nome, linhas, rel)
 
         for numero, linha in corpo_do_prompt(nome, linhas, rel):
             emoji = tem_emoji(linha)
@@ -309,6 +402,7 @@ def main() -> int:
 
     checa_contrato_arquitetura(rel, root=root)
     checa_skills(rel, root=root)
+    checa_quarentena_proposals(rel, root=root, prompts=prompts)
 
     rel.imprime()
     if args.verbose:

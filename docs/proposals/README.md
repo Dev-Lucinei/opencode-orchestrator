@@ -1,4 +1,6 @@
 # Propostas e rascunhos (não normativos)
+Status: proposal-quarantined
+
 
 Este diretório contém documentos de **proposta/rascunho**, **não normativos** e potencialmente **stale**, mantidos apenas para histórico e rastreabilidade de decisões passadas.
 

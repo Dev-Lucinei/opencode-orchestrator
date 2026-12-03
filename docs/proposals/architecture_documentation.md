@@ -1,4 +1,6 @@
 # Arquitetura — `opencode-orchestrator`
+Status: proposal-quarantined
+
 
 > **DOCUMENTO NÃO NORMATIVO — PROPOSTA/ VISÃO**
 >

@@ -167,3 +167,59 @@ def test_cli_missing_block(tmp_path):
     r = run_cli(p)
     assert r.returncode == 1
     assert "R0" in r.stdout
+
+
+def test_cli_r8_invalid_contexto_classe(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(VALID_DONE + "- contexto_classe: C9\n", encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 1
+    assert "R8" in r.stdout
+    assert "contexto_classe" in r.stdout
+
+
+def test_cli_r8_invalid_truncamento(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(VALID_DONE + "- truncamento: maybe\n", encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 1
+    assert "R8" in r.stdout
+    assert "truncamento" in r.stdout
+
+
+def test_cli_r8_invalid_ecp(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(VALID_DONE + "- evidencia_critica_preservada: talvez\n", encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 1
+    assert "R8" in r.stdout
+
+
+def test_cli_r9_truncamento_lacuna_with_done(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(VALID_DONE + "- truncamento: [LACUNA]\n", encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 1
+    assert "R9" in r.stdout
+
+
+def test_cli_r10_empty_budget_estimado(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(VALID_DONE + "- budget_estimado: \n", encoding="utf-8")
+    r = run_cli(p)
+    assert r.returncode == 1
+    assert "R10" in r.stdout
+
+
+def test_cli_r8_valid_conditional_fields(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(
+        VALID_DONE
+        + "- contexto_classe: C5\n"
+        + "- budget_estimado: [PREMISSA] tokens_est=ceil(chars/4)\n"
+        + "- truncamento: none\n"
+        + "- evidencia_critica_preservada: sim\n",
+        encoding="utf-8",
+    )
+    r = run_cli(p)
+    assert r.returncode == 0, r.stdout + r.stderr

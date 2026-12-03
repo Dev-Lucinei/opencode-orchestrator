@@ -1,4 +1,6 @@
 # FSM do Orchestrator (`F_IN..F_SYN`)
+Status: proposal-quarantined
+
 
 > **DOCUMENTO NÃO NORMATIVO — PROPOSTA/ VISÃO**
 > Este documento descreve uma visão compatível, não regras canônicas de runtime. Os estados, gates, R1-R11 e contadores vigentes são definidos pelos SoTs relativos em [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md), [`../references/autonomia-e-estados.md`](../references/autonomia-e-estados.md) e [`../references/contrato-resumo-subagentes.md`](../references/contrato-resumo-subagentes.md). A telemetria é opcional, descritiva e read-only.

@@ -1,8 +1,8 @@
 {
   "manifest_version": "1.0",
   "schema_version": "1.0",
-  "generated_at": "2026-12-02T20:00:44Z",
-  "last_verified_at": "2026-12-02",
+  "generated_at": "2026-12-03T22:26:22Z",
+  "last_verified_at": "2026-12-03",
   "sots": [
     {
       "id": "contrato-resumo-subagentes",
@@ -34,7 +34,7 @@
       "id": "fsm-orchestrator",
       "path": "references/fsm-orchestrator.md",
       "version": "v1",
-      "role": "reference",
+      "role": "SoT",
       "required_by": [
         "orchestrator-agent.md §3.9"
       ],
@@ -46,7 +46,7 @@
       "id": "delegacao-e-board",
       "path": "references/delegacao-e-board.md",
       "version": "v1",
-      "role": "reference",
+      "role": "SoT",
       "required_by": [
         "orchestrator-agent.md §3.3,§4"
       ],
@@ -58,7 +58,7 @@
       "id": "orcamento-contexto-adaptativo",
       "path": "references/orcamento-contexto-adaptativo.md",
       "version": "v0-2026-11-27",
-      "role": "reference",
+      "role": "normative-reference",
       "required_by": [
         "orchestrator-agent.md §3.2",
         "fsm-orchestrator.md §1"
@@ -71,7 +71,7 @@
       "id": "padrao-autorizacao-envio-externo",
       "path": "references/padrao-autorizacao-envio-externo.md",
       "version": "v1",
-      "role": "reference",
+      "role": "normative-reference",
       "required_by": [
         "external-agent-consultation",
         "kimi-webbridge web_agent_bridge"
@@ -79,6 +79,138 @@
       "sha256": "7b738e07bdf410a36c791f390328da369fc674942d0b20f9c9fc53d774794c6b",
       "owner": "orchestrator",
       "status": "active"
+    },
+    {
+      "id": "loop-spec-conventions",
+      "path": "references/loop-spec-conventions.md",
+      "version": "v1",
+      "role": "SoT",
+      "required_by": [
+        "fsm-orchestrator.md §3.10",
+        "orchestrator-agent.md §3.10",
+        "loop-spec skill"
+      ],
+      "owner": "orchestrator",
+      "status": "active",
+      "sha256": "b7c14933cf80b5c5a3f4fe0511efeb53f7a23db28bc1be78a8966e2117acb036"
+    },
+    {
+      "id": "prompt-architect-spec",
+      "path": "references/prompt-architect-spec.md",
+      "version": "v1",
+      "role": "SoT",
+      "required_by": [
+        "prompt-architect.md",
+        "orchestrator-agent.md §4",
+        "scripts/lint_prompts.py (A-006 futuro)"
+      ],
+      "owner": "orchestrator",
+      "status": "active",
+      "sha256": "ef1f1361683debadaa11ce6d94cd37fa5f1ce76fc44ce92de0c2a681d50f05a0"
+    },
+    {
+      "id": "contrato-missao-general",
+      "path": "references/contrato-missao-general.md",
+      "version": "v1",
+      "role": "normative-reference",
+      "required_by": [
+        "orchestrator-agent.md §2,§5",
+        "references/delegacao-e-board.md §1"
+      ],
+      "owner": "orchestrator",
+      "status": "active",
+      "sha256": "ef508b9c45c8decfc0156509ab481b3dc1a26d12519ffd4447db9c207491cc37"
+    },
+    {
+      "id": "handoff-gestao",
+      "path": "references/handoff-gestao.md",
+      "version": "v1.0",
+      "role": "normative-reference",
+      "required_by": [
+        "orchestrator-agent.md §5",
+        "gerente-projeto.md",
+        "gerente-produto.md",
+        "tech-lead.md"
+      ],
+      "owner": "orchestrator",
+      "status": "active",
+      "sha256": "b225a43851fe69d6ebb7098de012128371b08a221c3ffb77422efeceabe878fd"
+    },
+    {
+      "id": "ralph-executor-policy",
+      "path": "references/ralph-executor-policy.md",
+      "version": "v1-fase2",
+      "role": "normative-reference",
+      "required_by": [
+        "fsm-orchestrator.md §3.10",
+        "references/loop-spec-conventions.md",
+        "orchestrator-agent.md §3.10"
+      ],
+      "owner": "orchestrator",
+      "status": "active",
+      "sha256": "fa01f1b8c306570a4d76e1a59fea506658de96d83c301e835eadedfd605fcd72"
+    },
+    {
+      "id": "implementer-checklist",
+      "path": "references/implementer-checklist.md",
+      "version": "v1",
+      "role": "normative-reference",
+      "required_by": [
+        "code-implementer.md",
+        "scripts/validate-architecture-contract.py"
+      ],
+      "owner": "orchestrator",
+      "status": "active",
+      "sha256": "a7c6c0ba0064f2e6968e11bc62c3b1ab741dbf62fb2164c312fed4c7567dbffd"
     }
-  ]
+  ],
+  "inventory": [
+    {
+      "id": "analyst-template",
+      "path": "references/analyst-template.md",
+      "version": "v1",
+      "role": "template",
+      "owner": "orchestrator",
+      "status": "active",
+      "manifest_required": false,
+      "sha256": "1ace433712d1fed08171bf29fd2c93d029f8a6efd4f317c4983fd8a4c48dde57"
+    },
+    {
+      "id": "planner-templates",
+      "path": "references/planner-templates.md",
+      "version": "v1",
+      "role": "template",
+      "owner": "orchestrator",
+      "status": "active",
+      "manifest_required": false,
+      "sha256": "10efc156421b4b7e6c878b38a9a992d13c72e2abb7096850e645155b7f524a8f"
+    },
+    {
+      "id": "prompt-delegacao-template",
+      "path": "references/prompt-delegacao-template.md",
+      "version": "v1",
+      "role": "guide",
+      "owner": "orchestrator",
+      "status": "active",
+      "manifest_required": false,
+      "sha256": "a783f8d171a6cfc35c7d6e5591e8d633a2f498fb217b427b7bf5e1cb9cc95cab"
+    }
+  ],
+  "policy": {
+    "taxonomy_version": "D1-2026-12-03",
+    "approved_by": "mantenedor (chat 2026-12-03: 'aprovo D1-D4 como proposto')",
+    "roles": [
+      "SoT",
+      "normative-reference",
+      "guide",
+      "template",
+      "proposal-quarantined",
+      "deprecated"
+    ],
+    "manifest_required_roles": [
+      "SoT",
+      "normative-reference"
+    ],
+    "completeness_rule": "Every references/*.md must be in sots[] (if SoT/normative-reference) or inventory[] (if guide/template/deprecated); proposal-quarantined tracked separately."
+  }
 }
