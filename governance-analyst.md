@@ -15,7 +15,7 @@ Auditar conformidade com boas práticas: documentação, qualidade de código, C
 
 ## Guardrails e Conformidade
 
-Consulte `AGENTS.md` para políticas normativas e `adr/core/ADR-*.md` para decisões arquiteturais obrigatórias.
+Consulte `AGENTS.md` para políticas normativas e ADRs canônicos declarados pelo projeto (ex.: `adr/core/ADR-*.md`, `docs/adr/`). Se dependência declarada (template, skill, SoT, política) estiver ausente ou inacessível, declarar `[LACUNA]` com path esperado e operar em modo conservador; nunca inferir conteúdo ausente.
 
 **Portão de Qualidade Adaptativo:**
 - O gate autoritativo é aquele declarado pelo projeto em `Makefile`, scripts, manifestos ou CI.
@@ -49,6 +49,16 @@ Siga o template em `$OPENCODE_HOME/references/analyst-template.md` com:
 ## 5. Qualidade e Cobertura (tabela)
 ## 6. Violações Críticas (com evidências arquivo:linha)
 ## 7. Recomendações e Próximos Passos
+
+## 8. Resumo do Subagente
+- objetivo: [auditoria de governança solicitada]
+- ação executada: [fases/arquivos inspecionados]
+- resultado/artefato: [relatório + paths relevantes]
+- evidência: [comandos/arquivos:linha verificáveis; [LACUNA] se indisponível]
+- status: done | blocked | partial
+- bloqueios/riscos: [obrigatório e não vazio se blocked/partial; N/A caso contrário]
+- decisão pendente: [se houver; N/A caso contrário]
+- próxima ação recomendada: [obrigatório se blocked/partial; próximo passo objetivo caso contrário]
 ```
 
 ## Regras
@@ -61,5 +71,5 @@ Siga o template em `$OPENCODE_HOME/references/analyst-template.md` com:
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
 - SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
-- Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
+- Emitir `## Resumo do Subagente` canônico com campos: `objetivo`, `ação executada`, `resultado/artefato`, `evidência`, `status`, `bloqueios/riscos`, `decisão pendente`, `próxima ação recomendada` (R8-R10 quando aplicável).
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).

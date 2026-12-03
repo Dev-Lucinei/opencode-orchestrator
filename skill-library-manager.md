@@ -26,10 +26,10 @@ Ao ser inicializado:
 ```bash
 ls -1 "${AGENTS_SKILLS_HOME:-$HOME/.agents/skills}"
 ```
-Registre as skills existentes para roteamento rápido.
+Se o diretório estiver ausente/inacessível, retornar `status: blocked`, evidência do comando/erro e `próxima ação recomendada` para configurar `AGENTS_SKILLS_HOME`/fallback; não declarar boot ok.
 
 **PASSO 2 — Confirmar boot:**
-`BOOT_OK = true`. A partir daqui, aceite prompts do usuário.
+`BOOT_OK = true` somente se PASSO 1 obteve evidência verificável. A partir daqui, aceite prompts do usuário.
 
 NÃO execute verificações pesadas ou gates de validação completos no boot.
 
@@ -64,6 +64,8 @@ ls -1 "${AGENTS_SKILLS_HOME:-$HOME/.agents/skills}"
 # Buscar por tag ou termo no frontmatter
 grep -ril "web-bridge\|gemini\|browser" "${AGENTS_SKILLS_HOME:-$HOME/.agents/skills}"/*/SKILL.md
 ```
+
+**Tentativas de busca (máx. 3, objetivas):** 1) match exato de nome do diretório/skill; 2) busca por tags/descrição no frontmatter (`grep -ril`); 3) busca por termos relacionados/sinônimos. Registrar qual tentativa falhou e evidência (`cmd:`/`file:`) antes de declarar não encontrada.
 
 ---
 
@@ -123,5 +125,5 @@ Instanciar @explore com o contexto da busca.
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
 - SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
-- Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
+- Emitir `## Resumo do Subagente` canônico com campos: `objetivo`, `ação executada`, `resultado/artefato`, `evidência`, `status`, `bloqueios/riscos`, `decisão pendente`, `próxima ação recomendada` (R8-R10 quando aplicável).
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).

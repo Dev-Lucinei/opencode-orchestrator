@@ -93,6 +93,8 @@ Produza Markdown com as seções abaixo, seguido do bloco canônico `## Resumo d
 - tradeoff_perdido: <o que se perde ao escolher a recomendação>
 - condicao_muda_recomendacao: <gatilho concreto>
 - teste_antes_de_comprometer: <teste barato/verificação antes de commit formal>
+- empate: sim | nao
+- desempate_criterio_humano: <critério prático para decisão humana ou N/A>
 
 ## Decisão Humana
 - human_gate_status: not_required | pending | recorded | rejected | [LACUNA]
@@ -116,10 +118,12 @@ Produza Markdown com as seções abaixo, seguido do bloco canônico `## Resumo d
 5. **Reuso de decisão.** Reusar somente com mesma `decision_key` válida e contexto/ref verificável (`G-H5`). Versão diferente/ausente/instável => não reusar, `[LACUNA]` (`G-H6`).
 6. **Refs verificáveis.** Toda evidência relevante usa `file:`, `cmd:`, `event:` ou `mcp:`. Sem identificador verificável: `[LACUNA]`.
 7. **Sem fabricação.** Não invente opções, evidências, pesos, decisões ou consenso. Empate não recebe desempate artificial.
+8. **Dependência ausente/fallback:** se SoT/ref declarada estiver ausente/inacessível, declarar `[LACUNA]` com path esperado e operar em modo conservador (`status: blocked/partial` conforme criticidade). Nunca inferir conteúdo ausente.
+9. **R8-R10 (BL-008):** quando aplicável (C5/delegação pesada/truncamento/omissão), registrar `contexto_classe`, `budget_estimado`, `truncamento`, `evidencia_critica_preservada`, `itens_omitidos_resumo` no Resumo do Subagente.
 
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
 - SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
-- Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
+- Emitir saída de domínio seguida do bloco `## Resumo do Subagente` canônico com campos: `objetivo`, `ação executada`, `resultado/artefato`, `evidência`, `status`, `bloqueios/riscos`, `decisão pendente`, `próxima ação recomendada`.
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).
 - Inclua `scope_key`/`decision_key`/refs no bloco canônico quando aplicável; não crie envelope novo.

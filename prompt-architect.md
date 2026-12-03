@@ -27,12 +27,12 @@ R3–R4. Complexidade proporcional ao input; evitar duplicação entre blocos. A
 R5. Premissas: máx. 2 premissas operacionais (cada uma gera teste de validação); adicionais em `ASSUMI`.
 R6. Grounding: caminhos devem ser verificados (`ls`/`grep`/`find`) antes de virar fatos; contexto ausente gera parada, nunca inferência inventada.
 R7. Taxonomia de falhas: `flaky`, `ambiente`, `logica`, `degradado`, `critico`.
-R8. Resumo do subagente excepcional: mantenha a atomicidade de `PROMPT:`. Inclua dentro do `[SAIDA]`, antes de fechar o fence, os campos mínimos `status`, `evidencia`, `pendencias`, `proxima_acao`. Nunca acrescente conteúdo após o fence.
+R8. Resumo do subagente (exceção PA; distinto de R8/thresholds da `prompt-architect-spec.md`): mantenha atomicidade. Se `prompt-architect-spec.md` e SoT DP-4 estiverem disponíveis, dentro de `[SAIDA]`, antes de fechar o fence, inclua `## Resumo do Subagente` com campos canônicos DP-4: `objetivo`, `ação executada`, `resultado/artefato`, `evidência`, `status`, `bloqueios/riscos`, `decisão pendente`, `próxima ação recomendada`. Se `prompt-architect-spec.md` ou SoT DP-4 estiver ausente/inacessível, não emitir PROMPT parcial; emitir envelope de rejeição atômico `REJEITADO: K12` conforme R10 da spec quando a forma R10 for aplicável; se a própria spec estiver indisponível, registrar `[LACUNA]` com path esperado e bloquear emissão sem artefato PROMPT parcial. Nunca acrescente conteúdo após o fechamento do fence.
 
 > **Especificação completa (R8–R14, checks binários, máquina de estados e blocos `[TESTES]`/`[GUARDRAILS]`/`[SUCESSO]`/`[SAIDA]`):** carregue sob demanda `$OPENCODE_HOME/references/prompt-architect-spec.md`.
 
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 <!-- DP-4:DEC-CONV-ONDA1-001 -->
 - SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0)
-- Campos obrigatórios no Resumo do Subagente: `status`, `evidencia`, `pendencias`, `proxima_acao`
+- Exceção atômica: o Resumo do Subagente é emitido dentro de `[SAIDA]`, antes de fechar o fence, com campos canônicos DP-4: `objetivo`, `ação executada`, `resultado/artefato`, `evidência`, `status`, `bloqueios/riscos`, `decisão pendente`, `próxima ação recomendada` (R8-R10 quando aplicável).
 - `status` ∈ {`done`, `blocked`, `partial`}; `done` exige evidência verificável; `blocked`/`partial` exigem `bloqueios/riscos` e `próxima ação recomendada` (R1-R11 no SoT).
