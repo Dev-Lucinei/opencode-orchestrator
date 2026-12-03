@@ -6,12 +6,12 @@
 <appDataDir>/brain/<conversationId>/.system_generated/tasks/<taskId>.log
 ```
 
-Exemplo real:
+Exemplo real (ilustrativo):
 ```
-/home/lucinei/.gemini/antigravity-cli/brain/6e2f39e5-b6b2-4467-9489-42e95e8eb0f0/.system_generated/tasks/task-106.log
+$HOME/.gemini/antigravity-cli/brain/<conversationId>/.system_generated/tasks/task-106.log
 ```
 
-> **Atenção:** O `<appDataDir>` padrão é `/home/lucinei/.gemini/antigravity-cli`. O `<conversationId>` é o ID da conversa **supervisora** (não do opencode).
+> **Atenção:** O `<appDataDir>` padrão é `$HOME/.gemini/antigravity-cli`. O `<conversationId>` é o ID da conversa **supervisora** (não do opencode).
 
 ---
 

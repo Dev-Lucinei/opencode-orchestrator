@@ -69,7 +69,7 @@ output_schema:
 
 - **Primário para navegação/E2E/consulta externa:** OpenCode `browse` (`tools.browse.*`).
 - **Kimi WebBridge:** **fallback/2ª opção** quando `browse` indisponível, desconectado, ou com limitação comprovada (ex.: ambiente sem extensão browse, necessidade específica de CDP/save_as_pdf no fluxo legado).
-- **Governança:** em consulta externa, seguir [../external-agent-consultation/SKILL.md](file:///home/lucinei/.agents/skills/external-agent-consultation/SKILL.md) e [../external-agent-consultation/references/transport-selector-and-registry-schema.md](file:///home/lucinei/.agents/skills/external-agent-consultation/references/transport-selector-and-registry-schema.md).
+- **Governança:** em consulta externa, seguir [../external-agent-consultation/SKILL.md](../external-agent-consultation/SKILL.md) e [../external-agent-consultation/references/transport-selector-and-registry-schema.md](../external-agent-consultation/references/transport-selector-and-registry-schema.md).
 
 ## Description
 
@@ -80,9 +80,9 @@ Modos:
 2. **`web_agent_bridge`** — ponte com chats web (Gemini/ChatGPT/Claude/DeepSeek) como fallback do `browse`, sob governança EXT-*.
 
 ## Ponteiros de contexto
-- Falha de daemon/troubleshoot: [references/operations.md](file:///home/lucinei/.agents/skills/kimi-webbridge/references/operations.md)
-- Protocolo DOM/streaming/provedores: [references/web-agent-bridge.md](file:///home/lucinei/.agents/skills/kimi-webbridge/references/web-agent-bridge.md)
-- Governança consulta externa: [../external-agent-consultation/SKILL.md](file:///home/lucinei/.agents/skills/external-agent-consultation/SKILL.md)
+- Falha de daemon/troubleshoot: [references/operations.md](references/operations.md)
+- Protocolo DOM/streaming/provedores: [references/web-agent-bridge.md](references/web-agent-bridge.md)
+- Governança consulta externa: [../external-agent-consultation/SKILL.md](../external-agent-consultation/SKILL.md)
 
 ## Tools Overview (14 ações)
 

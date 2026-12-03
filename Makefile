@@ -20,7 +20,7 @@ help: ## Exibe este menu de ajuda
 lint: ## Roda o linter de prompts (verbose)
 	$(PYTHON) $(LINT_SCRIPT) --root . --verbose
 
-shellcheck: ## Roda shellcheck em install/*.sh e scripts/githooks/* (se instalado)
+shellcheck: ## Roda shellcheck no escopo canônico (install/githooks/ralph-loop; se instalado)
 	@command -v shellcheck >/dev/null 2>&1 || { echo "[AVISO] shellcheck nao encontrado; pule este passo ou instale shellcheck."; exit 0; }; \
 	shellcheck -x $(SHELLCHECK_PATHS)
 
@@ -49,14 +49,5 @@ audit: ## Roda auditorias disponiveis (lint + validate + shellcheck/secrets se p
 	@echo ""
 	@echo "[OK] audit concluido (ver avisos acima se alguma ferramenta faltou)."
 
-precommit: ## Checagens estilo pre-commit (best effort)
-	@echo "==> shellcheck"
-	@$(MAKE) --no-print-directory shellcheck
-	@echo ""
-	@echo "==> secrets (staged, se disponivel)"
-	@command -v gitleaks >/dev/null 2>&1 && gitleaks protect --staged --redact || echo "[AVISO] gitleaks nao encontrado ou nao aplicavel; ignorando."
-	@echo ""
-	@echo "==> lint"
-	@$(MAKE) --no-print-directory lint
-	@echo ""
-	@echo "[OK] precommit (best effort) concluido."
+precommit: ## Roda gates P0 estilo pre-commit (paridade com scripts/githooks/pre-commit; PRECOMMIT_FULL=1 inclui pytest)
+	@bash scripts/githooks/pre-commit

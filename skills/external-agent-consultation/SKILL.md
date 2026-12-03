@@ -89,11 +89,11 @@ Fluxo OBRIGATÓRIO: pacote factual read-only → sanitização → confirmação
 
 ## Context Pointers (carregar sob demanda)
 
-- **Contrato de transporte/registry (MVP v1):** [references/transport-selector-and-registry-schema.md](file:///home/lucinei/.agents/skills/external-agent-consultation/references/transport-selector-and-registry-schema.md)
-- **Workflow determinístico:** [workflows/consultar-agente-externo.md](file:///home/lucinei/.agents/skills/external-agent-consultation/workflows/consultar-agente-externo.md)
-- **Detalhes DOM/streaming Kimi:** [../kimi-webbridge/references/web-agent-bridge.md](file:///home/lucinei/.agents/skills/kimi-webbridge/references/web-agent-bridge.md)
-- **Operação Kimi daemon:** [../kimi-webbridge/references/operations.md](file:///home/lucinei/.agents/skills/kimi-webbridge/references/operations.md)
-- **Redação normativa:** [../writing-for-agents/SKILL.md](file:///home/lucinei/.agents/skills/writing-for-agents/SKILL.md)
+- **Contrato de transporte/registry (MVP v1):** [references/transport-selector-and-registry-schema.md](references/transport-selector-and-registry-schema.md)
+- **Workflow determinístico:** [workflows/consultar-agente-externo.md](workflows/consultar-agente-externo.md)
+- **Detalhes DOM/streaming Kimi:** [../kimi-webbridge/references/web-agent-bridge.md](../kimi-webbridge/references/web-agent-bridge.md)
+- **Operação Kimi daemon:** [../kimi-webbridge/references/operations.md](../kimi-webbridge/references/operations.md)
+- **Redação normativa:** `writing-for-agents` (skill local; não empacotada neste repo)
 
 ## Quando invocar (gatilhos)
 
@@ -162,8 +162,8 @@ Regras:
 
 - **ID:** `EXT-<YYYYMMDD>-<agente>-<slug>-<seq4>`.
 - **Session canônica:** `ext-<EXT_ID>`.
-- **Registry:** [registry.jsonl](file:///home/lucinei/.agents/docs/external-consultations/registry.jsonl) (append-only; sem segredos/PII).
-- **Schema/contrato:** [references/transport-selector-and-registry-schema.md](file:///home/lucinei/.agents/skills/external-agent-consultation/references/transport-selector-and-registry-schema.md).
+- **Registry:** `$AGENTS_HOME/docs/external-consultations/registry.jsonl` (append-only; sem segredos/PII; fora do pacote deste repo).
+- **Schema/contrato:** [references/transport-selector-and-registry-schema.md](references/transport-selector-and-registry-schema.md).
 
 Campos MVP (v1): `schema_version,event_id,id,topic,revision,event_ts,updated_at,actor,from_status,to_status,status,reason,event_kind,transport,transport_handle,target,sanitization,evidence_paths,notes,risk_notes`.  
 Compat: manter `webbridge_session`; registros legados sem `transport` => ler como `kimi-webbridge`.

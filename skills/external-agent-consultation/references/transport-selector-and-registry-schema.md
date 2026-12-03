@@ -211,6 +211,6 @@ Somente após smokes: promover heurísticas de polling longo, `screenshot_diff/r
 ## 10. Próximos passos de implementação
 
 1. Validar este schema com smoke 4 (concorrência) e smoke 1-3.
-2. Atualizar [external-agent-consultation/SKILL.md](file:///home/lucinei/.agents/skills/external-agent-consultation/SKILL.md) e [consultar-agente-externo.md](file:///home/lucinei/.agents/skills/external-agent-consultation/workflows/consultar-agente-externo.md) para transporte dual.
-3. Ajustar [kimi-webbridge/SKILL.md](file:///home/lucinei/.agents/skills/kimi-webbridge/SKILL.md) como fallback explícito.
+2. Atualizar [external-agent-consultation/SKILL.md](../SKILL.md) e [consultar-agente-externo.md](../workflows/consultar-agente-externo.md) para transporte dual.
+3. Ajustar [kimi-webbridge/SKILL.md](../../kimi-webbridge/SKILL.md) como fallback explícito.
 4. Adicionar validador simples (script) para o JSONL v1.

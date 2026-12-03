@@ -121,18 +121,32 @@ Gates P0 canônicos (mesmos comandos usados no workflow):
 
 ```bash
 python3 scripts/lint_prompts.py --root . --verbose --sot-manifest references/sot-manifest.json --portable
-shellcheck -x install/*.sh scripts/githooks/*
+shellcheck -x install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh
 python3 scripts/validate-architecture-contract.py --root . --verbose
 python3 scripts/validate-skills.py --root . --verbose
 python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
 python3 -m pytest -q
 ```
 
-Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI. O gate `shellcheck` exige `shellcheck` instalado localmente (ubuntu-latest já inclui; localmente: `apt-get install shellcheck` ou `pip install shellcheck-py`).
+Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI. O escopo canônico de ShellCheck é `install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (mesmo conjunto em Makefile, pre-commit e CI). O gate `shellcheck` exige `shellcheck` instalado localmente (ubuntu-latest já inclui; localmente: `apt-get install shellcheck` ou `pip install shellcheck-py`).
+
+### Pre-commit (P0 local, paridade com CI)
+
+O hook versionado `scripts/githooks/pre-commit` executa um subset P0 crítico com comportamento determinístico:
+
+- `shellcheck -x install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (bloqueia se ausente/falha)
+- `gitleaks protect --staged --redact --exit-code 1` (bloqueia em falha; se ausente, aviso acionável com versão pinada/bootstrap e não bloqueia por onboarding — ver seção P2)
+- `python3 scripts/lint_prompts.py --root .`
+- `python3 scripts/validate-architecture-contract.py --root .`
+- `python3 scripts/validate-skills.py --root .`
+- `python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json`
+- `pytest -q` **opcional**: desabilitado por padrão para manter o hook rápido; habilite com `PRECOMMIT_FULL=1`.
+
+Comando equivalente: `make precommit` (ou `PRECOMMIT_FULL=1 make precommit`). O CI permanece canônico e executa o conjunto completo de gates P0.
 
 ### Scan de segredos (P2)
 
-O CI inclui o job `secret-scan` em `.github/workflows/ci.yml`, que instala o [gitleaks](https://github.com/gitleaks/gitleaks) (versão pinada no workflow) e executa scan no repositório (histórico git, com `fetch-depth: 0`). O job falha se algum segredo for detectado; achados são redigidos (`--redact`).
+O CI inclui o job `secret-scan` em `.github/workflows/ci.yml`, que instala o [gitleaks](https://github.com/gitleaks/gitleaks) (versão pinada no workflow: `8.30.1`) e executa scan no repositório (histórico git, com `fetch-depth: 0`). O job falha se algum segredo for detectado; achados são redigidos (`--redact`).
 
 Execução local (sem sudo; binário em `/tmp`):
 
@@ -141,10 +155,11 @@ VER="8.30.1"
 mkdir -p /tmp/opencode/gitleaks
 curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" -o /tmp/opencode/gitleaks/gitleaks.tar.gz
 tar -xzf /tmp/opencode/gitleaks/gitleaks.tar.gz -C /tmp/opencode/gitleaks gitleaks
+chmod +x /tmp/opencode/gitleaks/gitleaks
 /tmp/opencode/gitleaks/gitleaks detect --source . --redact --exit-code 1
 ```
 
-Para scan leve de mudanças staged (pre-commit): `gitleaks protect --staged --redact --exit-code 1`. O hook `scripts/githooks/pre-commit` executa essa verificação automaticamente quando `gitleaks` está disponível no `PATH`; se ausente, emite aviso e não bloqueia (o gate determinístico permanece no CI). Não adicione allowlist/baseline sem justificativa explícita e revisão; se houver falso positivo, prefira correção/contexto documentado.
+Para scan leve de mudanças staged (pre-commit): `gitleaks protect --staged --redact --exit-code 1`. O hook `scripts/githooks/pre-commit` executa essa verificação automaticamente quando encontra `gitleaks` em `$GITLEAKS_BIN` (executável), no `PATH`, ou em `/tmp/opencode/gitleaks/gitleaks`. Se ausente, emite aviso determinístico e acionável com versão pinada (`8.30.1`) e comando de bootstrap; o hook **não bloqueia por ausência** para preservar onboarding, enquanto o gate determinístico permanece no CI. Não adicione allowlist/baseline sem justificativa explícita e revisão; se houver falso positivo, prefira correção/contexto documentado.
 
 ## Portabilidade e segurança
 

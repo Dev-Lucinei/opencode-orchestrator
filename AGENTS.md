@@ -1,14 +1,14 @@
 # AGENTS.md — opencode-orchestrator
 
 ## Escopo do repo
-- Repo portátil do ecossistema OpenCode Orchestrator: prompts de agente `*.md` na raiz (exceto docs), `references/` (SoTs), `scripts/`, `skills/` (S3 parcial), `templates/`, `install/`, `docs/`, `tests/`. Sem app compilado.
-- Sem `Makefile`, `package.json`, `pyproject.toml`, workflows de CI ou runner de testes configurado. `tests/ext-registry-v1-smoke.jsonl` é fixture, não suíte executável.
+- Repo portátil do ecossistema OpenCode Orchestrator: prompts de agente `*.md` na raiz (exceto docs), `references/` (SoTs), `scripts/`, `skills/` (S3 parcial), `templates/`, `install/`, `docs/`, `tests/`, `Makefile` e workflow de CI (`.github/workflows/ci.yml`). Sem app compilado; sem `package.json`/`pyproject.toml`.
+- `tests/ext-registry-v1-smoke.jsonl` é fixture, não suíte executável. Pytest está configurado como gate (`python3 -m pytest -q`).
 
 ## Comandos verificados
 - Lint prompts: `python3 scripts/lint_prompts.py --root . --verbose` (flags: `--root`, `--verbose`, `--portable`). Exit 0 sem ERRO; AVISO não bloqueia.
-- ShellCheck: `shellcheck -x install/*.sh scripts/githooks/*` (gate em CI e pre-commit; requer `shellcheck` instalado).
-- Scan de segredos (P2): `gitleaks detect --source . --redact --exit-code 1` (CI: job `secret-scan` em `.github/workflows/ci.yml`, gitleaks pinado; local: instalar binário em `/tmp` sem sudo, ver README.md).
-- Pre-commit versionado: `scripts/githooks/pre-commit` executa `shellcheck`, `gitleaks protect --staged --redact` (se `gitleaks` no `PATH`; ausente => aviso, sem bloqueio) e o linter; bloqueia commit em falha. Política do hook proíbe `--no-verify`. Ative com `git config core.hooksPath scripts/githooks` (o instalador configura isso).
+- ShellCheck (escopo canônico A-009): `shellcheck -x install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (mesmo conjunto em Makefile, pre-commit e CI; requer `shellcheck` instalado).
+- Scan de segredos (P2, A-010): `gitleaks detect --source . --redact --exit-code 1` (CI: job `secret-scan`, gitleaks `8.30.1` pinado). Local: binário em `/tmp` sem sudo ou `GITLEAKS_BIN`; pre-commit usa `GITLEAKS_BIN`/`PATH`/`/tmp/opencode/gitleaks/gitleaks`, e se ausente emite aviso determinístico acionável (não bloqueia por onboarding); gate determinístico permanece no CI.
+- Pre-commit versionado (A-012, subset P0): `scripts/githooks/pre-commit` executa shellcheck, gitleaks protect (se disponível), `lint_prompts`, `validate-architecture-contract`, `validate-skills`, `validate-sot-manifest`; `pytest -q` opcional com `PRECOMMIT_FULL=1`. `make precommit` alinha com o hook. Política do hook proíbe `--no-verify`. Ative com `git config core.hooksPath scripts/githooks`.
 - Validar manifesto SoT: `python3 scripts/validate-sot-manifest.py --manifest <path>`. `--update` recalcula `sha256` e `last_verified_at`.
 - Instalar: `bash install/install.sh [--force] [--install-template]` a partir do repo clonado **fora** de `$OPENCODE_HOME/agent`. Idempotente.
 - Desinstalar: `bash install/uninstall.sh`.

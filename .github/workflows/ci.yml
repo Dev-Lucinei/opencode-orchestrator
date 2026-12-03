@@ -38,7 +38,7 @@ jobs:
         run: python3 scripts/lint_prompts.py --root . --verbose --sot-manifest references/sot-manifest.json --portable
 
       - name: ShellCheck
-        run: shellcheck -x install/*.sh scripts/githooks/*
+        run: shellcheck -x install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh
 
       - name: Validate architecture contract
         run: python3 scripts/validate-architecture-contract.py --root . --verbose

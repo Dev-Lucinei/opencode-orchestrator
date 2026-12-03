@@ -1,28 +1,43 @@
 #!/usr/bin/env bash
-# Hook pre-commit do repo A. Somente-leitura: executa shellcheck, scan de segredos
-# (gitleaks, se instalado) e o linter de prompts, propagando o codigo de saida.
-# Nao roda harness, pytest, mypy, ruff, make nem pre-commit. Nao aceita --no-verify:
+# Hook pre-commit do repo (P0 subset, A-009/A-010/A-012).
+# Somente-leitura: executa gates P0 críticos e propaga código de saída.
+# Subset P0 padrão (rápido): shellcheck, gitleaks protect (se disponível), lint_prompts,
+# validate-architecture-contract, validate-skills, validate-sot-manifest.
+# Pytest é opcional para não tornar o hook lento por padrão: defina PRECOMMIT_FULL=1.
+# Nao roda harness, mypy, ruff, make nem pre-commit. Nao aceita --no-verify:
 # a politica de commit gate proibe.
 set -euo pipefail
 
 toplevel="$(git rev-parse --show-toplevel)"
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-linter="$script_dir/../lint_prompts.py"
+cd "$toplevel"
 
-if [ ! -f "$linter" ]; then
-  echo "lint_prompts: linter ausente em $linter" >&2
-  exit 1
-fi
+PYTHON="${PYTHON:-python3}"
+GITLEAKS_VERSION_PIN="8.30.1"
+# Escopo canônico ShellCheck (A-009): manter alinhado com Makefile e CI.
+SHELLCHECK_PATHS=(install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh)
+
+run_gate() {
+  local name="$1"
+  shift
+  local saida=0
+  local relatorio
+  relatorio="$("$@" 2>&1)" || saida=$?
+  if [ "$saida" -eq 0 ]; then
+    echo "${name}: OK"
+  else
+    echo "$relatorio"
+    echo "${name}: FALHA (exit $saida); commit bloqueado" >&2
+    exit "$saida"
+  fi
+}
 
 if ! command -v shellcheck >/dev/null 2>&1; then
   echo "shellcheck: não encontrado; instale-o (ex.: apt-get install shellcheck ou pip install shellcheck-py) e tente novamente" >&2
   exit 1
 fi
 
-cd "$toplevel"
-
 sc_saida=0
-sc_relatorio="$(shellcheck -x install/*.sh scripts/githooks/* 2>&1)" || sc_saida=$?
+sc_relatorio="$(shellcheck -x "${SHELLCHECK_PATHS[@]}" 2>&1)" || sc_saida=$?
 if [ "$sc_saida" -eq 0 ]; then
   echo "shellcheck: OK"
 else
@@ -31,28 +46,42 @@ else
   exit "$sc_saida"
 fi
 
-if command -v gitleaks >/dev/null 2>&1; then
+# A-010: gitleaks determinístico/acionável. Não-bloqueante por padrão se ausente (onboarding),
+# mas com mensagem determinística incluindo versão pinada e bootstrap.
+gitleaks_bin=""
+if [ -n "${GITLEAKS_BIN:-}" ] && [ -x "${GITLEAKS_BIN}" ]; then
+  gitleaks_bin="${GITLEAKS_BIN}"
+elif command -v gitleaks >/dev/null 2>&1; then
+  gitleaks_bin="$(command -v gitleaks)"
+elif [ -x "/tmp/opencode/gitleaks/gitleaks" ]; then
+  gitleaks_bin="/tmp/opencode/gitleaks/gitleaks"
+fi
+
+if [ -n "$gitleaks_bin" ]; then
   gl_saida=0
-  gl_relatorio="$(gitleaks protect --staged --redact --exit-code 1 2>&1)" || gl_saida=$?
+  gl_relatorio="$("$gitleaks_bin" protect --staged --redact --exit-code 1 2>&1)" || gl_saida=$?
   if [ "$gl_saida" -eq 0 ]; then
-    echo "gitleaks: OK"
+    echo "gitleaks: OK ($gitleaks_bin)"
   else
     echo "$gl_relatorio"
     echo "gitleaks: FALHA (exit $gl_saida); commit bloqueado" >&2
     exit "$gl_saida"
   fi
 else
-  echo "gitleaks: AVISO: não encontrado; scan de segredos ignorado no pre-commit (instale gitleaks; veja README.md)" >&2
+  echo "gitleaks: AVISO: não encontrado; scan de segredos ignorado no pre-commit (gate determinístico no CI)." >&2
+  echo "gitleaks: instale gitleaks v${GITLEAKS_VERSION_PIN} ou defina GITLEAKS_BIN. Bootstrap local (sem sudo):" >&2
+  echo "  mkdir -p /tmp/opencode/gitleaks && curl -sSfL \"https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION_PIN}/gitleaks_${GITLEAKS_VERSION_PIN}_linux_x64.tar.gz\" -o /tmp/opencode/gitleaks/gitleaks.tar.gz && tar -xzf /tmp/opencode/gitleaks/gitleaks.tar.gz -C /tmp/opencode/gitleaks gitleaks && chmod +x /tmp/opencode/gitleaks/gitleaks" >&2
 fi
 
-saida=0
-relatorio="$(python3 "$linter" --root "$toplevel" 2>&1)" || saida=$?
+run_gate "lint_prompts" "$PYTHON" scripts/lint_prompts.py --root "$toplevel"
+run_gate "validate-architecture-contract" "$PYTHON" scripts/validate-architecture-contract.py --root "$toplevel"
+run_gate "validate-skills" "$PYTHON" scripts/validate-skills.py --root "$toplevel"
+run_gate "validate-sot-manifest" "$PYTHON" scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
 
-if [ "$saida" -eq 0 ]; then
-  echo "lint_prompts: OK"
-  exit 0
+if [ "${PRECOMMIT_FULL:-0}" = "1" ]; then
+  run_gate "pytest" "$PYTHON" -m pytest -q
+else
+  echo "pytest: SKIP (defina PRECOMMIT_FULL=1 para rodar pytest no pre-commit)"
 fi
 
-echo "$relatorio"
-echo "lint_prompts: FALHA (exit $saida); commit bloqueado" >&2
-exit "$saida"
+echo "pre-commit: OK (subset P0)"
