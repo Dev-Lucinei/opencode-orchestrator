@@ -328,13 +328,11 @@ def collect_findings(root: Path) -> list[Finding]:
     if "continue-on-error: true" not in ci:
         findings.append(Finding(ci_rel, 1, ERRO, "CI: continue-on-error: true ausente (necessário para contract validators report-only)"))
     else:
-        # stronger check: step name/pytest contract validators with continue-on-error
         if "Contract validators (report-only)" not in ci:
             findings.append(Finding(ci_rel, 1, ERRO, "CI: step 'Contract validators (report-only)' ausente"))
-        # Ensure the continue-on-error applies to contract validators step - heuristic: the step contains continue-on-error and the pytest command
         cv_idx = ci.find("Contract validators (report-only)")
         if cv_idx >= 0:
-            window = ci[cv_idx: cv_idx + 300]
+            window = ci[cv_idx: cv_idx + 400]
             if "continue-on-error: true" not in window:
                 findings.append(Finding(ci_rel, _line_of(ci, "Contract validators (report-only)"), ERRO, "CI: step Contract validators (report-only) sem continue-on-error: true próximo"))
             if "test_validate_contract_schemas.py" not in window or "test_validate_subagent_summary.py" not in window:

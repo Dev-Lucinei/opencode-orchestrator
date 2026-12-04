@@ -1,0 +1,9 @@
+{
+  "objective": "",
+  "skill_path": 123,
+  "allowed_inputs": "not-an-array",
+  "expected_outputs": ["ok"],
+  "forbidden_actions": ["x"],
+  "local_validation_required": "true",
+  "expected_evidence": ["cmd: echo ok"]
+}

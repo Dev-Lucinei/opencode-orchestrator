@@ -52,6 +52,23 @@ def test_dp4_markdown_valid(tmp_path):
     assert "OK" in r.stdout
 
 
+def test_dp4_json_includes_schema_meta(tmp_path):
+    obj = {
+        "objetivo": "x",
+        "acao_executada": "y",
+        "resultado_artefato": "z",
+        "evidencia": "cmd: pytest => ok",
+        "status": "done",
+    }
+    p = write_tmp(tmp_path, "s.json", json.dumps(obj, ensure_ascii=False))
+    r = run_cli("--type", "dp4-summary", "--input", str(p), "--json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = json.loads(r.stdout)
+    assert data.get("schema", {}).get("path")
+    assert data["schema"]["path"].endswith("dp4-summary.v1.schema.json")
+    assert data["schema"]["loaded"] is True
+
+
 def test_dp4_markdown_invalid_status(tmp_path):
     p = write_tmp(tmp_path, "s.md", DP4_DONE_MD.replace("status: done", "status: completed"))
     r = run_cli("--type", "dp4-summary", "--input", str(p))
@@ -294,6 +311,39 @@ def test_ext_registry_invalid_missing_required(tmp_path):
 
 
 SCRIPT_SUBAGENT = REPO_ROOT / "scripts" / "validate-subagent-summary.py"
+
+
+DP4_MD_FIXTURES_PARITY = [
+    ("done_valid", DP4_DONE_MD, 0),
+    ("blocked_valid", DP4_BLOCKED_MD, 0),
+    ("done_missing_evidence", DP4_DONE_MD.replace(
+        "evidência: `python3 -m pytest -q` => 10 passed, exit 0",
+        "evidência: [LACUNA]",
+    ), 1),
+    ("blocked_missing_r4", """\
+## Resumo do Subagente
+- objetivo: x
+- ação executada: y
+- resultado/artefato: z
+- evidência: [LACUNA]
+- status: blocked
+""", 1),
+    ("invalid_status", DP4_DONE_MD.replace("status: done", "status: completed"), 1),
+]
+
+
+@pytest.mark.parametrize("name,content,expected_rc", DP4_MD_FIXTURES_PARITY, ids=[x[0] for x in DP4_MD_FIXTURES_PARITY])
+def test_dp4_parity_subagent_summary_vs_contract_schemas(tmp_path, name, content, expected_rc):
+    p = tmp_path / f"{name}.md"
+    p.write_text(content, encoding="utf-8")
+    r1 = run_subagent_summary("--input", str(p))
+    r2 = run_cli("--type", "dp4-summary", "--input", str(p))
+    assert r1.returncode == expected_rc, f"subagent-summary {name}: {r1.stdout}{r1.stderr}"
+    assert r2.returncode == expected_rc, f"contract-schemas {name}: {r2.stdout}{r2.stderr}"
+    assert (r1.returncode == 0) == (r2.returncode == 0), (
+        f"parity mismatch {name}: subagent={r1.returncode} contract={r2.returncode}\n"
+        f"subagent:{r1.stdout}\ncontract:{r2.stdout}"
+    )
 
 
 def run_subagent_summary(*args: str, input_text: str | None = None) -> subprocess.CompletedProcess:

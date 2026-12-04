@@ -1,0 +1,9 @@
+{
+  "objective": "Extrair entidades e relações de documento técnico",
+  "skill_path": "skills/knowledge-graph-extractor/SKILL.md",
+  "allowed_inputs": ["docs/proposals/sdlc_agentico_evolution_s1_s8.md"],
+  "expected_outputs": ["grafo JSON com entidades e relações"],
+  "forbidden_actions": ["não alterar SoTs", "não promover gate a bloqueante"],
+  "local_validation_required": true,
+  "expected_evidence": ["cmd: python3 scripts/validate-contract-schemas.py --type mission-contract --input <payload>"]
+}

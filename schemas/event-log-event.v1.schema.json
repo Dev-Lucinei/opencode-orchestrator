@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencode-orchestrator.local/schemas/event-log-event.v1.schema.json",
+  "title": "EventLogEventV1",
+  "description": "Evento append-only do event log geral repo-local (S5). Domínio separado do EXT registry; auditoria/retomada. Idempotência por event_id.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "ts",
+    "actor",
+    "event_type",
+    "entity",
+    "payload",
+    "redaction"
+  ],
+  "properties": {
+    "schema_version": { "const": "event-log.v1" },
+    "event_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "description": "Chave de idempotência única do evento."
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp ISO-8601 do evento."
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "enum": ["agent", "human", "system", "script"] },
+        "id": { "type": "string", "minLength": 1, "maxLength": 256 }
+      }
+    },
+    "event_type": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._:-]*$",
+      "description": "Tipo estável, ex.: session.started, gate.decision, task.updated."
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 256 }
+      }
+    },
+    "severity": {
+      "enum": ["debug", "info", "warn", "error", "audit"]
+    },
+    "payload": {
+      "type": "object",
+      "description": "Dados do evento. Não incluir segredos/PII em claro; usar redaction."
+    },
+    "redaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["none", "redacted", "partial"] },
+        "policy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "redacted_fields": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 256 }
+        },
+        "notes": { "type": "string", "maxLength": 500 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "enum": ["redacted", "partial"] } } },
+          "then": { "required": ["status", "redacted_fields"] }
+        }
+      ]
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class"],
+      "properties": {
+        "class": { "enum": ["ephemeral", "short", "standard", "long", "permanent"] },
+        "until": { "type": ["string", "null"], "format": "date-time" },
+        "policy_ref": { "type": "string", "maxLength": 256 }
+      }
+    },
+    "correlation_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "causation_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "value"],
+        "properties": {
+          "kind": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "value": { "type": "string", "minLength": 1, "maxLength": 512 }
+        }
+      }
+    },
+    "notes": { "type": "string", "maxLength": 2000 }
+  }
+}

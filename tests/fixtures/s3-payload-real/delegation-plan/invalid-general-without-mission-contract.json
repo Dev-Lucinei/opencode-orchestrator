@@ -1,0 +1,20 @@
+{
+  "delegation_plan": {
+    "owner_role": "tech-lead",
+    "objective": "Delegar para general sem mission_contract",
+    "subtasks": [
+      {
+        "id": "T1",
+        "agent": "@general",
+        "objective": "analisar",
+        "scope": "repo",
+        "depends_on": [],
+        "deliverable": "relatorio",
+        "expected_evidence": ["cmd: echo ok"],
+        "done_when": ["feito"],
+        "risks": ["sem contrato"]
+      }
+    ],
+    "integration_criteria": ["ok"]
+  }
+}

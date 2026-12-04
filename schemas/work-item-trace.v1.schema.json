@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencode-orchestrator.local/schemas/work-item-trace.v1.schema.json",
+  "title": "WorkItemTraceV1",
+  "description": "Trace E2E de work item (S6, piloto compatível). Extensão compatível DP-4: referencia resumos/evidências tipadas sem alterar contrato DP-4. Validação estrutural mínima; não gate bloqueante.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "trace_id",
+    "work_item",
+    "flow",
+    "classification",
+    "steps",
+    "summary",
+    "refs"
+  ],
+  "properties": {
+    "schema_version": { "const": "work-item-trace.v1" },
+    "trace_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "work_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "type"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "type": { "enum": ["slice", "task", "bug", "incident", "proposal", "other"] },
+        "source_refs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/typedRef" }
+        }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "entrypoint", "objective"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "entrypoint": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "objective": { "type": "string", "minLength": 1, "maxLength": 500 }
+      }
+    },
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["normative", "verifiable", "runtime_enforced"],
+      "properties": {
+        "normative": { "type": "string", "minLength": 1 },
+        "verifiable": { "type": "string", "minLength": 1 },
+        "runtime_enforced": { "type": "string", "minLength": 1 }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "outcome", "evidence_refs", "limitations"],
+      "properties": {
+        "status": { "enum": ["done", "blocked", "partial"] },
+        "outcome": { "type": "string", "minLength": 1 },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/typedRef" }
+        },
+        "dp4_summary_ref": { "$ref": "#/$defs/typedRef" },
+        "limitations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "refs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["typed_evidence_spec", "dp4_contract"],
+      "properties": {
+        "typed_evidence_spec": { "$ref": "#/$defs/typedRef" },
+        "dp4_contract": { "$ref": "#/$defs/typedRef" },
+        "related": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/typedRef" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "typedRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "value"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "label": { "type": "string", "maxLength": 256 },
+        "verified": { "enum": ["local", "external_unvalidated", "external_confirmed", "not_applicable"] }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "status", "evidence_refs"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "status": { "enum": ["done", "blocked", "partial", "skipped"] },
+        "actor": { "type": "string", "maxLength": 128 },
+        "inputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/typedRef" }
+        },
+        "outputs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/typedRef" }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/typedRef" }
+        },
+        "notes": { "type": "string", "maxLength": 1000 }
+      }
+    }
+  }
+}

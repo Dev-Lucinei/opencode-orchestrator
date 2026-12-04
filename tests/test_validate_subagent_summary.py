@@ -226,3 +226,59 @@ def test_cli_r8_valid_conditional_fields(tmp_path):
     )
     r = run_cli(p)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+# --- S1 parity: aliases underscore/slash devem ser aceitos como no validate-contract-schemas ---
+
+def test_cli_parity_accepts_underscore_aliases(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(
+        "## Resumo do Subagente\n"
+        "- objetivo: x\n"
+        "- acao_executada: y\n"
+        "- resultado_artefato: z\n"
+        "- evidencia: cmd: pytest => ok\n"
+        "- status: done\n",
+        encoding="utf-8",
+    )
+    r = run_cli(p)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_cli_parity_blocked_with_underscore_aliases(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(
+        "## Resumo do Subagente\n"
+        "- objetivo: x\n"
+        "- acao_executada: y\n"
+        "- resultado_artefato: z\n"
+        "- evidencia: [LACUNA]\n"
+        "- status: blocked\n"
+        "- bloqueios_riscos: dep\n"
+        "- proxima_acao_recomendada: instalar\n",
+        encoding="utf-8",
+    )
+    r = run_cli(p)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_cli_parity_truncamento_aplicado_underscore_aliases(tmp_path):
+    p = tmp_path / "summary.md"
+    p.write_text(
+        "## Resumo do Subagente\n"
+        "- objetivo: x\n"
+        "- acao_executada: y\n"
+        "- resultado_artefato: z\n"
+        "- evidencia: cmd:ok\n"
+        "- status: partial\n"
+        "- bloqueios_riscos: b\n"
+        "- proxima_acao_recomendada: p\n"
+        "- contexto_classe: C2\n"
+        "- budget_estimado: [PREMISSA] tokens_est=ceil(chars/4)\n"
+        "- truncamento: aplicado\n"
+        "- evidencia_critica_preservada: sim\n"
+        "- itens_omitidos_resumo: logs omitidos; motivo=budget; recuperar=cmd:pytest -vv\n",
+        encoding="utf-8",
+    )
+    r = run_cli(p)
+    assert r.returncode == 0, r.stdout + r.stderr

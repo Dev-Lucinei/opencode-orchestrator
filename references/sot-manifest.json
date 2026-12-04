@@ -194,6 +194,16 @@
       "status": "active",
       "manifest_required": false,
       "sha256": "a783f8d171a6cfc35c7d6e5591e8d633a2f498fb217b427b7bf5e1cb9cc95cab"
+    },
+    {
+      "id": "evidencia-tipificada",
+      "path": "references/evidencia-tipificada.md",
+      "version": "v1",
+      "role": "guide",
+      "owner": "orchestrator",
+      "status": "active",
+      "manifest_required": false,
+      "sha256": "2ce74c3096055e8dc23a49202a8ffdf104531a4622f7a20dbe5c2fdc8d98ada7"
     }
   ],
   "policy": {

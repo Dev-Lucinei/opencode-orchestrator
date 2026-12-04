@@ -1,0 +1,42 @@
+{
+  "delegation_plan": {
+    "owner_role": "tech-lead",
+    "objective": "Validar corpus representativo com agente geral",
+    "subtasks": [
+      {
+        "id": "T1",
+        "agent": "@general",
+        "objective": "Executar análise de fixtures",
+        "scope": "tests/fixtures/s3-payload-real/",
+        "depends_on": [],
+        "deliverable": "resumo DP-4",
+        "expected_evidence": [
+          "cmd: python3 -m pytest -q"
+        ],
+        "done_when": [
+          "validador executa sem erro inesperado"
+        ],
+        "risks": [
+          "falso positivo em fixture representativa"
+        ],
+        "mission_contract": {
+          "skill_path": "skills/knowledge-graph-extractor/SKILL.md",
+          "allowed_inputs": [
+            "tests/fixtures/s3-payload-real/**"
+          ],
+          "expected_outputs": [
+            "relatório de ruído"
+          ],
+          "forbidden_actions": [
+            "promover gate a bloqueante"
+          ],
+          "local_validation_required": true
+        }
+      }
+    ],
+    "integration_criteria": [
+      "relatório report-only produzido"
+    ],
+    "transversal_handoffs": []
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "delegation_plan": {
+    "owner_role": "tech-lead",
+    "objective": "Plano incompleto",
+    "subtasks": [
+      {
+        "id": "T1",
+        "agent": "@code-implementer",
+        "objective": "fazer algo"
+      }
+    ],
+    "integration_criteria": ["ok"]
+  }
+}

@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Relatório observável report-only para corpus S3 (payload real/representativo).
+
+Executa validadores sobre o corpus e produz relatório de ruído.
+NÃO bloqueia (exit 0 por padrão), exceto erros de uso/infraestrutura do próprio script.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_CORPUS = REPO_ROOT / "tests" / "fixtures" / "s3-payload-real"
+DEFAULT_MANIFEST = "corpus-manifest.json"
+SUBAGENT_SUMMARY = REPO_ROOT / "scripts" / "validate-subagent-summary.py"
+CONTRACT_SCHEMAS = REPO_ROOT / "scripts" / "validate-contract-schemas.py"
+
+
+def load_manifest(corpus: Path, manifest_name: str) -> dict[str, Any]:
+    mp = corpus / manifest_name
+    data = json.loads(mp.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not isinstance(data.get("entries"), list):
+        raise ValueError(f"manifest inválido: {mp}")
+    return data
+
+
+def run_subagent_summary(path: Path) -> dict[str, Any]:
+    cmd = [sys.executable, str(SUBAGENT_SUMMARY), "--input", str(path)]
+    p = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    out = (p.stdout or "").strip()
+    ok = p.returncode == 0
+    errors = [ln[2:].strip() for ln in out.splitlines() if ln.startswith("- ")]
+    return {"validator": "subagent-summary", "ok": ok, "exit_code": p.returncode, "errors": errors, "stdout": out}
+
+
+def run_contract_schemas(path: Path, contract_type: str) -> dict[str, Any]:
+    cmd = [sys.executable, str(CONTRACT_SCHEMAS), "--type", contract_type, "--input", str(path), "--json"]
+    p = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    raw = (p.stdout or "").strip()
+    payload: dict[str, Any] | None = None
+    errors: list[str] = []
+    ok = p.returncode == 0
+    try:
+        payload = json.loads(raw) if raw else None
+    except Exception:
+        payload = None
+    if isinstance(payload, dict):
+        ok = bool(payload.get("ok", ok))
+        errs = payload.get("errors")
+        if isinstance(errs, list):
+            errors = [str(x) for x in errs]
+    elif not ok:
+        errors = [raw or f"exit={p.returncode}"]
+    return {
+        "validator": "contract-schemas",
+        "contract_type": contract_type,
+        "ok": ok,
+        "exit_code": p.returncode,
+        "errors": errors,
+        "schema": (payload or {}).get("schema") if isinstance(payload, dict) else None,
+    }
+
+
+def evaluate_entry(corpus: Path, entry: dict[str, Any]) -> dict[str, Any]:
+    rel = str(entry.get("path", ""))
+    path = (corpus / rel).resolve()
+    expected = str(entry.get("expected", "")).lower()
+    validators = entry.get("validators", [])
+    contract_type = str(entry.get("contract_type", ""))
+    result: dict[str, Any] = {
+        "path": rel,
+        "contract_type": contract_type,
+        "expected": expected,
+        "category": entry.get("category", "unknown"),
+        "notes": entry.get("notes", ""),
+        "exists": path.exists(),
+        "runs": [],
+        "mismatches": [],
+    }
+    if not path.exists():
+        result["mismatches"].append({
+            "kind": "infra",
+            "validator": "*",
+            "detail": f"arquivo ausente: {path}",
+        })
+        return result
+
+    for v in validators:
+        if v == "subagent-summary":
+            run = run_subagent_summary(path)
+        elif v == "contract-schemas":
+            run = run_contract_schemas(path, contract_type)
+        else:
+            run = {"validator": v, "ok": False, "exit_code": 2, "errors": [f"validador desconhecido: {v}"]}
+        observed = "valid" if run.get("ok") else "invalid"
+        run["observed"] = observed
+        run["matches_expected"] = (observed == expected)
+        if observed != expected:
+            kind = "false_positive" if expected == "valid" else "false_negative"
+            result["mismatches"].append({
+                "kind": kind,
+                "validator": v,
+                "expected": expected,
+                "observed": observed,
+                "errors": run.get("errors", []),
+            })
+        result["runs"].append(run)
+    return result
+
+
+def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
+    runs_total = sum(len(r.get("runs", [])) for r in results)
+    mismatches = [m for r in results for m in r.get("mismatches", [])]
+    fps = [m for m in mismatches if m.get("kind") == "false_positive"]
+    fns = [m for m in mismatches if m.get("kind") == "false_negative"]
+    infra = [m for m in mismatches if m.get("kind") == "infra"]
+    by_validator: dict[str, dict[str, int]] = {}
+    for r in results:
+        for run in r.get("runs", []):
+            v = str(run.get("validator"))
+            bv = by_validator.setdefault(v, {"runs": 0, "matches": 0, "mismatches": 0})
+            bv["runs"] += 1
+            if run.get("matches_expected"):
+                bv["matches"] += 1
+            else:
+                bv["mismatches"] += 1
+    return {
+        "entries": len(results),
+        "runs_total": runs_total,
+        "matches": runs_total - len(fps) - len(fns) - len(infra),
+        "false_positives": len(fps),
+        "false_negatives": len(fns),
+        "infra_errors": len(infra),
+        "mismatches_total": len(mismatches),
+        "by_validator": by_validator,
+    }
+
+
+def build_report(corpus: Path, manifest: dict[str, Any], results: list[dict[str, Any]]) -> dict[str, Any]:
+    summary = summarize(results)
+    return {
+        "kind": "s3-corpus-observability-report",
+        "version": 1,
+        "report_only": True,
+        "blocking": False,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "corpus_dir": str(corpus),
+        "manifest_version": manifest.get("version"),
+        "manifest_baseline": manifest.get("baseline", "[LACUNA]"),
+        "failure_path": {
+            "on_payload_failure": "Registrar mismatch no relatório; não bloquear merge/execução (report-only). Tratar como sinal observável para calibração S3.",
+            "report_location": "stdout (JSON/humano) e/ou arquivo passado via --output.",
+            "calibration": "Revisar mismatches, classificar como ruído do validador, fixture representativa mal calibrada ou regra ambígua; atualizar manifest/fixtures/validador com evidência.",
+            "promotion_policy": "Somente promover a gate bloqueante após evidência de baixo ruído e decisão explícita (S3/S4 política do repo).",
+        },
+        "summary": summary,
+        "noise_assessment": {
+            "false_positive_rate": (summary["false_positives"] / summary["runs_total"]) if summary["runs_total"] else None,
+            "false_negative_rate": (summary["false_negatives"] / summary["runs_total"]) if summary["runs_total"] else None,
+            "baseline_known": bool(manifest.get("baseline")) and "[LACUNA]" not in str(manifest.get("baseline")),
+            "observed_false_positives": summary["false_positives"],
+            "observed_false_negatives": summary["false_negatives"],
+            "notes": "Baseline desconhecida ([LACUNA]) até primeira calibração formal; mismatches contra expected do corpus são sinal inicial, não verdade absoluta.",
+        },
+        "results": results,
+    }
+
+
+def render_human(report: dict[str, Any]) -> str:
+    s = report["summary"]
+    lines = []
+    lines.append("# S3 Corpus Observability Report (report-only)")
+    lines.append(f"- generated_at: {report['generated_at']}")
+    lines.append(f"- corpus_dir: {report['corpus_dir']}")
+    lines.append(f"- report_only: {report['report_only']} blocking: {report['blocking']}")
+    lines.append(f"- manifest_baseline: {report['manifest_baseline']}")
+    lines.append("")
+    lines.append("## Summary")
+    lines.append(f"- entries: {s['entries']}")
+    lines.append(f"- runs_total: {s['runs_total']}")
+    lines.append(f"- matches: {s['matches']}")
+    lines.append(f"- false_positives: {s['false_positives']}")
+    lines.append(f"- false_negatives: {s['false_negatives']}")
+    lines.append(f"- infra_errors: {s['infra_errors']}")
+    for v, bv in s.get("by_validator", {}).items():
+        lines.append(f"- validator[{v}]: runs={bv['runs']} matches={bv['matches']} mismatches={bv['mismatches']}")
+    lines.append("")
+    lines.append("## Failure path")
+    fp = report["failure_path"]
+    for k in ["on_payload_failure", "report_location", "calibration", "promotion_policy"]:
+        lines.append(f"- {k}: {fp[k]}")
+    lines.append("")
+    lines.append("## Mismatches")
+    any_m = False
+    for r in report["results"]:
+        for m in r.get("mismatches", []):
+            any_m = True
+            lines.append(f"- [{m.get('kind')}] {r['path']} validator={m.get('validator')} expected={m.get('expected')} observed={m.get('observed')}")
+            for err in (m.get("errors") or [])[:3]:
+                lines.append(f"  - err: {err}")
+    if not any_m:
+        lines.append("- none")
+    return "\n".join(lines) + "\n"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="S3 corpus observability report (report-only, non-blocking)")
+    ap.add_argument("--corpus", default=str(DEFAULT_CORPUS), help="Diretório do corpus S3")
+    ap.add_argument("--manifest", default=DEFAULT_MANIFEST, help="Nome do manifest dentro do corpus")
+    ap.add_argument("--json", action="store_true", help="Saída JSON")
+    ap.add_argument("--output", help="Arquivo de saída (opcional)")
+    ap.add_argument("--strict-exit", action="store_true", help="NÃO USAR EM CI report-only: retorna 1 se houver mismatches (apenas calibração local)")
+    args = ap.parse_args()
+
+    corpus = Path(args.corpus).resolve()
+    try:
+        manifest = load_manifest(corpus, args.manifest)
+    except Exception as ex:
+        msg = f"ERRO report-only: falha ao carregar manifest: {ex}"
+        print(msg, file=sys.stderr)
+        print(json.dumps({"ok": False, "report_only": True, "error": str(ex)}))
+        return 0  # report-only: não bloquear por infra do corpus; sinal no stderr/stdout
+
+    results = [evaluate_entry(corpus, e) for e in manifest.get("entries", [])]
+    report = build_report(corpus, manifest, results)
+    out = json.dumps(report, ensure_ascii=False, indent=2) + "\n" if args.json else render_human(report)
+
+    if args.output:
+        op = Path(args.output).resolve()
+        op.parent.mkdir(parents=True, exist_ok=True)
+        op.write_text(out, encoding="utf-8")
+    print(out, end="")
+
+    if args.strict_exit and report["summary"]["mismatches_total"] > 0:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
