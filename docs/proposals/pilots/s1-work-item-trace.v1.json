@@ -1,0 +1,124 @@
+{
+  "schema_version": "work-item-trace.v1",
+  "trace_id": "trace-s1-sot-contratos-v1",
+  "work_item": {
+    "id": "S1-sot-contratos",
+    "title": "S1 - SoT contratos DP-4/A-014/A-015 e decisão schemas/*.v1.schema.json",
+    "type": "slice",
+    "source_refs": [
+      { "kind": "doc", "value": "docs/proposals/sdlc_agentico_evolution_s1_s8.md", "label": "Proposta S1-S8 (S1)" },
+      { "kind": "doc", "value": "docs/proposals/s1-schemas-decision.md", "label": "Registro de decisão S1" }
+    ]
+  },
+  "flow": {
+    "name": "s1-contracts-alignment",
+    "entrypoint": "Execução da fatia S1 conforme docs/proposals/sdlc_agentico_evolution_s1_s8.md §5",
+    "objective": "Alinhar núcleo DP-4/A-014/A-015 entre SoT, validadores e schemas; registrar decisão explícita sobre SCHEMAS_DIR/schemas/*.v1.schema.json, sem promover gate a bloqueante."
+  },
+  "classification": {
+    "normative": "Parcial: SoT DP-4 permanece normativo (references/contrato-resumo-subagentes.md); decisão S1 registrada como proposal-quarantined.",
+    "verifiable": "Verificável: testes pytest e validadores de contrato/subagente exercitam paridade e comportamento; evidência por cmd/test/file.",
+    "runtime_enforced": "[LACUNA runtime]: sem evidência de enforcement em runtime no repo-local; validação é estática/reportável."
+  },
+  "steps": [
+    {
+      "id": "S1.1",
+      "name": "Inventário de divergências DP-4/A-014/A-015",
+      "status": "done",
+      "actor": "code-implementer",
+      "inputs": [
+        { "kind": "file", "value": "references/contrato-resumo-subagentes.md", "label": "SoT DP-4" },
+        { "kind": "file", "value": "scripts/validate-subagent-summary.py", "label": "Validador DP-4" },
+        { "kind": "file", "value": "scripts/validate-contract-schemas.py", "label": "Validador contratos" },
+        { "kind": "file", "value": "schemas/dp4-summary.v1.schema.json", "label": "Schema DP-4" }
+      ],
+      "outputs": [
+        { "kind": "doc", "value": "docs/proposals/s1-schemas-decision.md", "label": "Inventário D1-D8 e decisão" }
+      ],
+      "evidence_refs": [
+        { "kind": "file", "value": "docs/proposals/s1-schemas-decision.md", "verified": "local" }
+      ],
+      "notes": "Divergências classificadas em real/paridade, operacional e [LACUNA processual]."
+    },
+    {
+      "id": "S1.2",
+      "name": "Alinhamento de validadores e uso efetivo de SCHEMAS_DIR",
+      "status": "done",
+      "actor": "code-implementer",
+      "inputs": [
+        { "kind": "doc", "value": "docs/proposals/s1-schemas-decision.md", "label": "Decisão S1" }
+      ],
+      "outputs": [
+        { "kind": "file", "value": "scripts/validate-subagent-summary.py", "label": "Aliases/paridade DP-4" },
+        { "kind": "file", "value": "scripts/validate-contract-schemas.py", "label": "Uso efetivo SCHEMAS_DIR + metadados schema" }
+      ],
+      "evidence_refs": [
+        { "kind": "file", "value": "scripts/validate-subagent-summary.py", "verified": "local" },
+        { "kind": "file", "value": "scripts/validate-contract-schemas.py", "verified": "local" }
+      ],
+      "notes": "Sem mudança de SoT canônico; sem promoção de gate a bloqueante."
+    },
+    {
+      "id": "S1.3",
+      "name": "Testes de paridade e regressão",
+      "status": "done",
+      "actor": "code-implementer",
+      "inputs": [
+        { "kind": "file", "value": "tests/test_validate_subagent_summary.py" },
+        { "kind": "file", "value": "tests/test_validate_contract_schemas.py" }
+      ],
+      "outputs": [
+        { "kind": "file", "value": "tests/test_validate_subagent_summary.py" },
+        { "kind": "file", "value": "tests/test_validate_contract_schemas.py" }
+      ],
+      "evidence_refs": [
+        { "kind": "test", "value": "tests/test_validate_subagent_summary.py", "verified": "local" },
+        { "kind": "test", "value": "tests/test_validate_contract_schemas.py", "verified": "local" },
+        { "kind": "cmd", "value": "python3 -m pytest -q", "label": "Regressão suíte repo", "verified": "not_applicable" }
+      ],
+      "notes": "A evidência cmd é representativa do critério de aceite S1; execução atual deve ser confirmada no ambiente de validação desta entrega."
+    },
+    {
+      "id": "S1.4",
+      "name": "Registro de decisão e limites",
+      "status": "done",
+      "actor": "code-implementer",
+      "inputs": [
+        { "kind": "doc", "value": "docs/proposals/sdlc_agentico_evolution_s1_s8.md" }
+      ],
+      "outputs": [
+        { "kind": "doc", "value": "docs/proposals/s1-schemas-decision.md" }
+      ],
+      "evidence_refs": [
+        { "kind": "file", "value": "docs/proposals/s1-schemas-decision.md", "verified": "local" }
+      ],
+      "notes": "Limites explícitos: sem engine JSON Schema completa; A-014/A-015 heurísticas permanecem [LACUNA processual] onde aplicável."
+    }
+  ],
+  "summary": {
+    "status": "done",
+    "outcome": "Fatia S1 documentada como piloto de trace: divergências DP-4/A-014/A-015 inventariadas, decisão sobre SCHEMAS_DIR registrada e paridade de validadores coberta por testes/artefatos versionados.",
+    "evidence_refs": [
+      { "kind": "doc", "value": "docs/proposals/s1-schemas-decision.md", "verified": "local" },
+      { "kind": "file", "value": "scripts/validate-subagent-summary.py", "verified": "local" },
+      { "kind": "file", "value": "scripts/validate-contract-schemas.py", "verified": "local" },
+      { "kind": "test", "value": "tests/test_validate_subagent_summary.py", "verified": "local" },
+      { "kind": "test", "value": "tests/test_validate_contract_schemas.py", "verified": "local" }
+    ],
+    "dp4_summary_ref": { "kind": "doc", "value": "docs/proposals/s1-schemas-decision.md", "label": "Decisão S1 inclui evidência de validação; resumo DP-4 dedicado não versionado como artefato separado [LACUNA]" },
+    "limitations": [
+      "[LACUNA processual] Heurísticas A-014 P0/P1/P2 e A-015 não totalmente expressas em JSON Schema declarativo.",
+      "[LACUNA runtime] Sem enforcement runtime; evidência é estática/verificável.",
+      "Piloto documental S6: adoção do template não implica rollout global nem promoção de gate bloqueante."
+    ]
+  },
+  "refs": {
+    "typed_evidence_spec": { "kind": "file", "value": "references/evidencia-tipificada.md" },
+    "dp4_contract": { "kind": "file", "value": "references/contrato-resumo-subagentes.md" },
+    "related": [
+      { "kind": "file", "value": "schemas/work-item-trace.v1.schema.json" },
+      { "kind": "file", "value": "templates/work-item-trace.v1.template.md" },
+      { "kind": "doc", "value": "docs/proposals/sdlc_agentico_evolution_s1_s8.md" }
+    ]
+  }
+}

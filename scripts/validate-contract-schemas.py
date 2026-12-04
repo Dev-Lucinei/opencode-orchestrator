@@ -4,6 +4,7 @@
 Stdlib-only. Schemas versionados declarativos ficam em schemas/*.v1.schema.json.
 A-014: reforça R8-R10 quando truncamento=aplicado e bloqueia truncamento silencioso de P0-P2 (heurístico).
 A-015: gate checkável de segurança externa (externa_nao_validada + done sem confirmada_localmente/validação local).
+S6: valida work-item-trace.v1 (extensão compatível DP-4, evidência tipada/refs estruturadas).
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ SCHEMA_BY_TYPE = {
     "mission-contract": "mission-contract.v1.schema.json",
     "context-budget": "context-budget.v1.schema.json",
     "ext-registry-event": "ext-registry-event.v1.schema.json",
+    "work-item-trace": "work-item-trace.v1.schema.json",
 }
 
 STATUS = {"done", "blocked", "partial"}
@@ -34,6 +36,11 @@ DP4_TRUNC = {"none", "aplicado", "[LACUNA]"}
 DP4_ECP = {"sim", "nao", "[N/A]", "[LACUNA]"}
 CB_CLASSES = {"C0", "C1", "C2", "C3", "C4", "C5", "C6"}
 OWNER_ROLES = {"gerente-produto", "gerente-projeto", "tech-lead"}
+TYPED_REF_KIND_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+TRACE_WORK_ITEM_TYPES = {"slice", "task", "bug", "incident", "proposal", "other"}
+TRACE_STATUS = {"done", "blocked", "partial"}
+TRACE_STEP_STATUS = {"done", "blocked", "partial", "skipped"}
+TRACE_REF_VERIFIED = {"local", "external_unvalidated", "external_confirmed", "not_applicable"}
 
 
 def e(msg: str) -> str:
@@ -338,6 +345,196 @@ def validate_delegation_plan(obj: Any) -> list[str]:
     return errs
 
 
+def validate_typed_ref(obj: Any, path: str) -> list[str]:
+    errs: list[str] = []
+    if not isinstance(obj, dict):
+        return [f"{path}: must be object"]
+    allowed = {"kind", "value", "label", "verified"}
+    extra = set(obj.keys()) - allowed
+    if extra:
+        errs.append(f"{path}: unknown fields {sorted(extra)}")
+    for k in ["kind", "value"]:
+        if k not in obj:
+            errs.append(f"{path}.{k}: missing required field")
+    kind = obj.get("kind")
+    if kind is not None:
+        if not isinstance(kind, str) or not TYPED_REF_KIND_RE.match(kind) or len(kind) > 32:
+            errs.append(f"{path}.kind: must match ^[a-z][a-z0-9_-]*$ and len<=32")
+    value = obj.get("value")
+    if value is not None:
+        if not isinstance(value, str) or not value.strip() or len(value) > 512:
+            errs.append(f"{path}.value: must be non-empty string len<=512")
+        elif "\n" in value or "\r" in value:
+            errs.append(f"{path}.value: must not contain line breaks")
+    label = obj.get("label")
+    if label is not None and (not isinstance(label, str) or len(label) > 256):
+        errs.append(f"{path}.label: must be string len<=256")
+    verified = obj.get("verified")
+    if verified is not None and verified not in TRACE_REF_VERIFIED:
+        errs.append(f"{path}.verified: '{verified}' not in {sorted(TRACE_REF_VERIFIED)}")
+    # R-EV1 structural check (kind:value shape) - kind and value already validate separately.
+    if isinstance(kind, str) and isinstance(value, str) and kind and value:
+        if not re.match(r"^[a-z][a-z0-9_-]*:.+", f"{kind}:{value}"):
+            errs.append(f"{path}: typed ref must match <tipo>:<valor>")
+    return errs
+
+
+def _validate_typed_ref_array(obj: Any, path: str, *, min_items: int = 0) -> list[str]:
+    errs: list[str] = []
+    if not isinstance(obj, list):
+        return [f"{path}: must be array"]
+    if len(obj) < min_items:
+        errs.append(f"{path}: must have at least {min_items} item(s)")
+    for i, item in enumerate(obj):
+        errs.extend(validate_typed_ref(item, f"{path}[{i}]"))
+    return errs
+
+
+def validate_work_item_trace(obj: Any) -> list[str]:
+    errs: list[str] = []
+    if not isinstance(obj, dict):
+        return ["$: must be object"]
+    allowed_top = {"schema_version", "trace_id", "work_item", "flow", "classification", "steps", "summary", "refs"}
+    extra = set(obj.keys()) - allowed_top
+    if extra:
+        errs.append(f"$: unknown fields {sorted(extra)}")
+    for k in ["schema_version", "trace_id", "work_item", "flow", "classification", "steps", "summary", "refs"]:
+        if k not in obj:
+            errs.append(f"$.{k}: missing required field")
+
+    if obj.get("schema_version") != "work-item-trace.v1":
+        errs.append("$.schema_version: must be 'work-item-trace.v1'")
+    trace_id = obj.get("trace_id")
+    if trace_id is not None and (not isinstance(trace_id, str) or not re.match(r"^[A-Za-z0-9._:-]+$", trace_id) or len(trace_id) < 3 or len(trace_id) > 128):
+        errs.append("$.trace_id: must match ^[A-Za-z0-9._:-]+$ and len 3..128")
+
+    wi = obj.get("work_item")
+    if isinstance(wi, dict):
+        wi_allowed = {"id", "title", "type", "source_refs"}
+        wi_extra = set(wi.keys()) - wi_allowed
+        if wi_extra:
+            errs.append(f"$.work_item: unknown fields {sorted(wi_extra)}")
+        for k in ["id", "title", "type"]:
+            if k not in wi:
+                errs.append(f"$.work_item.{k}: missing required field")
+        if "id" in wi and (not isinstance(wi["id"], str) or not wi["id"].strip() or len(wi["id"]) > 128):
+            errs.append("$.work_item.id: must be non-empty string len<=128")
+        if "title" in wi and (not isinstance(wi["title"], str) or not wi["title"].strip() or len(wi["title"]) > 256):
+            errs.append("$.work_item.title: must be non-empty string len<=256")
+        if "type" in wi and wi["type"] not in TRACE_WORK_ITEM_TYPES:
+            errs.append(f"$.work_item.type: '{wi['type']}' not in {sorted(TRACE_WORK_ITEM_TYPES)}")
+        if "source_refs" in wi:
+            errs.extend(_validate_typed_ref_array(wi["source_refs"], "$.work_item.source_refs"))
+    elif wi is not None:
+        errs.append("$.work_item: must be object")
+
+    flow = obj.get("flow")
+    if isinstance(flow, dict):
+        flow_allowed = {"name", "entrypoint", "objective"}
+        flow_extra = set(flow.keys()) - flow_allowed
+        if flow_extra:
+            errs.append(f"$.flow: unknown fields {sorted(flow_extra)}")
+        for k in ["name", "entrypoint", "objective"]:
+            if k not in flow:
+                errs.append(f"$.flow.{k}: missing required field")
+        for k, mx in [("name", 128), ("entrypoint", 256), ("objective", 500)]:
+            if k in flow and (not isinstance(flow[k], str) or not flow[k].strip() or len(flow[k]) > mx):
+                errs.append(f"$.flow.{k}: must be non-empty string len<={mx}")
+    elif flow is not None:
+        errs.append("$.flow: must be object")
+
+    cls = obj.get("classification")
+    if isinstance(cls, dict):
+        cls_allowed = {"normative", "verifiable", "runtime_enforced"}
+        cls_extra = set(cls.keys()) - cls_allowed
+        if cls_extra:
+            errs.append(f"$.classification: unknown fields {sorted(cls_extra)}")
+        for k in cls_allowed:
+            if k not in cls:
+                errs.append(f"$.classification.{k}: missing required field")
+            elif not isinstance(cls[k], str) or not cls[k].strip():
+                errs.append(f"$.classification.{k}: must be non-empty string")
+    elif cls is not None:
+        errs.append("$.classification: must be object")
+
+    steps = obj.get("steps")
+    if isinstance(steps, list):
+        if not steps:
+            errs.append("$.steps: must have at least 1 item")
+        for i, st in enumerate(steps):
+            sp = f"$.steps[{i}]"
+            if not isinstance(st, dict):
+                errs.append(f"{sp}: must be object")
+                continue
+            st_allowed = {"id", "name", "status", "actor", "inputs", "outputs", "evidence_refs", "notes"}
+            st_extra = set(st.keys()) - st_allowed
+            if st_extra:
+                errs.append(f"{sp}: unknown fields {sorted(st_extra)}")
+            for k in ["id", "name", "status", "evidence_refs"]:
+                if k not in st:
+                    errs.append(f"{sp}.{k}: missing required field")
+            if "id" in st and (not isinstance(st["id"], str) or not st["id"].strip() or len(st["id"]) > 64):
+                errs.append(f"{sp}.id: must be non-empty string len<=64")
+            if "name" in st and (not isinstance(st["name"], str) or not st["name"].strip() or len(st["name"]) > 256):
+                errs.append(f"{sp}.name: must be non-empty string len<=256")
+            if "status" in st and st["status"] not in TRACE_STEP_STATUS:
+                errs.append(f"{sp}.status: '{st['status']}' not in {sorted(TRACE_STEP_STATUS)}")
+            if "actor" in st and (not isinstance(st["actor"], str) or len(st["actor"]) > 128):
+                errs.append(f"{sp}.actor: must be string len<=128")
+            if "inputs" in st:
+                errs.extend(_validate_typed_ref_array(st["inputs"], f"{sp}.inputs"))
+            if "outputs" in st:
+                errs.extend(_validate_typed_ref_array(st["outputs"], f"{sp}.outputs"))
+            if "evidence_refs" in st:
+                errs.extend(_validate_typed_ref_array(st["evidence_refs"], f"{sp}.evidence_refs"))
+            if "notes" in st and (not isinstance(st["notes"], str) or len(st["notes"]) > 1000):
+                errs.append(f"{sp}.notes: must be string len<=1000")
+    elif steps is not None:
+        errs.append("$.steps: must be array")
+
+    summary = obj.get("summary")
+    if isinstance(summary, dict):
+        s_allowed = {"status", "outcome", "evidence_refs", "dp4_summary_ref", "limitations"}
+        s_extra = set(summary.keys()) - s_allowed
+        if s_extra:
+            errs.append(f"$.summary: unknown fields {sorted(s_extra)}")
+        for k in ["status", "outcome", "evidence_refs", "limitations"]:
+            if k not in summary:
+                errs.append(f"$.summary.{k}: missing required field")
+        if "status" in summary and summary["status"] not in TRACE_STATUS:
+            errs.append(f"$.summary.status: '{summary['status']}' not in {sorted(TRACE_STATUS)}")
+        if "outcome" in summary and (not isinstance(summary["outcome"], str) or not summary["outcome"].strip()):
+            errs.append("$.summary.outcome: must be non-empty string")
+        if "evidence_refs" in summary:
+            errs.extend(_validate_typed_ref_array(summary["evidence_refs"], "$.summary.evidence_refs", min_items=1))
+        if "dp4_summary_ref" in summary:
+            errs.extend(validate_typed_ref(summary["dp4_summary_ref"], "$.summary.dp4_summary_ref"))
+        if "limitations" in summary:
+            lim = summary["limitations"]
+            if not isinstance(lim, list) or not all(isinstance(x, str) and x.strip() for x in lim):
+                errs.append("$.summary.limitations: must be array of non-empty strings")
+    elif summary is not None:
+        errs.append("$.summary: must be object")
+
+    refs = obj.get("refs")
+    if isinstance(refs, dict):
+        r_allowed = {"typed_evidence_spec", "dp4_contract", "related"}
+        r_extra = set(refs.keys()) - r_allowed
+        if r_extra:
+            errs.append(f"$.refs: unknown fields {sorted(r_extra)}")
+        for k in ["typed_evidence_spec", "dp4_contract"]:
+            if k not in refs:
+                errs.append(f"$.refs.{k}: missing required field")
+            else:
+                errs.extend(validate_typed_ref(refs[k], f"$.refs.{k}"))
+        if "related" in refs:
+            errs.extend(_validate_typed_ref_array(refs["related"], "$.refs.related"))
+    elif refs is not None:
+        errs.append("$.refs: must be object")
+
+    return errs
+
+
 def load_ext_registry_module():
     path = REPO_ROOT / "scripts" / "validate-ext-registry.py"
     spec = importlib.util.spec_from_file_location("validate_ext_registry", path)
@@ -431,6 +628,9 @@ def cmd_validate(args: argparse.Namespace) -> int:
             errs = validate_context_budget(obj)
         elif t == "ext-registry-event":
             errs = validate_ext_registry_event_input(args.input, strict=args.strict)
+        elif t == "work-item-trace":
+            obj = load_json(args.input)
+            errs = validate_work_item_trace(obj)
         else:
             errs = [f"unknown type: {t}"]
     except Exception as ex:
@@ -454,7 +654,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Valida contratos/schemas A-013 (stdlib-only)")
-    ap.add_argument("--type", required=True, choices=["dp4-summary", "delegation-plan", "mission-contract", "context-budget", "ext-registry-event"])
+    ap.add_argument("--type", required=True, choices=["dp4-summary", "delegation-plan", "mission-contract", "context-budget", "ext-registry-event", "work-item-trace"])
     ap.add_argument("--input", required=True, help="Caminho do arquivo ou '-' para stdin")
     ap.add_argument("--strict", action="store_true", help="Modo estrito (aplicável a ext-registry-event)")
     ap.add_argument("--json", action="store_true", help="Saída JSON")
