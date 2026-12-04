@@ -93,13 +93,104 @@ def _manifest_candidates(root: Path) -> list[Path]:
     ]
 
 
+_MANIFEST_REQUIRED_TYPES: dict[str, tuple[type, ...] | str] = {
+    "schema": str,
+    "manifest_version": str,
+    "rule": str,
+    "root_docs_denylist": list,
+    "expected_prompts": list,
+    "forbidden_runtime_prompts": list,
+    "routing_files": list,
+    "inventory": dict,
+    "prompt_architect_routing": dict,
+    "naming": dict,
+    "canonical_anchors": list,
+    "cross_references": dict,
+}
+
+_MANIFEST_STRING_LIST_FIELDS = (
+    "root_docs_denylist",
+    "expected_prompts",
+    "forbidden_runtime_prompts",
+    "routing_files",
+)
+
+
+def validate_manifest_shape(manifest: Any) -> None:
+    """Validação estrutural leve (stdlib-only) do manifesto R12.
+
+    Levanta ValueError com mensagem identificável ("shape inválido") em caso de
+    shape/tipo/campo inválido. Mantém forward compat via additionalProperties
+    conceitual: campos extras não são rejeitados.
+    """
+    if not isinstance(manifest, dict):
+        raise ValueError(
+            f"shape inválido: manifesto deve ser object/dict, recebido {type(manifest).__name__}"
+        )
+
+    missing = [k for k in _MANIFEST_REQUIRED_TYPES if k not in manifest]
+    if missing:
+        raise ValueError(
+            f"shape inválido: campos obrigatórios ausentes: {', '.join(sorted(missing))}"
+        )
+
+    for key, expected in _MANIFEST_REQUIRED_TYPES.items():
+        val = manifest.get(key)
+        if expected is str:
+            if not isinstance(val, str):
+                raise ValueError(
+                    f"shape inválido: campo '{key}' deve ser string, recebido {type(val).__name__}"
+                )
+        elif expected is list:
+            if not isinstance(val, list):
+                raise ValueError(
+                    f"shape inválido: campo '{key}' deve ser array/list, recebido {type(val).__name__}"
+                )
+        elif expected is dict:
+            if not isinstance(val, dict):
+                raise ValueError(
+                    f"shape inválido: campo '{key}' deve ser object/dict, recebido {type(val).__name__}"
+                )
+
+    for key in _MANIFEST_STRING_LIST_FIELDS:
+        val = manifest[key]
+        bad = [i for i, item in enumerate(val) if not isinstance(item, str)]
+        if bad:
+            raise ValueError(
+                f"shape inválido: campo '{key}' deve conter apenas strings (índices inválidos: {bad[:5]})"
+            )
+
+    if not manifest.get("expected_prompts"):
+        raise ValueError("shape inválido: campo 'expected_prompts' deve ter minItems >= 1")
+
+    for const_key, const_val in (("schema", "architecture-anchors"), ("rule", "R12")):
+        if manifest.get(const_key) != const_val:
+            raise ValueError(
+                f"shape inválido: campo '{const_key}' deve ser {const_val!r}, recebido {manifest.get(const_key)!r}"
+            )
+
+    for i, anchor in enumerate(manifest.get("canonical_anchors", [])):
+        if not isinstance(anchor, dict):
+            raise ValueError(
+                f"shape inválido: canonical_anchors[{i}] deve ser object/dict, recebido {type(anchor).__name__}"
+            )
+
+
 def load_manifest(root: Path, manifest_path: Path | None = None) -> dict[str, Any]:
     if manifest_path is not None:
         p = manifest_path if manifest_path.is_absolute() else (root / manifest_path)
-        return json.loads(p.read_text(encoding="utf-8"))
+        if not p.is_file():
+            raise FileNotFoundError(
+                f"manifesto de âncoras de arquitetura não encontrado: {p}"
+            )
+        manifest = json.loads(p.read_text(encoding="utf-8"))
+        validate_manifest_shape(manifest)
+        return manifest
     for cand in _manifest_candidates(root):
         if cand.is_file():
-            return json.loads(cand.read_text(encoding="utf-8"))
+            manifest = json.loads(cand.read_text(encoding="utf-8"))
+            validate_manifest_shape(manifest)
+            return manifest
     raise FileNotFoundError(
         f"manifesto de âncoras de arquitetura não encontrado; esperado em {root / DEFAULT_MANIFEST_REL}"
     )

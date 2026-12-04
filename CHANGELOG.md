@@ -2,6 +2,22 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-04 — Correção A+B1+B2 (schema R12, governança report-only, anti-drift matriz)
+
+### Added
+- `schemas/architecture-anchors.v1.schema.json`: schema formal (JSON Schema draft 2020-12) do manifesto `contracts/architecture-anchors.v1.json` (A1).
+- `scripts/validate-gates-matrix.py`: validador anti-drift matriz §5.3 vs Makefile/CI/pre-commit, report-only/local (B1).
+- `tests/test_validate_gates_matrix.py`: cobertura positiva/negativa do validador anti-drift de matriz (B1).
+
+### Changed
+- `scripts/validate-architecture-contract.py`: validação estrutural leve do manifesto R12 (campos/tipos/shape), emitindo ERRO R12 determinístico em manifesto ausente, JSON inválido ou shape inválido (A1).
+- `tests/test_architecture_contract.py`: testes negativos para manifesto ausente, JSON inválido e shape inválido (A2).
+- `docs/ARCHITECTURE.md` §5.3: owner, cadência de revisão e critérios objetivos de promoção report-only→bloqueante para validadores de contrato; observabilidade report-only (logs CI step, revisão periódica owner, issue opcional) com `continue-on-error: true` mantido (A3, B2).
+- `scripts/README.md`: alinhado à governança report-only com referência à matriz canônica §5.3 como fonte única (A3).
+
+### Notes
+- Gates reportados verdes: lint 17/0/13, arch-contract R12 0/0, skills 10/0/0, sot-manifest OK 12+3, pytest 110 passed 3 subtests, shellcheck OK, validate-gates-matrix OK.
+
 ## 2026-12-04 — GAP-04 Inc 1 (manifesto declarativo de âncoras R12)
 
 ### Added

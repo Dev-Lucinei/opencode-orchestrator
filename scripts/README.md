@@ -83,7 +83,7 @@ Achados usam o formato `R13 arquivo:linha [SEVERIDADE] mensagem`.
 
 ## `validate-contract-schemas.py` (report-only, W5-min)
 
-Validador stdlib-only de contratos/schemas (DP-4, `delegation-plan`, `mission-contract`, `context-budget`, `ext-registry-event`). Política atual: **report-only em CI** (step `Contract validators (report-only)`, `continue-on-error: true`, em `p0-contracts`) + **Makefile target** (`make validate-contracts`); **pre-commit não bloqueante**. Promoção a bloqueante após evidência de baixo ruído. Sinal estável: `python3 -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py`. Ver matriz canônica em [`docs/ARCHITECTURE.md` §5.3](../docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min).
+Validador stdlib-only de contratos/schemas (DP-4, `delegation-plan`, `mission-contract`, `context-budget`, `ext-registry-event`). Política atual: **report-only em CI** (step `Contract validators (report-only)`, `continue-on-error: true`, em `p0-contracts`) + **Makefile target** (`make validate-contracts`); **pre-commit não bloqueante**. Governança report-only (owner, cadência de revisão, critérios objetivos de promoção a bloqueante): ver matriz canônica em [`docs/ARCHITECTURE.md` §5.3](../docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min) (fonte única; não duplicar norma aqui). Sinal estável: `python3 -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py`.
 
 ```bash
 python3 scripts/validate-contract-schemas.py --type dp4-summary --input <path|-> [--strict] [--json]
@@ -91,7 +91,7 @@ python3 scripts/validate-contract-schemas.py --type dp4-summary --input <path|->
 
 ## `validate-subagent-summary.py` (report-only, W5-min)
 
-Validador opcional de Resumo do Subagente (R1-R11, A-014/A-015). Política atual: **report-only em CI** (step `Contract validators (report-only)`, `continue-on-error: true`, em `p0-contracts`) + **Makefile target** (`make validate-contracts`); **pre-commit não bloqueante**. Promoção a bloqueante após evidência de baixo ruído. Sinal estável: `python3 -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py`. Ver matriz canônica em [`docs/ARCHITECTURE.md` §5.3](../docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min).
+Validador opcional de Resumo do Subagente (R1-R11, A-014/A-015). Política atual: **report-only em CI** (step `Contract validators (report-only)`, `continue-on-error: true`, em `p0-contracts`) + **Makefile target** (`make validate-contracts`); **pre-commit não bloqueante**. Governança report-only (owner, cadência de revisão, critérios objetivos de promoção a bloqueante): ver matriz canônica em [`docs/ARCHITECTURE.md` §5.3](../docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min) (fonte única; não duplicar norma aqui). Sinal estável: `python3 -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py`.
 
 ```bash
 python3 scripts/validate-subagent-summary.py --input <path|->

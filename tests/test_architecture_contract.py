@@ -188,6 +188,53 @@ class ArchitectureContractTest(unittest.TestCase):
             findings = self.mod.collect_architecture_findings(root)
             self.assertTrue(any(f.severidade == "ERRO" and f.arquivo == "orchestrator-agent.md" and "delegacao-e-board.md §4" in f.msg for f in findings))
 
+    def test_negative_manifest_missing_explicit_path(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_minimal_valid(root)
+            missing = root / "contracts" / "does-not-exist.json"
+            findings = self.mod.collect_architecture_findings(root, manifest_path=missing)
+            erros = [f for f in findings if f.severidade == "ERRO" and f.rule == "R12"]
+            self.assertTrue(erros, f"esperado ERRO R12, obtido: {findings}")
+            joined = "\n".join(f.msg for f in erros)
+            self.assertIn("falha ao carregar manifesto", joined)
+            self.assertTrue("não encontrado" in joined or "nao encontrado" in joined.lower())
+
+    def test_negative_manifest_invalid_json(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._make_minimal_valid(root)
+            bad = root / "contracts" / "architecture-anchors.v1.json"
+            bad.write_text("{invalid json", encoding="utf-8")
+            findings = self.mod.collect_architecture_findings(root, manifest_path=bad)
+            erros = [f for f in findings if f.severidade == "ERRO" and f.rule == "R12"]
+            self.assertTrue(erros, f"esperado ERRO R12, obtido: {findings}")
+            joined = "\n".join(f.msg for f in erros)
+            self.assertIn("falha ao carregar manifesto", joined)
+
+    def test_negative_manifest_invalid_shape(self):
+        cases = [
+            ("expected_prompts_not_list", lambda m: {**m, "expected_prompts": "nope"}),
+            ("missing_rule", lambda m: {k: v for k, v in m.items() if k != "rule"}),
+            ("canonical_anchors_not_list", lambda m: {**m, "canonical_anchors": {"bad": True}}),
+        ]
+        for name, mutate in cases:
+            with self.subTest(case=name):
+                with tempfile.TemporaryDirectory() as td:
+                    root = Path(td)
+                    self._make_minimal_valid(root)
+                    mp = root / "contracts" / "architecture-anchors.v1.json"
+                    manifest = json.loads(mp.read_text(encoding="utf-8"))
+                    mp.write_text(json.dumps(mutate(manifest), ensure_ascii=False, indent=2), encoding="utf-8")
+                    findings = self.mod.collect_architecture_findings(root, manifest_path=mp)
+                    erros = [f for f in findings if f.severidade == "ERRO" and f.rule == "R12"]
+                    self.assertTrue(erros, f"[{name}] esperado ERRO R12, obtido: {findings}")
+                    joined = "\n".join(f.msg for f in erros)
+                    self.assertTrue(
+                        ("shape inválido" in joined) or ("shape invalido" in joined.lower()) or ("campo" in joined.lower()) or ("tipo" in joined.lower()),
+                        f"[{name}] mensagem sem indicação de shape/tipo/campo: {joined}",
+                    )
+
     def test_cli_exit_code(self):
         proc = subprocess.run([sys.executable, str(VALIDATOR_PATH), "--root", str(REPO_ROOT), "--verbose"], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

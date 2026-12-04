@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencode-orchestrator.local/schemas/architecture-anchors.v1.schema.json",
+  "title": "ArchitectureAnchorsManifestV1",
+  "description": "Schema declarativo do manifesto contracts/architecture-anchors.v1.json consumido por scripts/validate-architecture-contract.py (R12). Stdlib-only no validador; este schema documenta shape/tipos esperados. additionalProperties=true para forward compat.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "schema",
+    "manifest_version",
+    "rule",
+    "root_docs_denylist",
+    "expected_prompts",
+    "forbidden_runtime_prompts",
+    "routing_files",
+    "inventory",
+    "prompt_architect_routing",
+    "naming",
+    "canonical_anchors",
+    "cross_references"
+  ],
+  "properties": {
+    "schema": { "type": "string", "const": "architecture-anchors" },
+    "manifest_version": { "type": "string", "minLength": 1 },
+    "rule": { "type": "string", "const": "R12" },
+    "description": { "type": "string" },
+    "root_docs_denylist": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "expected_prompts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "forbidden_runtime_prompts": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "routing_files": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "inventory": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "prompt_architect_routing": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "naming": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "canonical_anchors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["file"],
+        "properties": {
+          "file": { "type": "string", "minLength": 1 },
+          "missing_file_message": { "type": "string" },
+          "heading_checks": { "type": "array" },
+          "term_checks": { "type": "array" }
+        }
+      }
+    },
+    "cross_references": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}
