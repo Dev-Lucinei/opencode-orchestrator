@@ -2,6 +2,21 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-03 — W4 (rollout/rollback/portabilidade + gate Classe C)
+
+### Added
+- **A-016:** `docs/RUNBOOK_ROLLOUT_ROLLBACK.md` com pré-requisitos, rollout/install, verificação de layout/symlinks, rollback/uninstall, backup `--force`, smoke em sandbox `/tmp` e troubleshooting.
+- **A-016:** `install/smoke-install-portability.sh` (shellcheck-clean) para smoke automatizado de portabilidade: install, idempotência, layout, `--force` backup, preservação de entradas locais, uninstall gerenciado.
+- **A-017:** `docs/PUBLISHING_CLASS_C.md` com checklist binário Classe C (autorização explícita, secret-scan limpo, CI P0 verde, branch protection verificada/`[LACUNA]`, escopo declarado, sem `--no-verify`; nenhuma ação executável sem gate).
+
+### Changed
+- `README.md` e `AGENTS.md`: links curtos para runbook e checklist Classe C; política Classe C reforçada.
+- `install/install.sh` e `install/uninstall.sh`: correção de exit code sob `set -e` quando arrays de resumo vazios.
+
+### Notes
+- Gates locais: pytest 100 passed; lint 17/0/13; skills 10/0/0; arch-contract R12 0/0; sot-manifest OK 12+3; shellcheck canônico OK; smoke portabilidade `PASS=58 FAIL=0`.
+- `docs/proposals/dag_hibrida.md` permanece untracked (D4). Publicação remota permanece NO-GO sem gates Classe C.
+
 ## 2026-12-03 — W3 + unificação de skills
 
 ### Added

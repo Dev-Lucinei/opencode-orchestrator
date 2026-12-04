@@ -434,10 +434,14 @@ fi
 log ""
 log "== Resumo =="
 log "Criados/atualizados: ${#CREATED[@]}"
-for i in "${CREATED[@]:-}"; do [[ -n "$i" ]] && log "  - $i"; done
+for i in "${CREATED[@]:-}"; do [[ -n "$i" ]] || continue
+    log "  - $i"; done
 log "Já existentes/corretos: ${#EXISTING[@]}"
-for i in "${EXISTING[@]:-}"; do [[ -n "$i" ]] && log "  - $i"; done
+for i in "${EXISTING[@]:-}"; do [[ -n "$i" ]] || continue
+    log "  - $i"; done
 log "Ignorados/preservados: ${#SKIPPED[@]}"
-for i in "${SKIPPED[@]:-}"; do [[ -n "$i" ]] && log "  - $i"; done
+for i in "${SKIPPED[@]:-}"; do [[ -n "$i" ]] || continue
+    log "  - $i"; done
 log "Backups: ${#BACKED_UP[@]}"
-for i in "${BACKED_UP[@]:-}"; do [[ -n "$i" ]] && log "  - $i"; done
+for i in "${BACKED_UP[@]:-}"; do [[ -n "$i" ]] || continue
+    log "  - $i"; done

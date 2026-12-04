@@ -92,7 +92,7 @@ Para remoção segura dos symlinks/entradas gerenciadas pelo instalador:
 bash ~/src/opencode-orchestrator/install/uninstall.sh
 ```
 
-> Antes de executar em ambiente real, consulte [`docs/PORTABILITY.md`](docs/PORTABILITY.md) para o contrato completo de instalação/desinstalação, backups e rollback.
+> Antes de executar em ambiente real, consulte [`docs/PORTABILITY.md`](docs/PORTABILITY.md) para o contrato completo e [`docs/RUNBOOK_ROLLOUT_ROLLBACK.md`](docs/RUNBOOK_ROLLOUT_ROLLBACK.md) para rollout/rollback/smoke em sandbox limpa (`bash install/smoke-install-portability.sh`).
 
 ### Layout runtime pós-instalação
 
@@ -114,7 +114,7 @@ Recomendação: em scripts, docs e configurações portáveis, use essas variáv
 
 ## CI / Quality Gates (P0)
 
-O workflow de CI está versionado em `.github/workflows/ci.yml`; push/ativação remota no GitHub é ação **Classe C** e exige autorização explícita do mantenedor, além de gate de segredos. Este repositório não promete CI remoto ativo apenas pela presença do arquivo versionado.
+O workflow de CI está versionado em `.github/workflows/ci.yml`; push/ativação remota no GitHub é ação **Classe C** e exige gates binários (autorização, secret-scan, CI P0 verde). Checklist: [`docs/PUBLISHING_CLASS_C.md`](docs/PUBLISHING_CLASS_C.md). Este repositório não promete CI remoto ativo apenas pela presença do arquivo versionado.
 
 Gates P0 canônicos (mesmos comandos usados no workflow):
 
@@ -164,7 +164,7 @@ Para scan leve de mudanças staged (pre-commit): `gitleaks protect --staged --re
 
 - O contrato de portabilidade está em [`docs/PORTABILITY.md`](docs/PORTABILITY.md).
 - Templates de configuração devem ser sanitizados (`templates/*.example`) antes de publicação.
-- Publicação remota (`git remote add`, `gh repo create`, `git push`) é ação **Classe C** e exige autorização explícita do mantenedor, além de gate de segredos.
+- Publicação remota (`git remote add`, `gh repo create`, `git push`) é ação **Classe C** e exige autorização explícita do mantenedor, gate de segredos e CI P0 verde. Checklist obrigatório: [`docs/PUBLISHING_CLASS_C.md`](docs/PUBLISHING_CLASS_C.md).
 
 ## Licença
 

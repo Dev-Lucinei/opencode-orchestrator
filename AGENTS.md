@@ -35,4 +35,5 @@
 - Excluídas do pacote público por decisão do mantenedor: `grill-me`, `writing-for-agents`. Não adicionar ao repo/pacote sem decisão explícita.
 
 ## Publicação (Classe C)
-- `git push`, `gh repo create`, configurar remote e ações de publicação remota exigem autorização explícita do mantenedor e gate de segredos antes da execução.
+- `git push`, `gh repo create`, configurar remote e ações de publicação/ativação remota exigem autorização explícita do mantenedor e gates binários PASS (autorização, secret-scan limpo, CI P0 verde, branch protection verificada/[LACUNA], escopo declarado, sem `--no-verify`). **Nenhuma ação executável sem gate.**
+- Checklist obrigatório: [`docs/PUBLISHING_CLASS_C.md`](docs/PUBLISHING_CLASS_C.md). Runbook rollout/rollback/smoke: [`docs/RUNBOOK_ROLLOUT_ROLLBACK.md`](docs/RUNBOOK_ROLLOUT_ROLLBACK.md).

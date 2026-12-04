@@ -205,8 +205,11 @@ cleanup_skills_dir
 log ""
 log "== Resumo =="
 log "Removidos: ${#REMOVED[@]}"
-for i in "${REMOVED[@]:-}"; do [[ -n "$i" ]] && log "  - $i"; done
+for i in "${REMOVED[@]:-}"; do [[ -n "$i" ]] || continue
+    log "  - $i"; done
 log "Mantidos: ${#KEPT[@]}"
-for i in "${KEPT[@]:-}"; do [[ -n "$i" ]] && log "  - $i"; done
+for i in "${KEPT[@]:-}"; do [[ -n "$i" ]] || continue
+    log "  - $i"; done
 log "Ausentes: ${#MISSING[@]}"
-for i in "${MISSING[@]:-}"; do [[ -n "$i" ]] && log "  - $i"; done
+for i in "${MISSING[@]:-}"; do [[ -n "$i" ]] || continue
+    log "  - $i"; done

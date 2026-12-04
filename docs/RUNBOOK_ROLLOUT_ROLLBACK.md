@@ -1,0 +1,118 @@
+# Runbook — Rollout, Rollback e Smoke de Portabilidade
+
+Este runbook descreve o fluxo operacional seguro para instalar, verificar, reverter e validar portabilidade do `opencode-orchestrator` em ambiente limpo. Todos os comandos são copiáveis e usam paths portáveis (`$OPENCODE_HOME`, `$AGENTS_SKILLS_HOME`).
+
+## 1. Pré-requisitos
+
+- `bash`, `git`, `python3`
+- OpenCode CLI (runtime/consumo)
+- Opcional/local: `shellcheck`, `gitleaks` (gates canônicos; ver `README.md`)
+- Repo clonado **fora** de `$OPENCODE_HOME/agent` (ex.: `~/src/opencode-orchestrator`)
+
+Variáveis (defaults):
+
+```bash
+export OPENCODE_HOME="${OPENCODE_HOME:-$HOME/.opencode}"
+export AGENTS_SKILLS_HOME="${AGENTS_SKILLS_HOME:-$HOME/.agents/skills}"
+REPO_DIR="$HOME/src/opencode-orchestrator"   # ajuste conforme seu clone
+```
+
+## 2. Rollout (instalação)
+
+```bash
+git clone <url> "$REPO_DIR"
+bash "$REPO_DIR/install/install.sh"
+```
+
+Opções:
+
+```bash
+# Migra conflitos legados/reais com backup em /tmp/opencode/install-backup-<ts>/
+bash "$REPO_DIR/install/install.sh" --force
+
+# Copia template AGENTS.md apenas se ~/.config/opencode/AGENTS.md não existir
+bash "$REPO_DIR/install/install.sh" --install-template
+```
+
+Comportamento esperado:
+- `$OPENCODE_HOME/references` -> symlink para `<repo>/references`
+- `$OPENCODE_HOME/scripts` -> symlink para `<repo>/scripts`
+- `$OPENCODE_HOME/agent/` -> dir real com symlinks individuais para `*.md` do topo (exceto `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`)
+- `$AGENTS_SKILLS_HOME/` -> dir real com symlinks individuais para skills empacotadas; preserva entradas locais
+- `core.hooksPath=scripts/githooks` quando o repo é git
+
+## 3. Verificação pós-rollout
+
+```bash
+# Layout base
+test -L "$OPENCODE_HOME/references" && echo OK-references
+test -L "$OPENCODE_HOME/scripts" && echo OK-scripts
+test -d "$OPENCODE_HOME/agent" && ! test -L "$OPENCODE_HOME/agent" && echo OK-agent-dir
+test -d "$AGENTS_SKILLS_HOME" && ! test -L "$AGENTS_SKILLS_HOME" && echo OK-skills-dir
+
+# Amostra de symlinks gerenciados
+readlink "$OPENCODE_HOME/references"
+readlink "$OPENCODE_HOME/scripts"
+find "$OPENCODE_HOME/agent" -maxdepth 1 -type l -name '*.md' | LC_ALL=C sort | head
+find "$AGENTS_SKILLS_HOME" -maxdepth 1 -type l | LC_ALL=C sort | head
+
+# Idempotência (segunda execução não deve recriar symlinks gerenciados)
+bash "$REPO_DIR/install/install.sh"
+```
+
+## 4. Rollback / Uninstall
+
+```bash
+bash "$REPO_DIR/install/uninstall.sh"
+```
+
+O desinstalador remove apenas artefatos gerenciados que apontam para o repo:
+- remove symlinks `references`/`scripts` se apontarem para o repo;
+- em `agent/` dir real, remove apenas symlinks `*.md` que apontem para dentro do repo; remove `agent/` somente se ficar vazio;
+- em `$AGENTS_SKILLS_HOME/`, remove apenas symlinks cujos alvos resolvidos estejam dentro de `<repo>/skills`; preserva entradas locais e não remove o dir real compartilhado.
+
+## 5. Backup e recuperação (`--force`)
+
+- `--force` move conflitos reais/symlinks conflitantes para backup em `/tmp/opencode/install-backup-<ts>/` (dir com permissão `0700`).
+- Nunca usar `--force` sem revisar o conflito reportado.
+- Recuperação manual (exemplo):
+
+```bash
+# localizar backup
+ls -1dt /tmp/opencode/install-backup-* | head
+
+# restaurar entrada específica (ajuste origem/destino)
+cp -a /tmp/opencode/install-backup-<ts>/<entrada>.<ts>.<pid> "$OPENCODE_HOME/<destino>"
+```
+
+## 6. Smoke em sandbox limpa (/tmp)
+
+Smoke automatizado e seguro (não toca HOME real; usa `OPENCODE_HOME` e `AGENTS_SKILLS_HOME` em `/tmp`):
+
+```bash
+bash install/smoke-install-portability.sh
+```
+
+O smoke valida:
+- install inicial cria layout esperado (references/scripts symlinks, agent dir real + symlinks, skills dir real + symlinks empacotados);
+- idempotência (segunda execução sem recriação de symlinks gerenciados);
+- conflito sem `--force` falha; com `--force` cria backup e converge;
+- preservação de entradas locais em `agent/` e `$AGENTS_SKILLS_HOME/`;
+- uninstall remove apenas gerenciados e preserva entradas locais.
+
+Evidência esperada: saída termina com `SMOKE OK` e exit code 0.
+
+## 7. Troubleshooting
+
+| Sintoma | Causa provável | Ação |
+|---|---|---|
+| "repo git detectado no caminho canônico..." | Repo dentro de `$OPENCODE_HOME/agent` (pré-migração) | Mover repo para fora de `$OPENCODE_HOME/agent` e reinstalar a partir do novo local. |
+| "symlink legado..." em agent/skills | Layout antigo | Reexecutar com `--force` após revisar backup/impacto. |
+| "alvo existe e não é symlink..." | Conflito real | Revisar conteúdo; usar `--force` para backup+migração controlada. |
+| Skill local sumiu | Não esperado; contrato exige preservação | Verificar `/tmp/opencode/install-backup-<ts>/` e reportar bug com evidência do smoke. |
+| Hook não executa | `core.hooksPath` ausente/incorreto | `git -C "$REPO_DIR" config core.hooksPath scripts/githooks`. |
+| Smoke falha | Regressão de portabilidade/install/uninstall | Rodar com `bash -x install/smoke-install-portability.sh`, preservar sandbox indicada e corrigir antes de rollout. |
+
+## 8. Publicação/ativação remota (Classe C)
+
+Ações de publicação remota (`git push`, `gh repo create`, configurar remote, ativar GitHub Actions/branch protection remota) são **Classe C** e exigem gates binários antes de qualquer execução. Consulte [`PUBLISHING_CLASS_C.md`](PUBLISHING_CLASS_C.md).
