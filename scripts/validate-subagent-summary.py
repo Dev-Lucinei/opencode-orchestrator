@@ -48,6 +48,28 @@ def parse(text: str) -> dict:
     return out
 
 
+def _get(f: dict, *keys: str) -> str:
+    for k in keys:
+        v = f.get(k)
+        if v is not None:
+            return v
+    return ""
+
+
+def _has(f: dict, *keys: str) -> bool:
+    return any(k in f for k in keys)
+
+
+# Aliases v1 (A-013/DP-4): aceitar chaves canônicas e variantes normalizadas.
+REQ_ALIASES = {
+    "objetivo": ["objetivo"],
+    "acao executada": ["acao executada"],
+    "resultado/artefato": ["resultado/artefato", "resultado artefato"],
+    "evidencia": ["evidencia"],
+    "status": ["status"],
+}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", required=True, help="Caminho do arquivo ou '-' para stdin")
@@ -58,29 +80,29 @@ def main() -> int:
     if not f:
         print("INVALID R0: missing '## Resumo do Subagente'"); return 1
 
-    for k in REQ_BASE:
-        if not f.get(k):
+    for k, aliases in REQ_ALIASES.items():
+        if not _get(f, *aliases):
             errs.append(f"R1-R4: missing required field '{k}'")
 
-    st = f.get("status", "")
+    st = _get(f, "status")
     if st not in STATUS:
         errs.append(f"R1: status '{st}' not in {sorted(STATUS)}")
 
-    ev = f.get("evidencia", "")
+    ev = _get(f, "evidencia")
     if st == "done" and (not ev or ev == "[LACUNA]"):
         errs.append("R3: done requires verifiable evidence")
 
-    br = f.get("bloqueios/riscos", "")
-    pa = f.get("proxima acao recomendada", "") or f.get("proxima acao", "")
+    br = _get(f, "bloqueios/riscos", "bloqueios riscos")
+    pa = _get(f, "proxima acao recomendada", "proxima acao")
     if st in {"blocked", "partial"} and (not br or not pa):
         errs.append("R4: blocked/partial require bloqueios/riscos and proxima acao recomendada")
 
     # R8: conditional fields shape
-    cc = f.get("contexto classe", "")
+    cc = _get(f, "contexto classe", "contexto_classe")
     if cc and cc not in CONTEXTO_CLASSES and cc != "[LACUNA]":
         errs.append(f"R8: contexto_classe '{cc}' must be in {sorted(CONTEXTO_CLASSES)} or [LACUNA]")
 
-    tr_raw = f.get("truncamento", "")
+    tr_raw = _get(f, "truncamento")
     tr = norm_value(tr_raw) if tr_raw else "none"
     # normalize "none" variants
     if tr in {"none", "nenhum", "nao", "no"}:
@@ -88,14 +110,15 @@ def main() -> int:
     if tr_raw and tr not in TRUNCAMENTO_VALUES:
         errs.append(f"R8: truncamento '{tr_raw}' must be one of {sorted(TRUNCAMENTO_VALUES)}")
 
-    ecp_raw = f.get("evidencia critica preservada", "")
+    ecp_raw = _get(f, "evidencia critica preservada", "evidencia_critica_preservada")
     ecp_norm = norm_value(ecp_raw) if ecp_raw else ""
     if ecp_raw and ecp_norm not in ECP_VALUES:
         errs.append(f"R8: evidencia_critica_preservada '{ecp_raw}' must be in {sorted(ECP_VALUES)}")
 
-    io = f.get("itens omitidos resumo", "")
-    be = f.get("budget estimado", "")
-    if "budget estimado" in f and not be:
+    io = _get(f, "itens omitidos resumo", "itens_omitidos_resumo")
+    be = _get(f, "budget estimado", "budget_estimado")
+    be_key_present = _has(f, "budget estimado", "budget_estimado")
+    if be_key_present and not be:
         errs.append("R10: budget_estimado present but empty; use [PREMISSA] or [LACUNA] when unavailable")
     if tr == "aplicado":
         # A-014: R8-R10 exigidos/consistentes quando truncamento=aplicado

@@ -19,6 +19,14 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS_DIR = REPO_ROOT / "schemas"
 
+SCHEMA_BY_TYPE = {
+    "dp4-summary": "dp4-summary.v1.schema.json",
+    "delegation-plan": "delegation-plan.v1.schema.json",
+    "mission-contract": "mission-contract.v1.schema.json",
+    "context-budget": "context-budget.v1.schema.json",
+    "ext-registry-event": "ext-registry-event.v1.schema.json",
+}
+
 STATUS = {"done", "blocked", "partial"}
 DP4_REQ = ["objetivo", "acao executada", "resultado/artefato", "evidencia", "status"]
 DP4_CONTEXTO_CLASSES = {"C0", "C1", "C2", "C3", "C4", "C5", "C6"}
@@ -56,6 +64,41 @@ def load_json(path_or_stdin: str) -> Any:
 
 def load_text(path_or_stdin: str) -> str:
     return sys.stdin.read() if path_or_stdin == "-" else Path(path_or_stdin).expanduser().read_text(encoding="utf-8")
+
+
+def resolve_schema_path(contract_type: str) -> Path | None:
+    name = SCHEMA_BY_TYPE.get(contract_type)
+    if not name:
+        return None
+    return SCHEMAS_DIR / name
+
+
+def load_schema(contract_type: str) -> tuple[dict[str, Any] | None, list[str]]:
+    """Carrega schema declarativo do SCHEMAS_DIR (uso efetivo, A-013/S1).
+
+    Valida existência e JSON parseável. Não aplica JSON Schema engine (stdlib-only);
+    a validação semântica permanece no código Python alinhado ao SoT.
+    """
+    errs: list[str] = []
+    path = resolve_schema_path(contract_type)
+    if path is None:
+        return None, [f"schema: no schema mapped for type '{contract_type}'"]
+    if not path.exists():
+        return None, [f"schema: missing schema file {path}"]
+    try:
+        obj = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as ex:
+        return None, [f"schema: invalid JSON in {path}: {ex}"]
+    if not isinstance(obj, dict):
+        return None, [f"schema: top-level must be object in {path}"]
+    # Sanity checks leves para drift acidental
+    sid = obj.get("$id")
+    if not isinstance(sid, str) or not sid.strip():
+        errs.append(f"schema: missing/invalid $id in {path}")
+    stitle = obj.get("title")
+    if not isinstance(stitle, str) or not stitle.strip():
+        errs.append(f"schema: missing/invalid title in {path}")
+    return obj, errs
 
 
 def parse_dp4_markdown(text: str) -> dict[str, str]:
@@ -357,6 +400,13 @@ def validate_ext_registry_event_input(path_or_stdin: str, strict: bool) -> list[
 
 def cmd_validate(args: argparse.Namespace) -> int:
     t = args.type
+    schema_path = resolve_schema_path(t)
+    schema_obj = None
+    schema_errs: list[str] = []
+    try:
+        schema_obj, schema_errs = load_schema(t)
+    except Exception as ex:
+        schema_errs = [f"schema: load error: {ex}"]
     try:
         if t == "dp4-summary":
             # Accept markdown text or JSON object
@@ -386,9 +436,15 @@ def cmd_validate(args: argparse.Namespace) -> int:
     except Exception as ex:
         errs = [f"input_error: {ex}"]
 
+    errs = schema_errs + errs
     ok = len(errs) == 0
+    schema_meta = {
+        "path": str(schema_path) if schema_path else None,
+        "loaded": schema_obj is not None,
+        "id": schema_obj.get("$id") if isinstance(schema_obj, dict) else None,
+    }
     if args.json:
-        print(json.dumps({"ok": ok, "type": t, "input": args.input, "errors": errs}, ensure_ascii=False))
+        print(json.dumps({"ok": ok, "type": t, "input": args.input, "schema": schema_meta, "errors": errs}, ensure_ascii=False))
     else:
         print("OK" if ok else "INVALID")
         for e in errs:
