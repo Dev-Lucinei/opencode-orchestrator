@@ -2,6 +2,22 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-03 — W5-min (anti-drift gates P0 + fatia GAP-05)
+
+### Added
+- `docs/BACKLOG_W5_MIN_ANTI_DRIFT.md`: backlog W5-min com GAP-03/GAP-05, evidências e limites de escopo.
+- `docs/ARCHITECTURE.md` §5.3: matriz canônica de gates P0 (comando, Makefile/pre-commit/CI, blocking/best-effort, evidências) e status opcional/local+documentado para `validate-contract-schemas.py` e `validate-subagent-summary.py`.
+- `tests/test_lint_prompts.py`: cobertura CLI para `--skip-r12 --skip-r13 --skip-sot` e comportamento padrão sem skips.
+
+### Changed
+- `scripts/lint_prompts.py`: flags `--skip-r12`, `--skip-r13`, `--skip-sot` para evitar dupla execução quando R12/R13/SoT rodam como gates nomeados separados; comportamento padrão preservado.
+- `.github/workflows/ci.yml` e `scripts/githooks/pre-commit`: `lint_prompts` usa `--skip-r12 --skip-r13 --skip-sot`; R12/R13/SoT permanecem como gates nomeados separados (observabilidade preservada).
+- `README.md`, `AGENTS.md`, `scripts/README.md`: alinhados à matriz canônica §5.3; drift de `scripts/README.md` corrigido (pre-commit subset P0, escopo shellcheck canônico, gitleaks determinístico no CI).
+
+### Notes
+- Gates locais reportados verdes: lint 17/0/13; arch-contract R12 0/0; skills 10/0/0; sot-manifest OK 12+3; pytest 102 passed; shellcheck OK.
+- GAP-05: validadores de contrato/summary permanecem opcionais/local+documentados (sem promoção a bloqueante nesta fatia).
+
 ## 2026-12-03 — W4 (rollout/rollback/portabilidade + gate Classe C)
 
 ### Added
