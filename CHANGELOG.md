@@ -2,6 +2,19 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-04 — GAP-04 Inc 1 (manifesto declarativo de âncoras R12)
+
+### Added
+- `contracts/architecture-anchors.v1.json`: manifesto declarativo versionado de âncoras/inventário/cross-refs R12 (fonte canônica; GAP-04 Inc 1).
+
+### Changed
+- `scripts/validate-architecture-contract.py`: refatorado para consumir o manifesto declarativo com paridade 1:1 (zero diff de findings no estado atual); CLI preservada (`--root --verbose`) e `--manifest` opcional aditivo; manifesto ausente/inválido falha explicitamente como ERRO R12 determinístico.
+- `tests/test_architecture_contract.py`: adiciona teste de paridade 1:1 (baseline repo atual e manifesto explícito).
+- `docs/ARCHITECTURE.md` e `scripts/README.md`: documentam manifesto `contracts/architecture-anchors.v1.json` e uso de `--manifest`.
+
+### Notes
+- Gates reportados verdes: lint 17/0/13, arch-contract R12 0/0, skills 10/0/0, sot-manifest OK 12+3, pytest 103 passed, shellcheck OK.
+
 ## 2026-12-04 — GAP-02 Degrau A (defesa em profundidade @general/Classe C)
 
 ### Changed
