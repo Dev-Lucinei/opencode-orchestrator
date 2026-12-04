@@ -214,7 +214,7 @@ Fonte: [`../scripts/README.md`](../scripts/README.md) e arquivos em `scripts/`.
 
 ### 5.3 Matriz canônica de gates P0 (W5-min)
 
-Fonte canônica para gates P0 e validadores opcionais documentados nesta fase. Outros documentos devem apontar para esta seção, sem duplicar regra normativa.
+Fonte canônica para gates P0 e validadores opcionais documentados nesta fase. Outros documentos devem apontar para esta seção, sem duplicar regra normativa. Para classificação Normativo/Verificável/Runtime-enforced por controle (GAP-01), ver [`CONTROLS_MATRIX.md`](CONTROLS_MATRIX.md).
 
 | Gate | Comando canônico | Makefile | pre-commit | CI | Blocking merge? | Best-effort local? | Owner/nota |
 |---|---|---|---|---|---|---|---|
