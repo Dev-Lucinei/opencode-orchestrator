@@ -228,6 +228,7 @@ seções vazias artificialmente:
 - decisão pendente:
 - próxima ação recomendada:
 - contexto_classe:
+- budget_estimado:
 - truncamento:
 - evidencia_critica_preservada:
 - itens_omitidos_resumo:
@@ -236,7 +237,7 @@ seções vazias artificialmente:
 ## Contrato de Saída (DP-4, DEC-CONV-ONDA1-001)
 
 - SoT: `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` (v1.0).
-- Emitir o `## Resumo do Subagente` canônico após o relatório.
+- Emitir o `## Resumo do Subagente` canônico após o relatório (fora de fence de código).
 - `done` exige evidência verificável. `blocked` ou `partial` exigem bloqueios/riscos e
   próxima ação recomendada.
 - Evidência externa permanece `externa_nao_validada` até validação local.
