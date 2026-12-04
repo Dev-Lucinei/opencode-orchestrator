@@ -6,21 +6,29 @@ inventário de prompts raiz, roteamento de prompt-architect, nomenclatura
 de destino vs autonomia, presença de SoTs/matrizes canônicas e referências
 cruzadas mínimas. Sem dependências externas.
 
+Manifesto declarativo: contracts/architecture-anchors.v1.json (fonte canônica
+dos dados de âncoras/inventário/checks; o validador interpreta o manifesto).
+
 Saída: "Rxx arquivo:linha [SEVERIDADE] mensagem". Exit 0 sem ERRO, 1 com ERRO.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 ERRO = "ERRO"
 AVISO = "AVISO"
 RULE = "R12"
+DEFAULT_MANIFEST_REL = "contracts/architecture-anchors.v1.json"
 
+# Defaults preservados para compatibilidade de API (testes/importadores).
+# A fonte declarativa canônica é o manifesto em contracts/architecture-anchors.v1.json.
 ROOT_DOCS_DENYLIST = {"README.md", "CONTRIBUTING.md", "CHANGELOG.md", "AGENTS.md"}
 EXPECTED_PROMPTS = {
     "arch-analyst.md",
@@ -44,6 +52,12 @@ EXPECTED_PROMPTS = {
 FORBIDDEN_RUNTIME_PROMPTS = {"explore.md", "general.md"}
 ROUTING_FILES = ("orchestrator-agent.md", "README.md", "docs/ARCHITECTURE.md")
 
+_FLAG_MAP = {
+    "IGNORECASE": re.IGNORECASE,
+    "MULTILINE": re.MULTILINE,
+    "DOTALL": re.DOTALL,
+}
+
 
 @dataclass(frozen=True)
 class Finding:
@@ -54,188 +68,331 @@ class Finding:
     msg: str
 
 
+def _flags(flag_names: list[str] | None) -> int:
+    flags = 0
+    for name in flag_names or []:
+        flags |= _FLAG_MAP.get(name, 0)
+    return flags
+
+
 def _read(root: Path, rel: str) -> str:
     p = root / rel
     return p.read_text(encoding="utf-8") if p.is_file() else ""
 
 
-def _has_heading(text: str, pattern: str) -> bool:
-    return re.search(pattern, text, re.MULTILINE) is not None
+def _has_heading(text: str, pattern: str, flags: int = re.MULTILINE) -> bool:
+    return re.search(pattern, text, flags) is not None
 
 
-def _findings_inventory(root: Path) -> list[Finding]:
+def _manifest_candidates(root: Path) -> list[Path]:
+    here = Path(__file__).resolve()
+    return [
+        root / DEFAULT_MANIFEST_REL,
+        here.parents[1] / DEFAULT_MANIFEST_REL,
+        here.with_name("architecture-anchors.v1.json"),
+    ]
+
+
+_MANIFEST_REQUIRED_TYPES: dict[str, tuple[type, ...] | str] = {
+    "schema": str,
+    "manifest_version": str,
+    "rule": str,
+    "root_docs_denylist": list,
+    "expected_prompts": list,
+    "forbidden_runtime_prompts": list,
+    "routing_files": list,
+    "inventory": dict,
+    "prompt_architect_routing": dict,
+    "naming": dict,
+    "canonical_anchors": list,
+    "cross_references": dict,
+}
+
+_MANIFEST_STRING_LIST_FIELDS = (
+    "root_docs_denylist",
+    "expected_prompts",
+    "forbidden_runtime_prompts",
+    "routing_files",
+)
+
+
+def validate_manifest_shape(manifest: Any) -> None:
+    """Validação estrutural leve (stdlib-only) do manifesto R12.
+
+    Levanta ValueError com mensagem identificável ("shape inválido") em caso de
+    shape/tipo/campo inválido. Mantém forward compat via additionalProperties
+    conceitual: campos extras não são rejeitados.
+    """
+    if not isinstance(manifest, dict):
+        raise ValueError(
+            f"shape inválido: manifesto deve ser object/dict, recebido {type(manifest).__name__}"
+        )
+
+    missing = [k for k in _MANIFEST_REQUIRED_TYPES if k not in manifest]
+    if missing:
+        raise ValueError(
+            f"shape inválido: campos obrigatórios ausentes: {', '.join(sorted(missing))}"
+        )
+
+    for key, expected in _MANIFEST_REQUIRED_TYPES.items():
+        val = manifest.get(key)
+        if expected is str:
+            if not isinstance(val, str):
+                raise ValueError(
+                    f"shape inválido: campo '{key}' deve ser string, recebido {type(val).__name__}"
+                )
+        elif expected is list:
+            if not isinstance(val, list):
+                raise ValueError(
+                    f"shape inválido: campo '{key}' deve ser array/list, recebido {type(val).__name__}"
+                )
+        elif expected is dict:
+            if not isinstance(val, dict):
+                raise ValueError(
+                    f"shape inválido: campo '{key}' deve ser object/dict, recebido {type(val).__name__}"
+                )
+
+    for key in _MANIFEST_STRING_LIST_FIELDS:
+        val = manifest[key]
+        bad = [i for i, item in enumerate(val) if not isinstance(item, str)]
+        if bad:
+            raise ValueError(
+                f"shape inválido: campo '{key}' deve conter apenas strings (índices inválidos: {bad[:5]})"
+            )
+
+    if not manifest.get("expected_prompts"):
+        raise ValueError("shape inválido: campo 'expected_prompts' deve ter minItems >= 1")
+
+    for const_key, const_val in (("schema", "architecture-anchors"), ("rule", "R12")):
+        if manifest.get(const_key) != const_val:
+            raise ValueError(
+                f"shape inválido: campo '{const_key}' deve ser {const_val!r}, recebido {manifest.get(const_key)!r}"
+            )
+
+    for i, anchor in enumerate(manifest.get("canonical_anchors", [])):
+        if not isinstance(anchor, dict):
+            raise ValueError(
+                f"shape inválido: canonical_anchors[{i}] deve ser object/dict, recebido {type(anchor).__name__}"
+            )
+
+
+def load_manifest(root: Path, manifest_path: Path | None = None) -> dict[str, Any]:
+    if manifest_path is not None:
+        p = manifest_path if manifest_path.is_absolute() else (root / manifest_path)
+        if not p.is_file():
+            raise FileNotFoundError(
+                f"manifesto de âncoras de arquitetura não encontrado: {p}"
+            )
+        manifest = json.loads(p.read_text(encoding="utf-8"))
+        validate_manifest_shape(manifest)
+        return manifest
+    for cand in _manifest_candidates(root):
+        if cand.is_file():
+            manifest = json.loads(cand.read_text(encoding="utf-8"))
+            validate_manifest_shape(manifest)
+            return manifest
+    raise FileNotFoundError(
+        f"manifesto de âncoras de arquitetura não encontrado; esperado em {root / DEFAULT_MANIFEST_REL}"
+    )
+
+
+def _msg(template: str, **kwargs: Any) -> str:
+    try:
+        return template.format(**kwargs)
+    except Exception:  # noqa: BLE001 - preserva robustez do validador
+        return template
+
+
+def _findings_inventory(root: Path, manifest: dict[str, Any]) -> list[Finding]:
     findings: list[Finding] = []
+    rule = manifest.get("rule", RULE)
+    denylist = set(manifest.get("root_docs_denylist", sorted(ROOT_DOCS_DENYLIST)))
+    expected_prompts = set(manifest.get("expected_prompts", sorted(EXPECTED_PROMPTS)))
+    forbidden_runtime = manifest.get("forbidden_runtime_prompts", sorted(FORBIDDEN_RUNTIME_PROMPTS))
+    inv = manifest.get("inventory", {})
+    orch_file = inv.get("orchestrator_file", "orchestrator-agent.md")
+
     actual = {
         p.name
         for p in root.glob("*.md")
-        if p.is_file() and p.name not in ROOT_DOCS_DENYLIST
+        if p.is_file() and p.name not in denylist
     }
-    expected = set(EXPECTED_PROMPTS)
-    missing = sorted(expected - actual)
-    extra = sorted(actual - expected)
+    missing = sorted(expected_prompts - actual)
+    extra = sorted(actual - expected_prompts)
     if missing:
-        findings.append(Finding(RULE, "README.md", 1, ERRO,
-                                f"inventário raiz: prompts ausentes: {', '.join(missing)}"))
+        findings.append(Finding(rule, "README.md", 1, ERRO,
+                                _msg(inv.get("missing_message_template", "inventário raiz: prompts ausentes: {items}"),
+                                     items=", ".join(missing))))
     if extra:
-        findings.append(Finding(RULE, "README.md", 1, ERRO,
-                                f"inventário raiz: prompts inesperados: {', '.join(extra)}"))
-    expected_total = len(EXPECTED_PROMPTS)
+        findings.append(Finding(rule, "README.md", 1, ERRO,
+                                _msg(inv.get("extra_message_template", "inventário raiz: prompts inesperados: {items}"),
+                                     items=", ".join(extra))))
+    expected_total = len(expected_prompts)
     expected_subagents = expected_total - 1
     if len(actual) != expected_total:
-        findings.append(Finding(RULE, "README.md", 1, ERRO,
-                                f"inventário raiz: esperado {expected_total} prompts, encontrado {len(actual)}"))
-    if "orchestrator-agent.md" not in actual:
-        findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
-                                "inventário raiz: orchestrator-agent.md ausente"))
-    subagents = actual - {"orchestrator-agent.md"}
-    if "orchestrator-agent.md" in actual and len(subagents) != expected_subagents:
-        findings.append(Finding(RULE, "README.md", 1, ERRO,
-                                f"inventário raiz: esperado {expected_subagents} subagentes, encontrado {len(subagents)}"))
-    for forbidden in sorted(FORBIDDEN_RUNTIME_PROMPTS):
+        findings.append(Finding(rule, "README.md", 1, ERRO,
+                                _msg(inv.get("count_mismatch_message_template",
+                                             "inventário raiz: esperado {expected} prompts, encontrado {actual}"),
+                                     expected=expected_total, actual=len(actual))))
+    if orch_file not in actual:
+        findings.append(Finding(rule, orch_file, 1, ERRO,
+                                inv.get("orchestrator_missing_message", f"inventário raiz: {orch_file} ausente")))
+    subagents = actual - {orch_file}
+    if orch_file in actual and len(subagents) != expected_subagents:
+        findings.append(Finding(rule, "README.md", 1, ERRO,
+                                _msg(inv.get("subagent_count_message_template",
+                                             "inventário raiz: esperado {expected} subagentes, encontrado {actual}"),
+                                     expected=expected_subagents, actual=len(subagents))))
+    for forbidden in sorted(forbidden_runtime):
         if (root / forbidden).exists():
-            findings.append(Finding(RULE, forbidden, 1, ERRO,
-                                    f"inventário raiz: {forbidden} não deve existir na raiz (destino runtime)"))
+            findings.append(Finding(rule, forbidden, 1, ERRO,
+                                    _msg(inv.get("forbidden_message_template",
+                                                 "inventário raiz: {forbidden} não deve existir na raiz (destino runtime)"),
+                                         forbidden=forbidden)))
     return findings
 
 
-def _findings_prompt_architect_routed(root: Path) -> list[Finding]:
+def _findings_prompt_architect_routed(root: Path, manifest: dict[str, Any]) -> list[Finding]:
     findings: list[Finding] = []
-    for rel in ROUTING_FILES:
+    rule = manifest.get("rule", RULE)
+    cfg = manifest.get("prompt_architect_routing", {})
+    token = cfg.get("token", "prompt-architect")
+    routing_files = cfg.get("routing_files", list(ROUTING_FILES))
+    file_missing_tpl = cfg.get("file_missing_message_template",
+                               "prompt-architect: arquivo ausente para verificação de roteamento: {file}")
+    not_found_tpl = cfg.get("not_found_message_template",
+                            "prompt-architect não encontrado; deve estar roteado/listado")
+
+    for rel in routing_files:
         text = _read(root, rel)
         if not text:
-            findings.append(Finding(RULE, rel, 1, ERRO,
-                                    f"prompt-architect: arquivo ausente para verificação de roteamento: {rel}"))
+            findings.append(Finding(rule, rel, 1, ERRO, _msg(file_missing_tpl, file=rel)))
             continue
-        if "prompt-architect" not in text:
-            findings.append(Finding(RULE, rel, 1, ERRO,
-                                    "prompt-architect não encontrado; deve estar roteado/listado"))
-    orch = _read(root, "orchestrator-agent.md")
-    if orch and "prompt-architect" in orch:
-        # Heurística estruturada: presente na seção de domínios/roteamento (§4) ou lista especialistas.
-        sec4 = re.search(r"(?ms)^## 4\..*?(?=^## |\Z)", orch)
+        if token not in text:
+            findings.append(Finding(rule, rel, 1, ERRO, not_found_tpl))
+
+    sec_cfg = cfg.get("orchestrator_section_check", {})
+    orch_file = sec_cfg.get("file", "orchestrator-agent.md")
+    orch = _read(root, orch_file)
+    if orch and token in orch:
+        section_pattern = sec_cfg.get("section_pattern", r"(?ms)^## 4\..*?(?=^## |\Z)")
+        specialist_marker = sec_cfg.get("specialist_marker", "Especialistas de repositório")
+        sec4 = re.search(section_pattern, orch)
         sec4_text = sec4.group(0) if sec4 else ""
-        in_specialists = "Especialistas de repositório" in orch and "prompt-architect" in orch
-        in_sec4 = "prompt-architect" in sec4_text
+        in_specialists = specialist_marker in orch and token in orch
+        in_sec4 = token in sec4_text
         if not (in_sec4 or in_specialists):
-            findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
-                                    "prompt-architect presente, mas não localizado em §4/domínios nem na lista de especialistas"))
+            findings.append(Finding(rule, orch_file, 1, ERRO,
+                                    sec_cfg.get("not_in_section_message",
+                                                "prompt-architect presente, mas não localizado em §4/domínios nem na lista de especialistas")))
     return findings
 
 
-def _findings_naming(root: Path) -> list[Finding]:
+def _findings_naming(root: Path, manifest: dict[str, Any]) -> list[Finding]:
     findings: list[Finding] = []
-    pat = re.compile(r"\bCategoria\s+[BC]\b")
-    for rel in ROUTING_FILES:
+    rule = manifest.get("rule", RULE)
+    cfg = manifest.get("naming", {})
+    pat = re.compile(cfg.get("forbidden_pattern", r"\bCategoria\s+[BC]\b"))
+    files = cfg.get("files", list(ROUTING_FILES))
+    msg = cfg.get("message",
+                  "nomenclatura ambígua: use destino especialista/leitura pura/fallback geral; reserve Classe A/B/C para autonomia")
+    for rel in files:
         text = _read(root, rel)
         for i, line in enumerate(text.splitlines(), start=1):
             if pat.search(line):
-                findings.append(Finding(RULE, rel, i, ERRO,
-                                        "nomenclatura ambígua: use destino especialista/leitura pura/fallback geral; reserve Classe A/B/C para autonomia"))
+                findings.append(Finding(rule, rel, i, ERRO, msg))
     return findings
 
 
-def _findings_canonical_anchors(root: Path) -> list[Finding]:
+def _findings_canonical_anchors(root: Path, manifest: dict[str, Any]) -> list[Finding]:
     findings: list[Finding] = []
-    fsm = _read(root, "references/fsm-orchestrator.md")
-    deleg = _read(root, "references/delegacao-e-board.md")
-    if not fsm:
-        findings.append(Finding(RULE, "references/fsm-orchestrator.md", 1, ERRO,
-                                "SoT canônico ausente: references/fsm-orchestrator.md"))
-    else:
-        checks = [
-            (r"^## 0\. .*canonicidade", re.IGNORECASE, "âncora §0 (Canonicidade) ausente"),
-            (r"^### 1\.1 .*Boot completo vs leve", 0, "âncora §1.1 (Boot completo vs leve/fast-path) ausente"),
-            (r"^### 1\.2 .*Cadência de Execução por Unidade", 0, "âncora §1.2 (Cadência de Execução por Unidade) ausente"),
-            (r"^### 3\.0 .*Distinção de conceitos operacionais \(D3/D4\)", 0, "âncora §3.0 (Distinção D3/D4) ausente"),
-            (r"^### 3\.1 .*Tabela de contadores \(D4\)", 0, "âncora §3.1 (Contadores D4) ausente"),
-            (r"^### 3\.2 .*Protocolo de Reparo Semântico e Rollback", 0, "âncora §3.2 (Reparo Semântico e Rollback) ausente"),
-        ]
-        for pat, flags, msg in checks:
-            if not re.search(pat, fsm, re.MULTILINE | flags):
-                findings.append(Finding(RULE, "references/fsm-orchestrator.md", 1, ERRO, msg))
-        term_checks = [
-            (r"retry_hipotese|hipótese", "termo crítico ausente em fsm-orchestrator.md: hipótese/retry_hipotese"),
-            (r"diferenca_vs_anterior|diferença", "termo crítico ausente em fsm-orchestrator.md: diferença/diferenca_vs_anterior"),
-            (r"\brollback\b", "termo crítico ausente em fsm-orchestrator.md: rollback"),
-            (r"efeitos\s+(?:já\s+)?persistidos", "termo crítico ausente em fsm-orchestrator.md: efeitos persistidos"),
-        ]
-        for pat, msg in term_checks:
-            if not re.search(pat, fsm, re.IGNORECASE):
-                findings.append(Finding(RULE, "references/fsm-orchestrator.md", 1, ERRO, msg))
-    if not deleg:
-        findings.append(Finding(RULE, "references/delegacao-e-board.md", 1, ERRO,
-                                "SoT canônico ausente: references/delegacao-e-board.md"))
-    else:
-        if not _has_heading(deleg, r"^## 4\. .*Lotes, Paralelismo e WIP \(D3"):
-            findings.append(Finding(RULE, "references/delegacao-e-board.md", 1, ERRO,
-                                    "âncora §4 D3 (Lotes, Paralelismo e WIP) ausente"))
-    return findings
-
-
-def _findings_cross_references(root: Path) -> list[Finding]:
-    findings: list[Finding] = []
-    orch = _read(root, "orchestrator-agent.md")
-    if orch:
-        has_fsm_boot = bool(re.search(r"fsm-orchestrator\.md\D{0,80}§1\.1|§1\.1\D{0,80}fsm-orchestrator\.md|boot.*matrix.*fsm-orchestrator\.md|fsm-orchestrator\.md.*boot.*matrix", orch, re.IGNORECASE))
-        if not has_fsm_boot:
-            findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
-                                    "referência cruzada ausente: orchestrator-agent.md deve referenciar fsm-orchestrator.md §1.1/matriz de boot"))
-        has_deleg_d3 = bool(re.search(r"delegacao-e-board\.md\D{0,40}§4|§4\D{0,40}delegacao-e-board\.md", orch))
-        if not has_deleg_d3:
-            findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
-                                    "referência cruzada ausente: orchestrator-agent.md deve referenciar delegacao-e-board.md §4"))
-        has_fsm_cadence = bool(re.search(r"fsm-orchestrator\.md\D{0,40}§1\.2|§1\.2\D{0,40}fsm-orchestrator\.md", orch))
-        if not has_fsm_cadence:
-            findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
-                                    "referência cruzada ausente: orchestrator-agent.md deve referenciar fsm-orchestrator.md §1.2"))
-        has_fsm_rollback = bool(re.search(r"fsm-orchestrator\.md\D{0,40}§3\.2|§3\.2\D{0,40}fsm-orchestrator\.md", orch))
-        if not has_fsm_rollback:
-            findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
-                                    "referência cruzada ausente: orchestrator-agent.md deve referenciar fsm-orchestrator.md §3.2"))
-    else:
-        findings.append(Finding(RULE, "orchestrator-agent.md", 1, ERRO,
-                                "arquivo ausente para verificação de referências cruzadas"))
-
-    impl = _read(root, "references/implementer-checklist.md")
-    if not impl:
-        findings.append(Finding(RULE, "references/implementer-checklist.md", 1, ERRO,
-                                "arquivo ausente para verificação de referências cruzadas: references/implementer-checklist.md"))
-    else:
-        if "fsm-orchestrator.md" not in impl or "§1.2" not in impl or "Ler-Editar-Verificar" not in impl:
-            findings.append(Finding(RULE, "references/implementer-checklist.md", 1, ERRO,
-                                    "implementer-checklist.md deve referenciar cadência Ler-Editar-Verificar em fsm-orchestrator.md §1.2"))
-        if not re.search(r"retry_hipotese|hipótese", impl, re.IGNORECASE) or not re.search(r"diferenca_vs_anterior|diferença", impl, re.IGNORECASE):
-            findings.append(Finding(RULE, "references/implementer-checklist.md", 1, ERRO,
-                                    "implementer-checklist.md deve exigir hipótese alterada e diferença vs. tentativa anterior em retries"))
-
-    auto = _read(root, "references/autonomia-e-estados.md")
-    resumo = _read(root, "references/contrato-resumo-subagentes.md")
-    for rel, text, label in [
-        ("references/autonomia-e-estados.md", auto, "autonomia-e-estados.md"),
-        ("references/contrato-resumo-subagentes.md", resumo, "contrato-resumo-subagentes.md"),
-    ]:
+    rule = manifest.get("rule", RULE)
+    for anchor in manifest.get("canonical_anchors", []):
+        rel = anchor["file"]
+        text = _read(root, rel)
         if not text:
-            findings.append(Finding(RULE, rel, 1, ERRO, f"arquivo ausente: {rel}"))
+            findings.append(Finding(rule, rel, 1, ERRO,
+                                    anchor.get("missing_file_message", f"SoT canônico ausente: {rel}")))
             continue
-        if "fsm-orchestrator.md" not in text or "§3.1" not in text:
-            findings.append(Finding(RULE, rel, 1, ERRO,
-                                    f"{label} deve referenciar contadores D4 em fsm-orchestrator.md §3.1"))
-        # Separação D4/R11 conforme aplicado: contrato-resumo explicita R11; autonomia referencia contadores D4/R7.
-        has_sep = bool(re.search(r"R11|separad|redelegação|contadores?\s+D4|\bD4\b", text, re.IGNORECASE))
-        if not has_sep:
-            findings.append(Finding(RULE, rel, 1, ERRO,
-                                    f"{label} deve referenciar contadores D4/R11 e explicitar separação conforme aplicado"))
+        for check in anchor.get("heading_checks", []):
+            flags = _flags(check.get("flags"))
+            if not re.search(check["pattern"], text, flags):
+                findings.append(Finding(rule, rel, 1, ERRO, check["message"]))
+        for check in anchor.get("term_checks", []):
+            flags = _flags(check.get("flags"))
+            if not re.search(check["pattern"], text, flags):
+                findings.append(Finding(rule, rel, 1, ERRO, check["message"]))
     return findings
 
 
-def collect_architecture_findings(root: Path) -> list[Finding]:
-    root = root.resolve()
+def _check_required_all(text: str, check: dict[str, Any], label: str) -> bool:
+    kind = check.get("kind")
+    if kind == "contains_all":
+        tokens = check.get("tokens", [])
+        return all(tok in text for tok in tokens)
+    if kind == "regex_all":
+        for spec in check.get("patterns", []):
+            if not re.search(spec["pattern"], text, _flags(spec.get("flags"))):
+                return False
+        return True
+    if kind == "regex_any":
+        patterns = check.get("patterns", [])
+        if not patterns:
+            return True
+        return any(re.search(spec["pattern"], text, _flags(spec.get("flags"))) for spec in patterns)
+    return True
+
+
+def _findings_cross_references(root: Path, manifest: dict[str, Any]) -> list[Finding]:
     findings: list[Finding] = []
-    findings.extend(_findings_inventory(root))
-    findings.extend(_findings_prompt_architect_routed(root))
-    findings.extend(_findings_naming(root))
-    findings.extend(_findings_canonical_anchors(root))
-    findings.extend(_findings_cross_references(root))
+    rule = manifest.get("rule", RULE)
+    cfg = manifest.get("cross_references", {})
+
+    orch_file = cfg.get("orchestrator_file", "orchestrator-agent.md")
+    orch = _read(root, orch_file)
+    if orch:
+        for check in cfg.get("orchestrator_checks", []):
+            patterns = check.get("patterns", [])
+            flags = _flags(check.get("flags"))
+            ok = any(re.search(pat, orch, flags) for pat in patterns) if patterns else True
+            if not ok:
+                findings.append(Finding(rule, orch_file, 1, ERRO, check["message"]))
+    else:
+        findings.append(Finding(rule, orch_file, 1, ERRO,
+                                cfg.get("orchestrator_missing_message",
+                                        "arquivo ausente para verificação de referências cruzadas")))
+
+    for fc in cfg.get("file_checks", []):
+        rel = fc["file"]
+        label = fc.get("label", rel)
+        text = _read(root, rel)
+        if not text:
+            findings.append(Finding(rule, rel, 1, ERRO,
+                                    _msg(fc.get("missing_file_message", f"arquivo ausente: {rel}"), label=label, file=rel)))
+            continue
+        for req in fc.get("required_all", []):
+            if not _check_required_all(text, req, label):
+                findings.append(Finding(rule, rel, 1, ERRO, _msg(req["message"], label=label, file=rel)))
+    return findings
+
+
+def collect_architecture_findings(
+    root: Path,
+    manifest_path: Path | None = None,
+) -> list[Finding]:
+    root = root.resolve()
+    try:
+        manifest = load_manifest(root, manifest_path=manifest_path)
+    except Exception as exc:  # noqa: BLE001 - falha de manifesto deve ser reportada como ERRO R12
+        return [Finding(RULE, DEFAULT_MANIFEST_REL, 1, ERRO,
+                        f"falha ao carregar manifesto de arquitetura: {exc}")]
+
+    findings: list[Finding] = []
+    findings.extend(_findings_inventory(root, manifest))
+    findings.extend(_findings_prompt_architect_routed(root, manifest))
+    findings.extend(_findings_naming(root, manifest))
+    findings.extend(_findings_canonical_anchors(root, manifest))
+    findings.extend(_findings_cross_references(root, manifest))
     # Ordenação estável para saída determinística.
     return sorted(findings, key=lambda f: (f.rule, f.arquivo, f.linha, f.severidade, f.msg))
 
@@ -248,12 +405,14 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Validador estático de contrato de arquitetura.")
     ap.add_argument("--root", type=Path, default=Path.cwd(), help="raiz do repo (default: cwd)")
     ap.add_argument("--verbose", action="store_true", help="imprime resumo")
+    ap.add_argument("--manifest", type=Path, default=None,
+                    help=f"caminho do manifesto (default: {DEFAULT_MANIFEST_REL} sob --root)")
     args = ap.parse_args()
     root = args.root.resolve()
     if not root.is_dir():
         print(f"ERRO   raiz inexistente: {root}", file=sys.stderr)
         return 1
-    findings = collect_architecture_findings(root)
+    findings = collect_architecture_findings(root, manifest_path=args.manifest)
     for f in findings:
         print(format_finding(f))
     erros = sum(1 for f in findings if f.severidade == ERRO)

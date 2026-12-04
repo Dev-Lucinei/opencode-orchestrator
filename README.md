@@ -114,12 +114,15 @@ Recomendação: em scripts, docs e configurações portáveis, use essas variáv
 
 ## CI / Quality Gates (P0)
 
+Fonte canônica da matriz de gates (comandos, superfícies Makefile/pre-commit/CI, blocking/best-effort e evidências): [`docs/ARCHITECTURE.md` §5.3 — Matriz canônica de gates P0 (W5-min)](docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min). Este README mantém apenas um resumo operacional; não duplique regra normativa aqui.
+
 O workflow de CI está versionado em `.github/workflows/ci.yml`; push/ativação remota no GitHub é ação **Classe C** e exige gates binários (autorização, secret-scan, CI P0 verde). Checklist: [`docs/PUBLISHING_CLASS_C.md`](docs/PUBLISHING_CLASS_C.md). Este repositório não promete CI remoto ativo apenas pela presença do arquivo versionado.
 
-Gates P0 canônicos (mesmos comandos usados no workflow):
+Resumo de comandos (detalhes e política na matriz canônica):
 
 ```bash
-python3 scripts/lint_prompts.py --root . --verbose --sot-manifest references/sot-manifest.json --portable
+# lint_prompts com skips: R12/R13/SoT validados como gates nomeados separados (observabilidade, sem dupla execução)
+python3 scripts/lint_prompts.py --root . --verbose --portable --skip-r12 --skip-r13 --skip-sot
 shellcheck -x install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh
 python3 scripts/validate-architecture-contract.py --root . --verbose
 python3 scripts/validate-skills.py --root . --verbose
@@ -127,15 +130,15 @@ python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
 python3 -m pytest -q
 ```
 
-Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI. O escopo canônico de ShellCheck é `install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (mesmo conjunto em Makefile, pre-commit e CI). O gate `shellcheck` exige `shellcheck` instalado localmente (ubuntu-latest já inclui; localmente: `apt-get install shellcheck` ou `pip install shellcheck-py`).
+Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI. O escopo canônico de ShellCheck é `install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (mesmo conjunto em Makefile, pre-commit e CI). O gate `shellcheck` exige `shellcheck` instalado localmente (ubuntu-latest já inclui; localmente: `apt-get install shellcheck` ou `pip install shellcheck-py`). Validadores de contrato DP-4/A-013 (`validate-contract-schemas.py`, `validate-subagent-summary.py`) estão em **report-only** (CI `continue-on-error` + `make validate-contracts`; pre-commit não bloqueante); promoção a bloqueante após evidência de baixo ruído. Ver matriz canônica.
 
 ### Pre-commit (P0 local, paridade com CI)
 
-O hook versionado `scripts/githooks/pre-commit` executa um subset P0 crítico com comportamento determinístico:
+Detalhes e política na matriz canônica: [`docs/ARCHITECTURE.md` §5.3](docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min). O hook versionado `scripts/githooks/pre-commit` executa o subset P0 com comportamento determinístico:
 
 - `shellcheck -x install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (bloqueia se ausente/falha)
 - `gitleaks protect --staged --redact --exit-code 1` (bloqueia em falha; se ausente, aviso acionável com versão pinada/bootstrap e não bloqueia por onboarding — ver seção P2)
-- `python3 scripts/lint_prompts.py --root .`
+- `python3 scripts/lint_prompts.py --root . --skip-r12 --skip-r13 --skip-sot` (R12/R13/SoT como gates nomeados separados; sem dupla execução)
 - `python3 scripts/validate-architecture-contract.py --root .`
 - `python3 scripts/validate-skills.py --root .`
 - `python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json`

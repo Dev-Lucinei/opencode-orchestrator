@@ -16,12 +16,16 @@ Além dessas verificações, o linter invoca `validate-architecture-contract.py`
 (R12, contrato de arquitetura) e `validate-skills.py` (R13, skills gate:
 estrutura/frontmatter de `skills/*/SKILL.md` e mapeamento em README/AGENTS/
 orchestrator/skills/README). Falhas são reportadas como ERRO e bloqueiam o commit.
+Para evitar dupla execução quando R12/R13/SoT rodam como gates nomeados separados
+(CI/pre-commit), use `--skip-r12`, `--skip-r13` e/ou `--skip-sot`; o comportamento
+padrão (sem skips) permanece inalterado.
 
 ```bash
 python3 $OPENCODE_HOME/scripts/lint_prompts.py                 # usa o diretorio atual
 python3 $OPENCODE_HOME/scripts/lint_prompts.py --root /caminho # aponta para outra copia
 python3 $OPENCODE_HOME/scripts/lint_prompts.py --verbose       # imprime o resumo
 python3 $OPENCODE_HOME/scripts/lint_prompts.py --sot-manifest references/sot-manifest.json
+python3 $OPENCODE_HOME/scripts/lint_prompts.py --root . --verbose --skip-r12 --skip-r13 --skip-sot  # evita duplicação quando R12/R13/SoT rodam como gates separados
 ```
 
 O codigo de saida e 0 quando nao ha ERRO e 1 quando ha pelo menos um ERRO. Os
@@ -31,7 +35,10 @@ valida as fontes canonicas externas sem atualiza-las.
 ## `validate-architecture-contract.py`
 
 Validador estático (somente leitura) dos invariantes de contrato de arquitetura
-do Orchestrator. Verifica, com âncoras estruturadas:
+do Orchestrator. Consome o manifesto declarativo versionado
+[`contracts/architecture-anchors.v1.json`](../contracts/architecture-anchors.v1.json)
+(fonte canônica das âncoras/inventário/checks; GAP-04 Inc 1, paridade 1:1) e
+verifica, com âncoras estruturadas:
 
 - inventário de 17 prompts `*.md` na raiz (denylist de docs), incluindo
   `orchestrator-agent.md` e 16 subagentes; `explore.md`/`general.md` não devem
@@ -40,16 +47,19 @@ do Orchestrator. Verifica, com âncoras estruturadas:
   especialistas) e listado em `README.md` e `docs/ARCHITECTURE.md`;
 - nomenclatura sem ambiguidade: não usar `Categoria B/C` como rótulo de destino;
   `Classe A/B/C` permanece reservada para autonomia;
-- presença de âncoras canônicas em SoTs (`fsm-orchestrator.md` §0/§1.1/§3.0/§3.1;
+- presença de âncoras canônicas em SoTs (`fsm-orchestrator.md` §0/§1.1/§1.2/§3.0/§3.1/§3.2;
   `delegacao-e-board.md` §4 D3);
-- referências cruzadas mínimas (boot matrix §1.1, delegação §4, contadores D4/R11).
+- referências cruzadas mínimas (boot matrix §1.1, cadência §1.2, rollback §3.2, delegação §4, contadores D4/R11).
 
 ```bash
 python3 scripts/validate-architecture-contract.py --root . --verbose
+# opcional: manifesto explícito
+python3 scripts/validate-architecture-contract.py --root . --manifest contracts/architecture-anchors.v1.json --verbose
 ```
 
 O código de saída é 0 quando não há ERRO e 1 quando há pelo menos um ERRO.
-Achados usam o formato `R12 arquivo:linha [SEVERIDADE] mensagem`.
+Achados usam o formato `R12 arquivo:linha [SEVERIDADE] mensagem`. O manifesto
+ausente/inválido é reportado como ERRO R12 determinístico.
 
 ## `validate-skills.py`
 
@@ -71,6 +81,22 @@ python3 scripts/validate-skills.py --root . --verbose
 O código de saída é 0 quando não há ERRO e 1 quando há pelo menos um ERRO.
 Achados usam o formato `R13 arquivo:linha [SEVERIDADE] mensagem`.
 
+## `validate-contract-schemas.py` (report-only, W5-min)
+
+Validador stdlib-only de contratos/schemas (DP-4, `delegation-plan`, `mission-contract`, `context-budget`, `ext-registry-event`). Política atual: **report-only em CI** (step `Contract validators (report-only)`, `continue-on-error: true`, em `p0-contracts`) + **Makefile target** (`make validate-contracts`); **pre-commit não bloqueante**. Governança report-only (owner, cadência de revisão, critérios objetivos de promoção a bloqueante): ver matriz canônica em [`docs/ARCHITECTURE.md` §5.3](../docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min) (fonte única; não duplicar norma aqui). Sinal estável: `python3 -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py`.
+
+```bash
+python3 scripts/validate-contract-schemas.py --type dp4-summary --input <path|-> [--strict] [--json]
+```
+
+## `validate-subagent-summary.py` (report-only, W5-min)
+
+Validador opcional de Resumo do Subagente (R1-R11, A-014/A-015). Política atual: **report-only em CI** (step `Contract validators (report-only)`, `continue-on-error: true`, em `p0-contracts`) + **Makefile target** (`make validate-contracts`); **pre-commit não bloqueante**. Governança report-only (owner, cadência de revisão, critérios objetivos de promoção a bloqueante): ver matriz canônica em [`docs/ARCHITECTURE.md` §5.3](../docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min) (fonte única; não duplicar norma aqui). Sinal estável: `python3 -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py`.
+
+```bash
+python3 scripts/validate-subagent-summary.py --input <path|->
+```
+
 ## Testes
 
 Testes unitários do validador de contrato de arquitetura (stdlib `unittest`,
@@ -86,57 +112,46 @@ temporárias, incluindo integração do linter com os validadores (R12/R13).
 
 ## `githooks/pre-commit`
 
-Hook pre-commit versionado. Ele executa `shellcheck` nos scripts shell
-(`install/*.sh scripts/githooks/*`), um scan de segredos com `gitleaks protect --staged --redact`
-quando `gitleaks` está disponível no `PATH`, e, em seguida, o linter de prompts, com
-`--root` apontado para a raiz do repo. Propaga o codigo de saida: falha em
-qualquer gate imprime o relatorio e bloqueia o commit. O hook nao roda harness,
-pytest, mypy, ruff, make nem pre-commit.
+Hook pre-commit versionado (subset P0, A-009/A-010/A-012). Fonte canônica da matriz de gates: [`docs/ARCHITECTURE.md` §5.3](../docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min) (não duplicar regra normativa aqui).
 
-Requisito local: `shellcheck` instalado e disponível no `PATH`. Se ausente, o
-hook falha com mensagem acionável (exit 1). Exemplo de instalação:
-`apt-get install shellcheck` ou `pip install shellcheck-py`.
+Escopo canônico de ShellCheck: `install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (mesmo conjunto em Makefile e CI).
 
-```bash
-shellcheck -x install/*.sh scripts/githooks/*
-```
+Gates executados pelo hook, nesta ordem:
 
-Scan de segredos (opcional no pre-commit, determinístico no CI): se `gitleaks`
-estiver instalado, o hook executa `gitleaks protect --staged --redact --exit-code 1`;
-se ausente, emite aviso e não bloqueia. Execução local completa:
+1. `shellcheck -x install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` — bloqueia se `shellcheck` ausente ou em falha.
+2. `gitleaks protect --staged --redact --exit-code 1` — bloqueia em falha; se `gitleaks` ausente, emite AVISO determinístico acionável (versão pinada/bootstrap) e **não bloqueia por onboarding** (gate determinístico permanece no CI).
+3. `python3 scripts/lint_prompts.py --root . --skip-r12 --skip-r13 --skip-sot` (R12/R13/SoT validados como gates nomeados abaixo; sem dupla execução)
+4. `python3 scripts/validate-architecture-contract.py --root .`
+5. `python3 scripts/validate-skills.py --root .`
+6. `python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json`
+7. `pytest -q` — **opcional**; desabilitado por padrão. Habilite com `PRECOMMIT_FULL=1`.
+
+O hook é somente-leitura e propaga o código de saída: falha em qualquer gate bloqueante imprime o relatório e bloqueia o commit. Não roda harness, mypy, ruff, make nem `pre-commit` framework.
 
 ```bash
-VER="8.30.1"
-mkdir -p /tmp/opencode/gitleaks
-curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz" -o /tmp/opencode/gitleaks/gitleaks.tar.gz
-tar -xzf /tmp/opencode/gitleaks/gitleaks.tar.gz -C /tmp/opencode/gitleaks gitleaks
-/tmp/opencode/gitleaks/gitleaks detect --source . --redact --exit-code 1
+# Execução equivalente ao hook
+bash scripts/githooks/pre-commit
+# ou
+make precommit
+# Com pytest
+PRECOMMIT_FULL=1 bash scripts/githooks/pre-commit
 ```
 
-### Ativacao
-
-O hook e ativado pelo proprio git, com a chave local `core.hooksPath`. Nada e
-copiado para `.git/hooks/`, e os arquivos `.sample` que ja estavam la permanecem
-intactos.
+### Ativação
 
 ```bash
-git -C $OPENCODE_HOME/agent config --local core.hooksPath scripts/githooks
-git -C $OPENCODE_HOME/agent config --local --get core.hooksPath   # deve imprimir scripts/githooks
+git config --local core.hooksPath scripts/githooks
+git config --local --get core.hooksPath   # deve imprimir scripts/githooks
 ```
 
-Depois da ativacao, todo `git commit` no repo A passa pelos gates do hook (`shellcheck` + `gitleaks` quando disponível + `lint_prompts`).
-
-### Desativacao temporaria
+### Desativação temporária
 
 ```bash
-git -C $OPENCODE_HOME/agent config --local --unset core.hooksPath
+git config --local --unset core.hooksPath
 ```
 
-Reative com o comando de ativacao acima.
+Reative com o comando de ativação acima.
 
 ### Proibido: `--no-verify`
 
-`git commit --no-verify` (e as formas `-n`, `SKIP=...`) e proibido pela politica
-de commit gate deste workspace. Se o hook bloquear com exit 1, a saida literal
-do linter deve ser lida, a causa raiz corrigida e o commit refeito. Desativar o
-hook nao resolve o problema, apenas esconde o resultado da verificacao.
+`git commit --no-verify` (e as formas `-n`, `SKIP=...`) é proibido pela política de commit gate deste workspace. Se o hook bloquear, leia a saída literal, corrija a causa raiz e refaça o commit.

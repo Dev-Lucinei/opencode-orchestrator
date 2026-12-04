@@ -5,7 +5,8 @@
 - `tests/ext-registry-v1-smoke.jsonl` é fixture, não suíte executável. Pytest está configurado como gate (`python3 -m pytest -q`).
 
 ## Comandos verificados
-- Lint prompts: `python3 scripts/lint_prompts.py --root . --verbose` (flags: `--root`, `--verbose`, `--portable`). Exit 0 sem ERRO; AVISO não bloqueia.
+- Matriz canônica de gates P0 (fonte): [`docs/ARCHITECTURE.md` §5.3](docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min) — comandos, Makefile/pre-commit/CI, blocking/best-effort, evidências; validadores `validate-contract-schemas.py` e `validate-subagent-summary.py` estão em **report-only** (CI step `continue-on-error` + `make validate-contracts`; pre-commit não bloqueante), com promoção a bloqueante após evidência de baixo ruído.
+- Lint prompts: `python3 scripts/lint_prompts.py --root . --verbose` (flags: `--root`, `--verbose`, `--portable`, `--skip-r12`, `--skip-r13`, `--skip-sot`). Exit 0 sem ERRO; AVISO não bloqueia.
 - ShellCheck (escopo canônico A-009): `shellcheck -x install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (mesmo conjunto em Makefile, pre-commit e CI; requer `shellcheck` instalado).
 - Scan de segredos (P2, A-010): `gitleaks detect --source . --redact --exit-code 1` (CI: job `secret-scan`, gitleaks `8.30.1` pinado). Local: binário em `/tmp` sem sudo ou `GITLEAKS_BIN`; pre-commit usa `GITLEAKS_BIN`/`PATH`/`/tmp/opencode/gitleaks/gitleaks`, e se ausente emite aviso determinístico acionável (não bloqueia por onboarding); gate determinístico permanece no CI.
 - Pre-commit versionado (A-012, subset P0): `scripts/githooks/pre-commit` executa shellcheck, gitleaks protect (se disponível), `lint_prompts`, `validate-architecture-contract`, `validate-skills`, `validate-sot-manifest`; `pytest -q` opcional com `PRECOMMIT_FULL=1`. `make precommit` alinha com o hook. Política do hook proíbe `--no-verify`. Ative com `git config core.hooksPath scripts/githooks`.
@@ -36,4 +37,5 @@
 
 ## Publicação (Classe C)
 - `git push`, `gh repo create`, configurar remote e ações de publicação/ativação remota exigem autorização explícita do mantenedor e gates binários PASS (autorização, secret-scan limpo, CI P0 verde, branch protection verificada/[LACUNA], escopo declarado, sem `--no-verify`). **Nenhuma ação executável sem gate.**
+- **Formato de autorização/decisão:** coletar autorizações e decisões do mantenedor em chat preferencialmente via ferramenta interativa `question` do OpenCode, com opções selecionáveis; marcar a opção recomendada com sufixo `(Recomendado)`. Evitar reautorização por formato livre.
 - Checklist obrigatório: [`docs/PUBLISHING_CLASS_C.md`](docs/PUBLISHING_CLASS_C.md). Runbook rollout/rollback/smoke: [`docs/RUNBOOK_ROLLOUT_ROLLBACK.md`](docs/RUNBOOK_ROLLOUT_ROLLBACK.md).

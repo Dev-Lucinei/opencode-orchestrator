@@ -2,6 +2,92 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-04 — Correção A+B1+B2 (schema R12, governança report-only, anti-drift matriz)
+
+### Added
+- `schemas/architecture-anchors.v1.schema.json`: schema formal (JSON Schema draft 2020-12) do manifesto `contracts/architecture-anchors.v1.json` (A1).
+- `scripts/validate-gates-matrix.py`: validador anti-drift matriz §5.3 vs Makefile/CI/pre-commit, report-only/local (B1).
+- `tests/test_validate_gates_matrix.py`: cobertura positiva/negativa do validador anti-drift de matriz (B1).
+
+### Changed
+- `scripts/validate-architecture-contract.py`: validação estrutural leve do manifesto R12 (campos/tipos/shape), emitindo ERRO R12 determinístico em manifesto ausente, JSON inválido ou shape inválido (A1).
+- `tests/test_architecture_contract.py`: testes negativos para manifesto ausente, JSON inválido e shape inválido (A2).
+- `docs/ARCHITECTURE.md` §5.3: owner, cadência de revisão e critérios objetivos de promoção report-only→bloqueante para validadores de contrato; observabilidade report-only (logs CI step, revisão periódica owner, issue opcional) com `continue-on-error: true` mantido (A3, B2).
+- `scripts/README.md`: alinhado à governança report-only com referência à matriz canônica §5.3 como fonte única (A3).
+
+### Notes
+- Gates reportados verdes: lint 17/0/13, arch-contract R12 0/0, skills 10/0/0, sot-manifest OK 12+3, pytest 110 passed 3 subtests, shellcheck OK, validate-gates-matrix OK.
+
+## 2026-12-04 — GAP-04 Inc 1 (manifesto declarativo de âncoras R12)
+
+### Added
+- `contracts/architecture-anchors.v1.json`: manifesto declarativo versionado de âncoras/inventário/cross-refs R12 (fonte canônica; GAP-04 Inc 1).
+
+### Changed
+- `scripts/validate-architecture-contract.py`: refatorado para consumir o manifesto declarativo com paridade 1:1 (zero diff de findings no estado atual); CLI preservada (`--root --verbose`) e `--manifest` opcional aditivo; manifesto ausente/inválido falha explicitamente como ERRO R12 determinístico.
+- `tests/test_architecture_contract.py`: adiciona teste de paridade 1:1 (baseline repo atual e manifesto explícito).
+- `docs/ARCHITECTURE.md` e `scripts/README.md`: documentam manifesto `contracts/architecture-anchors.v1.json` e uso de `--manifest`.
+
+### Notes
+- Gates reportados verdes: lint 17/0/13, arch-contract R12 0/0, skills 10/0/0, sot-manifest OK 12+3, pytest 103 passed, shellcheck OK.
+
+## 2026-12-04 — GAP-02 Degrau A (defesa em profundidade @general/Classe C)
+
+### Changed
+- `orchestrator-agent.md`: reforça deny list `@general` com exigência de `mission_contract` completo em cenário não trivial e recusa explícita em ausência/incompletude; explicita separação Degrau A (documental/verificável) e Degrau B (`[LACUNA runtime]`); marca confirmação Classe C via `question` como controle Degrau A.
+- `references/contrato-missao-general.md`: adiciona escopo GAP-02 Degrau A/B, checklist de recusa/validação e exigência de deny list em `forbidden_actions`.
+- `docs/CONTROLS_MATRIX.md`: atualiza controles `@general`, Classe C e síntese GAP-02 com separação explícita Degrau A/Degrau B, evidências, lacunas e critérios de fechamento.
+- `docs/PUBLISHING_CLASS_C.md`: reforça G1 com coleta via `question` (opções selecionáveis + `(Recomendado)`) como Degrau A; proíbe tratar confirmação documental como enforcement runtime.
+- `docs/ARCHITECTURE.md`: alinha guardrail de deny list `@general` ao GAP-02 Degrau A com ponteiro para `CONTROLS_MATRIX.md`.
+- `references/sot-manifest.json`: atualiza hash/metadata após edição de SoT (`contrato-missao-general`).
+
+### Notes
+- GAP-02 Degrau A: controles documentais/verificáveis no repo (deny list, `mission_contract`, `question`, G1-G6, anti-inferência, evidência). Degrau B permanece `[LACUNA runtime]` (ACL/sandbox/tool enforcement, confirmação/bloqueio técnico UI/runtime, telemetria/budget enforcement, anti-bypass técnico) — sem claim de runtime enforcement.
+- Gates reportados verdes pelo usuário: lint 17/0/13, arch-contract R12 0/0, skills 10/0/0, sot-manifest OK 12+3, pytest 102 passed.
+
+## 2026-12-04 — GAP-06 (ADR modo install estável/snapshot)
+
+### Added
+- `docs/adr/ADR-001-install-stable-snapshot.md`: ADR proposta para modo de instalação `dev|stable` snapshot, com `--status` read-only, rollback, compatibilidade dev↔stable, lacunas explícitas (origem do snapshot, assinatura/integridade, install-state) e plano futuro W6a/W6b/W6c (design, sem implementação).
+
+### Notes
+- GAP-06 registrado como decisão de design; nenhuma implementação de código realizada nesta entrega. `docs/proposals/dag_hibrida.md` não incluído.
+
+## 2026-12-03 — GAP-05 (validadores de contrato em report-only)
+
+### Changed
+- `Makefile`: adiciona target `validate-contracts` (pytest dos validadores DP-4/A-013) e inclui em `audit` como best-effort report-only; `.PHONY` atualizado.
+- `.github/workflows/ci.yml`: adiciona step `Contract validators (report-only)` em `p0-contracts` com `continue-on-error: true`.
+- `docs/ARCHITECTURE.md` §5.3: atualiza matriz para refletir validadores em report-only (CI/Makefile), pre-commit não bloqueante e promoção a bloqueante após evidência de baixo ruído.
+- `README.md`, `AGENTS.md`, `scripts/README.md`: documentação alinhada à política report-only dos validadores de contrato.
+
+### Notes
+- Sinal estável: `python3 -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py` (42 testes). Gates locais reportados verdes: lint 17/0/13, arch-contract R12 0/0, skills 10/0/0, sot-manifest OK 12+3, pytest 102 passed, shellcheck OK, make validate-contracts 42 passed.
+
+## 2026-12-03 — GAP-01 (matriz de controles Normativo/Verificável/Runtime-enforced)
+
+### Added
+- `docs/CONTROLS_MATRIX.md`: matriz GAP-01 com metodologia de classificação (Normativo/Verificável/Runtime-enforced), controles mínimos, referências cruzadas para gates P0 de `docs/ARCHITECTURE.md` §5.3, lacunas `[LACUNA runtime]` e próximos passos.
+
+### Changed
+- `docs/ARCHITECTURE.md` §5.3: ponteiro para `docs/CONTROLS_MATRIX.md` como referência de classificação por controle (GAP-01).
+
+## 2026-12-03 — W5-min (anti-drift gates P0 + fatia GAP-05)
+
+### Added
+- `docs/BACKLOG_W5_MIN_ANTI_DRIFT.md`: backlog W5-min com GAP-03/GAP-05, evidências e limites de escopo.
+- `docs/ARCHITECTURE.md` §5.3: matriz canônica de gates P0 (comando, Makefile/pre-commit/CI, blocking/best-effort, evidências) e status opcional/local+documentado para `validate-contract-schemas.py` e `validate-subagent-summary.py`.
+- `tests/test_lint_prompts.py`: cobertura CLI para `--skip-r12 --skip-r13 --skip-sot` e comportamento padrão sem skips.
+
+### Changed
+- `scripts/lint_prompts.py`: flags `--skip-r12`, `--skip-r13`, `--skip-sot` para evitar dupla execução quando R12/R13/SoT rodam como gates nomeados separados; comportamento padrão preservado.
+- `.github/workflows/ci.yml` e `scripts/githooks/pre-commit`: `lint_prompts` usa `--skip-r12 --skip-r13 --skip-sot`; R12/R13/SoT permanecem como gates nomeados separados (observabilidade preservada).
+- `README.md`, `AGENTS.md`, `scripts/README.md`: alinhados à matriz canônica §5.3; drift de `scripts/README.md` corrigido (pre-commit subset P0, escopo shellcheck canônico, gitleaks determinístico no CI).
+
+### Notes
+- Gates locais reportados verdes: lint 17/0/13; arch-contract R12 0/0; skills 10/0/0; sot-manifest OK 12+3; pytest 102 passed; shellcheck OK.
+- GAP-05: validadores de contrato/summary permanecem opcionais/local+documentados (sem promoção a bloqueante nesta fatia).
+
 ## 2026-12-03 — W4 (rollout/rollback/portabilidade + gate Classe C)
 
 ### Added
