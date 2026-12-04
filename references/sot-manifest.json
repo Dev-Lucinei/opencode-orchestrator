@@ -1,7 +1,7 @@
 {
   "manifest_version": "1.0",
   "schema_version": "1.0",
-  "generated_at": "2026-12-03T22:26:22Z",
+  "generated_at": "2026-12-04T00:05:52Z",
   "last_verified_at": "2026-12-03",
   "sots": [
     {
@@ -13,7 +13,7 @@
         "orchestrator-agent.md §3.1,§3.9,§5",
         "fsm-orchestrator.md §1,§4.3"
       ],
-      "sha256": "8919d7036e8620357972fc81d162523854726d14bafed3025c3999fc435548ac",
+      "sha256": "e6d2df7f354a1fd897be16c7f26918d8bcdb91e0ffa08d194efb7280aba85513",
       "owner": "orchestrator",
       "status": "active"
     },
@@ -26,7 +26,7 @@
         "orchestrator-agent.md §3.0,§3.9",
         "fsm-orchestrator.md §1"
       ],
-      "sha256": "92198588c21f2baa1782639f5d349393736440cb5d0839fdd3408d6863e07eb8",
+      "sha256": "b09d1a5243ac00e1eff96b0c4f9a5e48355a2abb7a45a8c31d05bc74387cc540",
       "owner": "orchestrator",
       "status": "active"
     },
@@ -38,7 +38,7 @@
       "required_by": [
         "orchestrator-agent.md §3.9"
       ],
-      "sha256": "414b83b271f8417c48b1380fa6825244026d29ff47084dd0ea54b3faf3e5677c",
+      "sha256": "37459413df1cdbfef7e50e8f1d59459706385e839a2d03af38186ec21201ef95",
       "owner": "orchestrator",
       "status": "active"
     },
@@ -63,7 +63,7 @@
         "orchestrator-agent.md §3.2",
         "fsm-orchestrator.md §1"
       ],
-      "sha256": "b14a9e9d6bee024b109905073e8c0b6da1edc1a7d8dab797ebab44e7aabaae6e",
+      "sha256": "f80a24fd699305712013410d38152e49b0d3423954f8f2cd140989f905310aa0",
       "owner": "orchestrator",
       "status": "active"
     },
@@ -119,7 +119,7 @@
       ],
       "owner": "orchestrator",
       "status": "active",
-      "sha256": "ef508b9c45c8decfc0156509ab481b3dc1a26d12519ffd4447db9c207491cc37"
+      "sha256": "95af1e4c5f12a81460dd30fb13acad5a79357324146b2ef007c3dc4f4cb97427"
     },
     {
       "id": "handoff-gestao",

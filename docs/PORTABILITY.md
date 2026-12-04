@@ -148,7 +148,7 @@ Comportamento esperado:
 ## 7. Skills empacotadas e excluídas (S3 parcial)
 
 ### Incluídas no repo (`skills/`)
-As 7 skills abaixo são empacotadas no repo (provenance declarada, licença MIT declarada):
+As 10 skills abaixo são empacotadas no repo (provenance declarada, licença MIT declarada):
 
 - `critica-construtiva`
 - `external-agent-consultation`
@@ -156,7 +156,6 @@ As 7 skills abaixo são empacotadas no repo (provenance declarada, licença MIT 
 - `knowledge-graph-extractor`
 - `monitor-opencode`
 - `notas-revisao-tecnica`
-- `psio-diagnostico-iterativo`
 
 ### Excluídas do repo público
 Por decisão do mantenedor, as skills abaixo **não são empacotadas** e não devem ser copiadas para `skills/`, nem referenciadas como empacotadas:

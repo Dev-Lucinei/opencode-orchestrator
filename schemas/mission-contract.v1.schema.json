@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencode-orchestrator.local/schemas/mission-contract.v1.schema.json",
+  "title": "MissionContractV1",
+  "description": "Contrato de missão para delegação @general (A-013/BL-014). Reflete references/contrato-missao-general.md e references/delegacao-e-board.md §1. Aliases v1: objetivo/objective.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "skill_path",
+    "allowed_inputs",
+    "expected_outputs",
+    "forbidden_actions",
+    "local_validation_required",
+    "expected_evidence"
+  ],
+  "properties": {
+    "objetivo": { "type": "string", "minLength": 1 },
+    "objective": { "type": "string", "minLength": 1 },
+    "skill_path": { "type": "string" },
+    "allowed_inputs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "expected_outputs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "forbidden_actions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "local_validation_required": { "type": "boolean" },
+    "expected_evidence": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "anyOf": [
+    { "required": ["objective"] },
+    { "required": ["objetivo"] }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencode-orchestrator.local/schemas/context-budget.v1.schema.json",
+  "title": "ContextBudgetV1",
+  "description": "Contrato de orçamento de contexto por subtarefa/delegação (A-013/BL-008). Reflete references/delegacao-e-board.md §1 e references/orcamento-contexto-adaptativo.md.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["class", "max_input_tokens_est", "max_output_tokens_est", "priority_evidence", "truncation_policy"],
+  "properties": {
+    "class": {
+      "type": "string",
+      "enum": ["C0", "C1", "C2", "C3", "C4", "C5", "C6"]
+    },
+    "max_input_tokens_est": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "max_output_tokens_est": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "priority_evidence": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "truncation_policy": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

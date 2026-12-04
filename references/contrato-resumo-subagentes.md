@@ -38,10 +38,11 @@ O `prompt-architect` preserva sua forma canônica de um único artefato: o resum
 - **R5.** `decisão pendente` é obrigatório quando houver aceite ou decisão externa pendente (ex.: aceite do PO). Recomendado em `blocked`/`partial`.
 - **R6.** Use `[LACUNA]` para qualquer dado ausente, incerto ou não verificável; nunca infira silenciosamente nem complete com plausibilidade.
 - **R7.** Reentrega idempotente = novo registro. Uma reemissão do resumo NÃO altera efeitos já persistidos; cada emissão é um registro independente e o consumidor deduplica.
-- **R8 (BL-008, opcional/condicional).** Campos `contexto_classe`, `budget_estimado`, `truncamento`, `evidencia_critica_preservada`, `itens_omitidos_resumo` são **opcionais** para compatibilidade, mas **recomendados** em delegações C5, tarefas C2-C4/C6, ou quando houver omissão de contexto. Política: `$OPENCODE_HOME/references/orcamento-contexto-adaptativo.md`.
-- **R9 (BL-008).** Se `truncamento:aplicado`, `itens_omitidos_resumo` deve ser não vazio (o que foi omitido, motivo, como recuperar). Se desconhecido, usar `[LACUNA]` e `status` não pode ser `done` sem justificativa explícita.
+- **R8 (BL-008, opcional/condicional).** Campos `contexto_classe`, `budget_estimado`, `truncamento`, `evidencia_critica_preservada`, `itens_omitidos_resumo` são **opcionais** para compatibilidade, mas **recomendados** em delegações C5, tarefas C2-C4/C6, ou quando houver omissão de contexto. **A-014:** quando `truncamento=aplicado`, os campos R8-R10 tornam-se **obrigatórios/consistentes**: `contexto_classe`, `budget_estimado`, `evidencia_critica_preservada` e `itens_omitidos_resumo` devem estar presentes e não vazios; `evidencia_critica_preservada` não pode ser `nao`. Política: `$OPENCODE_HOME/references/orcamento-contexto-adaptativo.md`.
+- **R9 (BL-008).** Se `truncamento:aplicado`, `itens_omitidos_resumo` deve ser não vazio (o que foi omitido, motivo, como recuperar). P0-P2 não podem ser truncados silenciosamente: `evidencia_critica_preservada=nao` ou indicação de omissão de P0/P1/P2 em `itens_omitidos_resumo` invalida o resumo (gate checkável A-014, heurístico; `[LACUNA processual]` para semântica fina). Se desconhecido, usar `[LACUNA]` e `status` não pode ser `done` sem justificativa explícita.
 - **R10 (BL-008).** `budget_estimado`/contagem de tokens pode usar proxy declarado (`[PREMISSA] tokens_est=ceil(chars/4)`) ou `[LACUNA]` quando telemetria indisponível. Não inventar medição runtime.
-- **R11 (BL-014).** O Orchestrator valida o resumo contra R1-R10. Resumo ausente/inválido ⇒ re-delegar **1x** pedindo correção; persistindo, escalar ao usuário com evidência da falha de contrato. Re-delegação é separada de retry técnico e de ativação de skill/PSIO (SoT contadores: `fsm-orchestrator.md §3.1`); não altera efeitos já persistidos (R7).
+- **R11 (BL-014).** O Orchestrator valida o resumo contra R1-R11 e gates adicionais checkáveis (A-014/A-015) quando aplicáveis. Resumo ausente/inválido ⇒ re-delegar **1x** pedindo correção; persistindo, escalar ao usuário com evidência da falha de contrato. Re-delegação é separada de retry técnico e de ativação de skill/PSIO (SoT contadores: `fsm-orchestrator.md §3.1`); não altera efeitos já persistidos (R7).
+- **A-015 (gate checkável adicional, segurança externa).** Evidência externa deve ser rotulada `externa_nao_validada` até validação local; após validação local, `confirmada_localmente` com ref `file:`/`cmd:`/`test:`. Se o resumo contiver `externa_nao_validada` e `status=done` sem `confirmada_localmente` registrada, o validador falha. Heurístico, baixo falso positivo preferido; limites `[LACUNA processual]` (não detecta toda inferência semântica de validação).
 
 ## Metadados observáveis opcionais (extensão compatível, não-envelope)
 
@@ -71,7 +72,7 @@ Campos abaixo são **opcionais** e NÃO alteram enums/status/envelope da spec up
 
 ## Mapeamento de saídas de domínio de skills (R1)
 
-Quando um delegado executar skill com formato próprio (ex.: `psio-diagnostico-iterativo`, `critica-construciva`), deve entregar a saída de domínio seguida do bloco `## Resumo do Subagente` canônico (nunca dentro de fence que inviabilize parsing), mapeando o estado para `{done, blocked, partial}`:
+Quando um delegado executar skill com formato próprio (ex.: `critica-construciva` em Modo Crítica ou Modo Diagnóstico/PSIO), deve entregar a saída de domínio seguida do bloco `## Resumo do Subagente` canônico (nunca dentro de fence que inviabilize parsing), mapeando o estado para `{done, blocked, partial}`:
 
 | Situação / saída de domínio | `status` canônico | Observação |
 |---|---|---|

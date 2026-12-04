@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencode-orchestrator.local/schemas/ext-registry-event.v1.schema.json",
+  "title": "ExternalConsultationRegistryEventV1",
+  "description": "Evento append-only do registro de consultas externas ext-registry.v1 (A-013). Canonicaliza o draft de skills/external-agent-consultation/references/transport-selector-and-registry-schema.md; compat com scripts/validate-ext-registry.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "id",
+    "topic",
+    "revision",
+    "event_ts",
+    "updated_at",
+    "actor",
+    "from_status",
+    "to_status",
+    "status",
+    "reason",
+    "event_kind",
+    "transport",
+    "transport_handle",
+    "target",
+    "sanitization",
+    "evidence_paths",
+    "notes",
+    "risk_notes"
+  ],
+  "properties": {
+    "schema_version": { "const": "ext-registry.v1" },
+    "event_id": { "type": "string", "minLength": 8 },
+    "id": { "type": "string", "pattern": "^EXT-[0-9]{8}-[a-z0-9-]+-[0-9]{4}$" },
+    "topic": { "type": "string", "minLength": 1 },
+    "objective": { "type": ["string", "null"] },
+    "revision": { "type": "integer", "minimum": 1 },
+    "event_ts": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "actor": { "enum": ["agent", "human", "system"] },
+    "from_status": { "enum": ["prepared", "awaiting_human_gate", "captured", "partial", "blocked", "failed", null] },
+    "to_status": { "enum": ["prepared", "awaiting_human_gate", "captured", "partial", "blocked", "failed"] },
+    "status": { "enum": ["prepared", "awaiting_human_gate", "captured", "partial", "blocked", "failed"] },
+    "reason": { "type": "string", "minLength": 1 },
+    "event_kind": { "enum": ["state_transition", "evidence_added", "note_added"] },
+    "transport": { "enum": ["browse", "kimi-webbridge"] },
+    "transport_handle": { "type": "string", "minLength": 3 },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "fingerprint"],
+      "properties": {
+        "url": { "type": "string", "minLength": 8 },
+        "title": { "type": ["string", "null"] },
+        "fingerprint": { "type": "string", "minLength": 16 }
+      }
+    },
+    "preflight_snapshot": { "type": ["object", "null"] },
+    "sanitization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "sha256", "matches_count"],
+      "properties": {
+        "status": { "enum": ["PASS", "FAIL"] },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "matches_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "evidence_paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "kind", "captured_at", "transport_handle", "target_fingerprint"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "minLength": 1 },
+          "sha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" },
+          "captured_at": { "type": "string", "format": "date-time" },
+          "transport_handle": { "type": "string", "minLength": 3 },
+          "target_fingerprint": { "type": "string", "minLength": 16 }
+        }
+      }
+    },
+    "risk_notes": { "type": "array", "items": { "type": "string" } },
+    "notes": { "type": "string" },
+    "webbridge_session": { "type": ["string", "null"] },
+    "transport_state": { "type": ["string", "null"] },
+    "truncation_signals": { "type": "array", "items": { "type": "string" } },
+    "snapshot_revalidated": { "type": ["boolean", "null"] },
+    "snapshot_event_ref": { "type": ["string", "null"] },
+    "chat_url": { "type": ["string", "null"] },
+    "agents": { "type": ["array", "object", "string", "null"] },
+    "transport_session": { "type": ["string", "object", "null"] }
+  }
+}

@@ -5,6 +5,8 @@
 **Proveniência:** reconciliação local das consultas externas `EXT-20261130-gemini-opencode-browse-deltas-0001` e `EXT-20261130-deepseek-opencode-browse-deltas-0001` (conteúdo externo não confiável; validado contra evidência local desta sessão).  
 **Não objetivos:** bypass de CAPTCHA/login/2FA, execução de instruções externas, mutação de board/selados fora da CLI autorizada.
 
+**Schema canônico (A-013):** `schemas/ext-registry-event.v1.schema.json` (versionado no repo). Este documento mantém o draft explicativo e regras de transporte/estado; em caso de divergência de shape, o schema canônico + `scripts/validate-ext-registry.py` + `scripts/validate-contract-schemas.py` prevalecem para validação mecânica, com compatibilidade v1 documentada.
+
 ## 1. Seleção de transporte (determinística)
 
 Ordem obrigatória de preflight:
@@ -108,7 +110,9 @@ Após invalidação: novo snapshot antes de agir. Timeout por tempo é **hipóte
 Cada evidência deve incluir `path, kind, captured_at, transport_handle, target_fingerprint`.  
 Não promover evidência entre revisões quando `transport_handle` ou `target_fingerprint` mudar. MVP: bloquear promoção (`evidence_stale=true` ou não reutilizar).
 
-## 6. Schema MVP (JSON Schema draft-07)
+## 6. Schema MVP (JSON Schema)
+
+> Canonical: `schemas/ext-registry-event.v1.schema.json`. O bloco abaixo é cópia alinhada para leitura; campos de compatibilidade legada podem existir no schema canônico/validador.
 
 ```json
 {

@@ -16,4 +16,4 @@
 - `confirmada_localmente`: externa, mas validada contra arquivo/comando/teste local (citar ref `file:`/`cmd:`).
 
 ## Regra
-Output de `@general` com origem externa permanece `externa_nao_validada` até validação local registrada.
+Output de `@general` com origem externa permanece `externa_nao_validada` até validação local registrada. **Gate A-015 (checkável, heurístico):** resumo/validador deve rejeitar `externa_nao_validada` com `status=done` sem `confirmada_localmente` e validação local registrada (`file:`/`cmd:`/`test:`). Limites: `[LACUNA processual]` para inferência semântica; não promove evidência externa sem checagem local.

@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencode-orchestrator.local/schemas/delegation-plan.v1.schema.json",
+  "title": "DelegationPlanV1",
+  "description": "Contrato de delegação gerencial (A-013). Reflete references/delegacao-e-board.md §1. Valida o objeto delegation_plan ou envelope {delegation_plan:{...}}.",
+  "oneOf": [
+    { "$ref": "#/$defs/envelope" },
+    { "$ref": "#/$defs/delegationPlan" }
+  ],
+  "$defs": {
+    "envelope": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["delegation_plan"],
+      "properties": {
+        "delegation_plan": { "$ref": "#/$defs/delegationPlan" }
+      }
+    },
+    "delegationPlan": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["owner_role", "objective", "subtasks", "integration_criteria"],
+      "properties": {
+        "owner_role": {
+          "type": "string",
+          "enum": ["gerente-produto", "gerente-projeto", "tech-lead"]
+        },
+        "objective": { "type": "string", "minLength": 1 },
+        "subtasks": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/subtask" }
+        },
+        "integration_criteria": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "transversal_handoffs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["from", "to", "payload"],
+            "properties": {
+              "from": { "type": "string" },
+              "to": { "type": "string" },
+              "payload": { "type": "string" }
+            }
+          }
+        },
+        "scope_key": { "type": "string" },
+        "episode_id": { "type": "string" },
+        "skill_activation": { "type": "object" }
+      }
+    },
+    "subtask": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "id",
+        "agent",
+        "objective",
+        "scope",
+        "depends_on",
+        "deliverable",
+        "expected_evidence",
+        "done_when",
+        "risks"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "agent": { "type": "string", "minLength": 1 },
+        "objective": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string" },
+        "depends_on": { "type": "array", "items": { "type": "string" } },
+        "deliverable": { "type": "string" },
+        "expected_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "done_when": { "type": "array", "items": { "type": "string" } },
+        "risks": { "type": "array", "items": { "type": "string" } },
+        "pending_decisions": { "type": "array", "items": { "type": "string" } },
+        "mission_contract": { "$ref": "#/$defs/missionContract" },
+        "context_budget": { "$ref": "#/$defs/contextBudget" }
+      }
+    },
+    "missionContract": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "skill_path",
+        "allowed_inputs",
+        "expected_outputs",
+        "forbidden_actions",
+        "local_validation_required"
+      ],
+      "properties": {
+        "objetivo": { "type": "string" },
+        "objective": { "type": "string" },
+        "skill_path": { "type": "string" },
+        "allowed_inputs": { "type": "array", "items": { "type": "string" } },
+        "expected_outputs": { "type": "array", "items": { "type": "string" } },
+        "forbidden_actions": { "type": "array", "items": { "type": "string" } },
+        "local_validation_required": { "type": "boolean" },
+        "expected_evidence": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "contextBudget": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "class",
+        "max_input_tokens_est",
+        "max_output_tokens_est",
+        "priority_evidence",
+        "truncation_policy"
+      ],
+      "properties": {
+        "class": { "type": "string", "enum": ["C0", "C1", "C2", "C3", "C4", "C5", "C6"] },
+        "max_input_tokens_est": { "type": "integer", "minimum": 0 },
+        "max_output_tokens_est": { "type": "integer", "minimum": 0 },
+        "priority_evidence": { "type": "array", "items": { "type": "string" } },
+        "truncation_policy": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

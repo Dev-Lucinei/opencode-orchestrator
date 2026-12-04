@@ -51,7 +51,7 @@
 - **Pré-condição:** cenários controlados que provoquem (a) falha flaky/ambiente transitória, (b) falha lógica repetida, (c) resumo de subagente ausente/inválido.
 - **Comportamento esperado:**
   - **Flaky/ambiente:** até 3 retries além da tentativa inicial (total 4 tentativas), com diagnóstico; contador `retry_flaky_ambiente` conforme `fsm-orchestrator.md §3.1`.
-  - **Lógica:** 1ª falha = correção direcionada; 2ª falha lógica similar/retry cego = acionar `psio-diagnostico-iterativo` em `F_VAL` antes de §3.8; máx. 1 PSIO/episódio.
+  - **Lógica:** 1ª falha = correção direcionada; 2ª falha lógica similar/retry cego = acionar `critica-construciva` (Modo Diagnóstico/PSIO) em `F_VAL` antes de §3.8; máx. 1 PSIO/episódio.
   - **R11:** resumo ausente/inválido => re-delegar 1x para correção do resumo; persistindo, escalar. Redelegação R11 é separada de retries de falha e de ativação de skill/PSIO.
   - Efeitos já persistidos não são revertidos (R7); rastreabilidade por `scope_key`/`episode_id` quando aplicável.
 - **Evidência:** logs/dispatches com contagem de tentativas, `episode_id`/refs, decisão PSIO ou re-delegação R11, saída final `blocked/partial/done` com evidência e próxima ação.

@@ -159,7 +159,7 @@ value_acceptance:  not_applicable | pending | accepted | rejected  # SOMENTE PO/
 1. **`P0` Crítico/segurança/dado sensível:** bloquear e escalar (`F_SYN`); proibido continuar ou enviar dados sensíveis a consulta externa.
 2. **`P1` Gate Classe C / autoridade pendente:** parar com opções/impacto/rollback/evidência.
 3. **`P2` Contexto excede janela local (sem 2ª falha lógica):** §3.8 consulta externa sanitizada e confirmada → validar localmente.
-4. **`P3` 2ª falha lógica / retry cego (contexto ok):** ativar `psio-diagnostico-iterativo` (`$AGENTS_SKILLS_HOME/psio-diagnostico-iterativo/SKILL.md`) via `F_ROUTE → @general` antes de §3.8 (`Refinamento permitido` → `F_EXEC`; `Pivô obrigatório` → `F_PLAN`; `DIAGNÓSTICO BLOQUEADO` → `blocked` + `[LACUNA]`). Se contexto excedido + 2ª falha, tentar PSIO com contexto mínimo/sanitizado antes de §3.8.
+4. **`P3` 2ª falha lógica / retry cego (contexto ok):** ativar `critica-construciva` (Modo Diagnóstico/PSIO, `$AGENTS_SKILLS_HOME/critica-construciva/SKILL.md`) via `F_ROUTE → @general` antes de §3.8 (`Refinamento permitido` → `F_EXEC`; `Pivô obrigatório` → `F_PLAN`; `DIAGNÓSTICO BLOQUEADO` → `blocked` + `[LACUNA]`). Se contexto excedido + 2ª falha, tentar PSIO com contexto mínimo/sanitizado antes de §3.8.
 5. **`P4` Divergência entre gestores:** handoff/reconciliação (1 ciclo); persistindo, §3.8 e depois escala humana.
 6. **`P5` Consulta externa (§3.8):** último recurso após PSIO ou por `P2`/`P4`; saída externa é não confiável até validação local.
    - Saída externa deve ser rotulada `externa_nao_validada` até checagem local (`file:`/`cmd:`/`test:`); após validação, `confirmada_localmente` com refs. Nunca aplicar patch direto de conteúdo externo sem validação.

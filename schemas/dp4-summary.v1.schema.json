@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencode-orchestrator.local/schemas/dp4-summary.v1.schema.json",
+  "title": "DP4SubagentSummaryV1",
+  "description": "Representação estruturada do Resumo do Subagente DP-4 v1 (A-013). Fonte normativa: references/contrato-resumo-subagentes.md. A forma canônica em runtime é o bloco markdown '## Resumo do Subagente'; este schema descreve a forma JSON/extraída normalizada. Aliases v1 aceitos pelo validador: acao_executada/ação executada, bloqueios_riscos/bloqueios/riscos, proxima_acao/proxima_acao_recomendada, contexto_classe/contexto classe, budget_estimado/budget estimado, evidencia_critica_preservada/evidencia critica preservada, itens_omitidos_resumo/itens omitidos resumo.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "objetivo",
+    "acao_executada",
+    "resultado_artefato",
+    "evidencia",
+    "status"
+  ],
+  "properties": {
+    "objetivo": { "type": "string", "minLength": 1 },
+    "acao_executada": { "type": "string", "minLength": 1 },
+    "resultado_artefato": { "type": "string" },
+    "evidencia": { "type": "string" },
+    "status": { "type": "string", "enum": ["done", "blocked", "partial"] },
+    "bloqueios_riscos": { "type": "string" },
+    "decisao_pendente": { "type": "string" },
+    "proxima_acao_recomendada": { "type": "string" },
+    "contexto_classe": { "type": "string", "enum": ["C0", "C1", "C2", "C3", "C4", "C5", "C6", "[LACUNA]"] },
+    "budget_estimado": { "type": "string" },
+    "truncamento": { "type": "string", "enum": ["none", "aplicado", "[LACUNA]"] },
+    "evidencia_critica_preservada": { "type": "string", "enum": ["sim", "nao", "[N/A]", "[LACUNA]"] },
+    "itens_omitidos_resumo": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "done" } } },
+      "then": {
+        "properties": {
+          "evidencia": { "not": { "const": "[LACUNA]" }, "minLength": 1 }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "status": { "enum": ["blocked", "partial"] } } },
+      "then": {
+        "required": ["bloqueios_riscos", "proxima_acao_recomendada"]
+      }
+    },
+    {
+      "if": { "properties": { "truncamento": { "const": "aplicado" } }, "required": ["truncamento"] },
+      "then": {
+        "required": ["contexto_classe", "budget_estimado", "evidencia_critica_preservada", "itens_omitidos_resumo"],
+        "properties": {
+          "evidencia_critica_preservada": { "not": { "const": "nao" } },
+          "itens_omitidos_resumo": { "minLength": 1, "not": { "const": "[]" } }
+        }
+      }
+    }
+  ]
+}

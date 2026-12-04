@@ -70,7 +70,7 @@ Aplicável apenas quando **todos** os critérios forem verdadeiros:
 
 ## 5. Regras de truncamento
 
-1. **Truncar antes de falhar silenciosamente.** Omitir P5→P4 primeiro; nunca P0-P2 sem registro explícito.
+1. **Truncar antes de falhar silenciosamente.** Omitir P5→P4 primeiro; **nunca P0-P2**. Omissão/flag de truncamento de P0-P2 invalida o resumo (A-014, gate checkável/heurístico; `[LACUNA processual]` para semântica fina).
 2. **Janela.** Arquivos grandes: `grep` + leitura por trecho (`offset/limit`), não completo. Registrar path, intervalo e motivo.
 3. **Sumarização.** Resumir logs/saídas longas preservando exit code, contagens, erros-chave e paths. Não perder verificabilidade.
 4. **Histórico.** Manter objetivo atual, decisões, evidências, bloqueios, próxima ação; descartar redundância.

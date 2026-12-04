@@ -23,7 +23,7 @@ Protocolo detalhado: `references/debate-protocol.md`.
 
 1. **Verificar elegibilidade e P0 (OBRIGATÓRIO)**:
    - Confirmar gatilho verificável: `PSIO falhou/bloqueou` em P3, OU `bug crítico com hipóteses conflitantes` com evidência (`file:`/`cmd:`/`event:`/`mcp:`).
-   - **Nunca executar antes de PSIO quando P3 se aplica**. Se P3 aplicável e PSIO não executado, retornar `blocked` e apontar próxima ação para `$AGENTS_SKILLS_HOME/psio-diagnostico-iterativo/SKILL.md`.
+   - **Nunca executar antes de PSIO quando P3 se aplica**. Se P3 aplicável e PSIO não executado, retornar `blocked` e apontar próxima ação para `$AGENTS_SKILLS_HOME/critica-construciva/SKILL.md` (Modo Diagnóstico/PSIO).
    - **P0:** se houver dado sensível/segredo no material, ou envio externo não autorizado seria necessário, **bloquear** (`status: blocked`) e escalar conforme `references/fsm-orchestrator.md` P0. Não sanitizar por conta própria para "dar um jeito".
 
 2. **Controlar episódio e opt-in (OBRIGATÓRIO)**:

@@ -34,7 +34,7 @@ A skill é deliberadamente adversarial, mas não decide pelo usuário. Ela produ
 | Skill | Quando usar | Não confundir com `challenger-premortem` |
 |---|---|---|
 | `critica-construtiva` | Revisar artefato existente (texto, doc, spec, plano escrito) com forças, fraquezas e sugestões. | Premortem antecipa fracasso de opções/planos **antes** da execução ou da decisão; não é revisão editorial/estrutural de artefato pronto. |
-| `psio-diagnostico-iterativo` | Diagnosticar falha **após** tentativa executada, com causa raiz e pivô/refinamento. | Premortem atua **antes** da execução/compromisso; não classifica causa raiz de erro já ocorrido. |
+| `critica-construciva` (Modo Diagnóstico/PSIO) | Diagnosticar falha **após** tentativa executada, com causa raiz e pivô/refinamento. | Premortem atua **antes** da execução/compromisso; não classifica causa raiz de erro já ocorrido. |
 
 ## Behavior
 
@@ -173,12 +173,12 @@ Saída esperada: não ativar premortem; indicar G-H7 e sugerir `critica-construc
 ### Exemplo 3 — Falha pós-execução (não é premortem)
 
 Entrada: "A migração falhou em produção pela segunda vez."
-Saída esperada: não usar premortem como diagnóstico primário; direcionar para `psio-diagnostico-iterativo`.
+Saída esperada: não usar premortem como diagnóstico primário; direcionar para `critica-construciva` (Modo Diagnóstico/PSIO).
 
 ## References
 
 - `$OPENCODE_HOME/references/fsm-orchestrator.md` — guardas `G-H7/G-H8`, F_PLAN/F_VAL, precedência e rastreabilidade.
 - `$OPENCODE_HOME/references/contrato-resumo-subagentes.md` — contrato R1-R11 para `## Resumo do Subagente`.
 - `skills/critica-construciva/SKILL.md` — revisão de artefato (fronteira de não-confusão).
-- `skills/psio-diagnostico-iterativo/SKILL.md` — diagnóstico pós-falha (fronteira de não-confusão).
+- `skills/critica-construciva/SKILL.md` — Modo Diagnóstico/PSIO, diagnóstico pós-falha (fronteira de não-confusão).
 - Fonte de adaptação: `https://raw.githubusercontent.com/sandeco/reversa/main/agents/reversa-challenger/SKILL.md` (consultada em 2026-12-01).

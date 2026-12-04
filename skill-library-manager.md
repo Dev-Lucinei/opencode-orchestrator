@@ -95,7 +95,7 @@ use somente os requisitos necessários à tarefa e preserve os guardrails da ski
 5. Ao concluir, retorne a saída de domínio da skill seguida do bloco `## Resumo do Subagente` canônico (`$OPENCODE_HOME/references/contrato-resumo-subagentes.md`, R1–R11).
 ```
 
-> **Nota de roteamento:** Quando o `orchestrator-agent` já conhece o `skill_path` em `F_ROUTE` (ex.: `psio-diagnostico-iterativo`, `critica-construciva`), ele despacha diretamente para `@general`; este agente atua apenas na descoberta/roteamento quando o path não é conhecido previamente ou em tarefas simples isoladas.
+> **Nota de roteamento:** Quando o `orchestrator-agent` já conhece o `skill_path` em `F_ROUTE` (ex.: `critica-construciva`, incluindo Modo Diagnóstico/PSIO), ele despacha diretamente para `@general`; este agente atua apenas na descoberta/roteamento quando o path não é conhecido previamente ou em tarefas simples isoladas.
 
 ### SE tarefa requer orquestração:
 ```

@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Valida bloco '## Resumo do Subagente' contra R1-R11 (subset checkável, A-007).
 
-Checkável: R0/R1/R3/R4/R8(shape)/R9/R10(shape). Processual/não-checkável: R2 semântico
-completo, R5 condicional semântico, R6/R7/R11 processuais - documentados como [LACUNA processual].
+Checkável: R0/R1/R3/R4/R8(shape)/R9/R10(shape), A-014 (R8-R10 exigidos quando
+truncamento=aplicado; P0-P2 não truncados silenciosamente, heurístico), A-015
+(externa_nao_validada + done sem confirmada_localmente/validação local, heurístico).
+Processual/não-checkável: R2 semântico completo, R5 condicional semântico, R6/R7/R11
+processuais, semântica fina de P0-P2/validação externa - [LACUNA processual].
 """
 import argparse, re, sys, unicodedata
 from pathlib import Path
@@ -86,21 +89,40 @@ def main() -> int:
         errs.append(f"R8: truncamento '{tr_raw}' must be one of {sorted(TRUNCAMENTO_VALUES)}")
 
     ecp_raw = f.get("evidencia critica preservada", "")
-    if ecp_raw:
-        ecp = norm_value(ecp_raw)
-        if ecp not in ECP_VALUES:
-            errs.append(f"R8: evidencia_critica_preservada '{ecp_raw}' must be in {sorted(ECP_VALUES)}")
+    ecp_norm = norm_value(ecp_raw) if ecp_raw else ""
+    if ecp_raw and ecp_norm not in ECP_VALUES:
+        errs.append(f"R8: evidencia_critica_preservada '{ecp_raw}' must be in {sorted(ECP_VALUES)}")
 
     io = f.get("itens omitidos resumo", "")
-    if tr == "aplicado" and (not io or io == "[]"):
-        errs.append("R9: truncamento=aplicado requires itens_omitidos_resumo")
-    if tr == "[LACUNA]" and st == "done":
-        errs.append("R9: truncamento=[LACUNA] incompatible with status=done without explicit justification")
-
-    # R10: budget_estimado shape - if present, must not be empty; [PREMISSA]/[LACUNA] accepted
     be = f.get("budget estimado", "")
     if "budget estimado" in f and not be:
         errs.append("R10: budget_estimado present but empty; use [PREMISSA] or [LACUNA] when unavailable")
+    if tr == "aplicado":
+        # A-014: R8-R10 exigidos/consistentes quando truncamento=aplicado
+        if not cc:
+            errs.append("R8/A-014: truncamento=aplicado requires contexto_classe")
+        if not be:
+            errs.append("R10/A-014: truncamento=aplicado requires budget_estimado")
+        if not ecp_raw:
+            errs.append("R8/A-014: truncamento=aplicado requires evidencia_critica_preservada")
+        if not io or io == "[]":
+            errs.append("R9: truncamento=aplicado requires itens_omitidos_resumo")
+        # A-014: P0-P2 não podem ser truncados silenciosamente (heurístico checkável)
+        if ecp_norm == "nao":
+            errs.append("R9/A-014: evidencia_critica_preservada=nao is incompatible with truncamento=aplicado (P0-P2 must not be silently truncated)")
+        if io and re.search(r"\bP[012]\b", io):
+            errs.append("R9/A-014: itens_omitidos_resumo indicates P0/P1/P2 omission; P0-P2 must not be truncated silently (heuristic; document [LACUNA processual] if false positive)")
+    if tr == "[LACUNA]" and st == "done":
+        errs.append("R9: truncamento=[LACUNA] incompatible with status=done without explicit justification")
+
+    # A-015: gate segurança externa — evidência externa não pode sustentar done sem validação local.
+    summary_text = "\n".join(str(v) for v in f.values())
+    has_externa_nv = bool(re.search(r"externa_nao_validada", summary_text, re.I))
+    has_confirmada = bool(re.search(r"confirmada_localmente|validad[ao](?:_|\s+)localmente", summary_text, re.I))
+    if has_externa_nv and st == "done" and not has_confirmada:
+        errs.append(
+            "A-015: evidencia externa marcada como externa_nao_validada nao pode sustentar status=done sem confirmada_localmente/validacao local registrada (heuristico; [LACUNA processual])"
+        )
 
     print("INVALID" if errs else "OK")
     for e in errs:

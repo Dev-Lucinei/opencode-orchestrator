@@ -207,7 +207,8 @@ Fonte: [`../scripts/README.md`](../scripts/README.md) e arquivos em `scripts/`.
 | `scripts/lint_prompts.py` | Lint de frontmatter/referências de prompts `.md` da raiz; valida manifesto SoT antes de prompts |
 | `scripts/githooks/pre-commit` | Hook versionado que executa `lint_prompts.py` e bloqueia commit em erro |
 | `scripts/validate-sot-manifest.py` | Valida existência/SHA-256 de SoTs ativas; pode atualizar manifesto com `--update` |
-| `scripts/validate-subagent-summary.py` | Validador opcional de Resumo do Subagente (R1-R11) |
+| `scripts/validate-contract-schemas.py` | Validador stdlib de contratos/schemas A-013 (DP-4, delegation_plan, mission_contract, context_budget, ext-registry); inclui gates A-014/A-015 |
+| `scripts/validate-subagent-summary.py` | Validador opcional de Resumo do Subagente (R1-R11, A-014/A-015) |
 | `scripts/validate-ext-registry.py` | Validação de registro de consultas externas (EXT registry) |
 | `scripts/append-ext-registry-v1.py` | Append no registro de consultas externas (v1) |
 
@@ -215,14 +216,14 @@ Fonte: [`../scripts/README.md`](../scripts/README.md) e arquivos em `scripts/`.
 
 Skills em `$AGENTS_SKILLS_HOME/` são **payload de apoio**, não destino direto de delegação. O Orchestrator passa o caminho da skill; o delegado carrega apenas seções necessárias. Cópia integral só quando o contrato da skill exigir execução isolada e o orçamento permitir.
 
-No repositório (S3 parcial, 10 skills empacotadas, ver [`PORTABILITY.md`](PORTABILITY.md)): `challenger-premortem`, `clarify-requirements`, `critica-construtiva`, `debugger-debate`, `external-agent-consultation`, `kimi-webbridge`, `knowledge-graph-extractor`, `monitor-opencode`, `notas-revisao-tecnica`, `psio-diagnostico-iterativo`. Skills `grill-me` e `writing-for-agents` são excluídas do pacote público, mas podem existir localmente.
+No repositório (S3 parcial, 10 skills empacotadas, ver [`PORTABILITY.md`](PORTABILITY.md)): `challenger-premortem`, `clarify-requirements`, `critica-construtiva`, `debugger-debate`, `external-agent-consultation`, `kimi-webbridge`, `knowledge-graph-extractor`, `monitor-opencode`, `notas-revisao-tecnica`. (Nota: `critica-construciva` unifica Crítica + Diagnóstico/PSIO desde 2026-12-03). Skills `grill-me` e `writing-for-agents` são excluídas do pacote público, mas podem existir localmente.
 
 ## 7. Consulta externa e navegação browser
 
 - **Primário**: OpenCode `browse` (`tools.browse.*`).
 - **Fallback**: `kimi-webbridge` quando `browse` indisponível ou com limitação comprovada.
 - **Protocolo/gates**: `external-agent-consultation` para consulta web estruturada; respeitar P0-P5, sanitização e autorização de envio externo.
-- **Rótulo de confiança**: output externo/web é `externa_nao_validada` até validação local (`file:`/`cmd:`/`test:`); depois `confirmada_localmente`.
+- **Rótulo de confiança**: output externo/web é `externa_nao_validada` até validação local (`file:`/`cmd:`/`test:`); depois `confirmada_localmente`. Gate A-015 (checkável, heurístico): validador rejeita resumo `done` com `externa_nao_validada` sem `confirmada_localmente`/validação local registrada (`[LACUNA processual]` para semântica fina).
 - **Rastreabilidade**: registrar artefatos em `/tmp/opencode/external-consult/` ou path rastreável, conforme contrato operacional.
 
 ## 8. Convenções e guardrails
