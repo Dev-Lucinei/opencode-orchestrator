@@ -36,4 +36,5 @@
 
 ## Publicação (Classe C)
 - `git push`, `gh repo create`, configurar remote e ações de publicação/ativação remota exigem autorização explícita do mantenedor e gates binários PASS (autorização, secret-scan limpo, CI P0 verde, branch protection verificada/[LACUNA], escopo declarado, sem `--no-verify`). **Nenhuma ação executável sem gate.**
+- **Formato de autorização/decisão:** coletar autorizações e decisões do mantenedor em chat preferencialmente via ferramenta interativa `question` do OpenCode, com opções selecionáveis; marcar a opção recomendada com sufixo `(Recomendado)`. Evitar reautorização por formato livre.
 - Checklist obrigatório: [`docs/PUBLISHING_CLASS_C.md`](docs/PUBLISHING_CLASS_C.md). Runbook rollout/rollback/smoke: [`docs/RUNBOOK_ROLLOUT_ROLLBACK.md`](docs/RUNBOOK_ROLLOUT_ROLLBACK.md).
