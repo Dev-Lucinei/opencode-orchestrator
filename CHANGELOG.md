@@ -2,6 +2,20 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-04 — GAP-02 Degrau A (defesa em profundidade @general/Classe C)
+
+### Changed
+- `orchestrator-agent.md`: reforça deny list `@general` com exigência de `mission_contract` completo em cenário não trivial e recusa explícita em ausência/incompletude; explicita separação Degrau A (documental/verificável) e Degrau B (`[LACUNA runtime]`); marca confirmação Classe C via `question` como controle Degrau A.
+- `references/contrato-missao-general.md`: adiciona escopo GAP-02 Degrau A/B, checklist de recusa/validação e exigência de deny list em `forbidden_actions`.
+- `docs/CONTROLS_MATRIX.md`: atualiza controles `@general`, Classe C e síntese GAP-02 com separação explícita Degrau A/Degrau B, evidências, lacunas e critérios de fechamento.
+- `docs/PUBLISHING_CLASS_C.md`: reforça G1 com coleta via `question` (opções selecionáveis + `(Recomendado)`) como Degrau A; proíbe tratar confirmação documental como enforcement runtime.
+- `docs/ARCHITECTURE.md`: alinha guardrail de deny list `@general` ao GAP-02 Degrau A com ponteiro para `CONTROLS_MATRIX.md`.
+- `references/sot-manifest.json`: atualiza hash/metadata após edição de SoT (`contrato-missao-general`).
+
+### Notes
+- GAP-02 Degrau A: controles documentais/verificáveis no repo (deny list, `mission_contract`, `question`, G1-G6, anti-inferência, evidência). Degrau B permanece `[LACUNA runtime]` (ACL/sandbox/tool enforcement, confirmação/bloqueio técnico UI/runtime, telemetria/budget enforcement, anti-bypass técnico) — sem claim de runtime enforcement.
+- Gates reportados verdes pelo usuário: lint 17/0/13, arch-contract R12 0/0, skills 10/0/0, sot-manifest OK 12+3, pytest 102 passed.
+
 ## 2026-12-04 — GAP-06 (ADR modo install estável/snapshot)
 
 ### Added
