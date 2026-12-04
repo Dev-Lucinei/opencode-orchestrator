@@ -2,6 +2,24 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-03 — W3 + unificação de skills
+
+### Added
+- **A-013:** Schemas v1 e CLI stdlib `scripts/validate-contract-schemas.py` para `dp4-summary`, `delegation_plan`, `mission_contract`, `context_budget`, `ext-registry-event`; testes positivos/negativos.
+- **A-014:** Observabilidade mínima R8-R10 quando `truncamento=aplicado`; gate heurístico P0-P2 não truncados silenciosamente (`[LACUNA processual]` documentada).
+- **A-015:** Gate de segurança externa reforçado: `externa_nao_validada` até validação local; rejeição heurística para `status=done` sem confirmação local; rotulagem reforçada em refs/docs.
+
+### Changed
+- **Unificação de skills:** `skills/critica-construciva/SKILL.md` v2.0.0 passa a cobrir modo Crítica + modo Diagnóstico (PSIO canônico preservado: pivô/refinamento, DIAGNÓSTICO BLOQUEADO, >=2 validações + Plano B, C/CE/P/I/L, steel-man, etc.).
+- Mapeamentos R13 e refs normativas/operacionais/propostas atualizados; `references/sot-manifest.json` atualizado por mudanças legítimas de SoT.
+
+### Removed
+- **PSIO separado:** `skills/psio-diagnostico-iterativo/` removido (absorvido por `critica-construciva`).
+
+### Notes
+- Gates locais: pytest 100 passed; lint 17/0/13; skills 10/0/0; arch-contract R12 0/0; sot-manifest OK 12+3; shellcheck canônico OK.
+- `docs/proposals/dag_hibrida.md` permanece untracked (D4).
+
 ## 2026-12-03 — W2 (qualidade/segurança/portabilidade)
 
 ### Changed
