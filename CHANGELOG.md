@@ -2,6 +2,14 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-04 — GAP-06 (ADR modo install estável/snapshot)
+
+### Added
+- `docs/adr/ADR-001-install-stable-snapshot.md`: ADR proposta para modo de instalação `dev|stable` snapshot, com `--status` read-only, rollback, compatibilidade dev↔stable, lacunas explícitas (origem do snapshot, assinatura/integridade, install-state) e plano futuro W6a/W6b/W6c (design, sem implementação).
+
+### Notes
+- GAP-06 registrado como decisão de design; nenhuma implementação de código realizada nesta entrega. `docs/proposals/dag_hibrida.md` não incluído.
+
 ## 2026-12-03 — GAP-05 (validadores de contrato em report-only)
 
 ### Changed
