@@ -73,7 +73,8 @@ else
   echo "  mkdir -p /tmp/opencode/gitleaks && curl -sSfL \"https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION_PIN}/gitleaks_${GITLEAKS_VERSION_PIN}_linux_x64.tar.gz\" -o /tmp/opencode/gitleaks/gitleaks.tar.gz && tar -xzf /tmp/opencode/gitleaks/gitleaks.tar.gz -C /tmp/opencode/gitleaks gitleaks && chmod +x /tmp/opencode/gitleaks/gitleaks" >&2
 fi
 
-run_gate "lint_prompts" "$PYTHON" scripts/lint_prompts.py --root "$toplevel"
+# lint_prompts com skips para R12/R13/SoT: esses gates rodam nomeados abaixo (observabilidade) sem dupla execução.
+run_gate "lint_prompts" "$PYTHON" scripts/lint_prompts.py --root "$toplevel" --skip-r12 --skip-r13 --skip-sot
 run_gate "validate-architecture-contract" "$PYTHON" scripts/validate-architecture-contract.py --root "$toplevel"
 run_gate "validate-skills" "$PYTHON" scripts/validate-skills.py --root "$toplevel"
 run_gate "validate-sot-manifest" "$PYTHON" scripts/validate-sot-manifest.py --manifest references/sot-manifest.json

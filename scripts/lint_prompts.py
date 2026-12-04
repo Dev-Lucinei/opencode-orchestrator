@@ -11,6 +11,7 @@ altera o codigo de saida.
 
 Uso:
     python3 scripts/lint_prompts.py [--root DIR] [--verbose] [--portable] [--sot-manifest PATH]
+    python3 scripts/lint_prompts.py --root . --verbose --skip-r12 --skip-r13 --skip-sot
 """
 
 from __future__ import annotations
@@ -354,6 +355,15 @@ def main() -> int:
                     help="caminho do manifesto SoT; se omitido, resolve em "
                          "OPENCODE_HOME/references/sot-manifest.json com fallback "
                          "em <root>/references/sot-manifest.json")
+    ap.add_argument("--skip-r12", action="store_true",
+                    help="pula checa_contrato_arquitetura (R12); útil quando o validador "
+                         "roda como gate nomeado separado para evitar duplicação")
+    ap.add_argument("--skip-r13", action="store_true",
+                    help="pula checa_skills (R13); útil quando o validador roda como gate "
+                         "nomeado separado para evitar duplicação")
+    ap.add_argument("--skip-sot", action="store_true",
+                    help="pula checa_fontes_canonicas/validação SoT (R01/R02); útil quando "
+                         "validate-sot-manifest roda como gate nomeado separado")
     args = ap.parse_args()
 
     root: Path = args.root
@@ -362,8 +372,10 @@ def main() -> int:
         return 1
 
     rel = Relatorio()
-    sot_manifest = checa_fontes_canonicas(rel, root=root, portable=args.portable,
-                                          sot_manifest=args.sot_manifest)
+    sot_manifest = args.sot_manifest or resolve_sot_manifest(root)
+    if not args.skip_sot:
+        sot_manifest = checa_fontes_canonicas(rel, root=root, portable=args.portable,
+                                              sot_manifest=args.sot_manifest)
     prompts = sorted(
         p for p in root.glob("*.md")
         if p.is_file() and p.name not in ROOT_DOCS_DENYLIST
@@ -400,8 +412,10 @@ def main() -> int:
         for nome, numero, _ in citantes_seal:
             rel.aviso("R10", nome, numero, "citante de --seal sem dono declarado")
 
-    checa_contrato_arquitetura(rel, root=root)
-    checa_skills(rel, root=root)
+    if not args.skip_r12:
+        checa_contrato_arquitetura(rel, root=root)
+    if not args.skip_r13:
+        checa_skills(rel, root=root)
     checa_quarentena_proposals(rel, root=root, prompts=prompts)
 
     rel.imprime()

@@ -205,12 +205,28 @@ Fonte: [`../scripts/README.md`](../scripts/README.md) e arquivos em `scripts/`.
 | Script | Finalidade |
 |---|---|
 | `scripts/lint_prompts.py` | Lint de frontmatter/referências de prompts `.md` da raiz; valida manifesto SoT antes de prompts |
-| `scripts/githooks/pre-commit` | Hook versionado que executa `lint_prompts.py` e bloqueia commit em erro |
+| `scripts/githooks/pre-commit` | Hook versionado do subset P0 (shellcheck, gitleaks protect opcional, lint, validate-architecture-contract, validate-skills, validate-sot-manifest; pytest opcional com `PRECOMMIT_FULL=1`) |
 | `scripts/validate-sot-manifest.py` | Valida existência/SHA-256 de SoTs ativas; pode atualizar manifesto com `--update` |
 | `scripts/validate-contract-schemas.py` | Validador stdlib de contratos/schemas A-013 (DP-4, delegation_plan, mission_contract, context_budget, ext-registry); inclui gates A-014/A-015 |
 | `scripts/validate-subagent-summary.py` | Validador opcional de Resumo do Subagente (R1-R11, A-014/A-015) |
 | `scripts/validate-ext-registry.py` | Validação de registro de consultas externas (EXT registry) |
 | `scripts/append-ext-registry-v1.py` | Append no registro de consultas externas (v1) |
+
+### 5.3 Matriz canônica de gates P0 (W5-min)
+
+Fonte canônica para gates P0 e validadores opcionais documentados nesta fase. Outros documentos devem apontar para esta seção, sem duplicar regra normativa.
+
+| Gate | Comando canônico | Makefile | pre-commit | CI | Blocking merge? | Best-effort local? | Owner/nota |
+|---|---|---|---|---|---|---|---|
+| lint prompts | `python3 scripts/lint_prompts.py --root . --verbose` (full local). CI/pre-commit: `--portable --skip-r12 --skip-r13 --skip-sot` para evitar dupla execução; R12/R13/SoT rodam como gates nomeados separados. | `make lint` (`Makefile:20-21`) | Sim, bloqueia (`scripts/githooks/pre-commit:77`) | Sim, `p0-contracts` (`.github/workflows/ci.yml:37-39`) | Sim no CI; merge efetivo depende de branch protection `[LACUNA]` | Não | Gate P0. Flags `--skip-r12/--skip-r13/--skip-sot` reduzem duplicação preservando observabilidade. Evidência: `AGENTS.md:9`, `README.md:124,140`. |
+| shellcheck (escopo canônico A-009) | `shellcheck -x install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` | `make shellcheck` best effort se ausente (`Makefile:25-27`, escopo `Makefile:7`) | Sim, bloqueia se ausente/falha (`scripts/githooks/pre-commit:40-51`) | Sim, `p0-contracts` (`.github/workflows/ci.yml:40-41`) | Sim no CI; merge efetivo depende de branch protection `[LACUNA]` | Makefile: sim quando ausente; pre-commit: não (requer instalado) | Escopo canônico único. Evidência: `AGENTS.md:9`, `README.md:123,136`. |
+| validate-architecture-contract (R12) | `python3 scripts/validate-architecture-contract.py --root . --verbose` | Sem target dedicado; coberto por `make precommit` (`Makefile:55-56`) | Sim, bloqueia (`scripts/githooks/pre-commit:79`) | Sim, `p0-contracts` (`.github/workflows/ci.yml:43-44`) | Sim no CI; merge efetivo depende de branch protection `[LACUNA]` | Não | Gate P0. Evidência: `README.md:124,139`. |
+| validate-skills (R13) | `python3 scripts/validate-skills.py --root . --verbose` | Sem target dedicado; coberto por `make precommit` (`Makefile:55-56`) | Sim, bloqueia (`scripts/githooks/pre-commit:80`) | Sim, `p0-contracts` (`.github/workflows/ci.yml:46-47`) | Sim no CI; merge efetivo depende de branch protection `[LACUNA]` | Não | Gate P0. Evidência: `README.md:125,140`. |
+| validate-sot-manifest | `python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json` | `make validate` (`Makefile:33-34`) | Sim, bloqueia (`scripts/githooks/pre-commit:81`) | Sim, `p0-contracts` (`.github/workflows/ci.yml:49-50`) | Sim no CI; merge efetivo depende de branch protection `[LACUNA]` | Não | Gate P0. Evidência: `AGENTS.md:12`, `README.md:126,141`. |
+| pytest | `python3 -m pytest -q` | Sem target dedicado; `make precommit` inclui opcionalmente (`Makefile:55-56`) | Opcional; só com `PRECOMMIT_FULL=1` (`scripts/githooks/pre-commit:83-87`) | Sim, `p0-contracts` (`.github/workflows/ci.yml:61-62`) | Sim no CI; merge efetivo depende de branch protection `[LACUNA]` | Local pre-commit: opcional por padrão | Gate P0 no CI. Evidência: `AGENTS.md:5`, `README.md:127,142`. |
+| secret-scan (gitleaks) | `gitleaks detect --source . --redact --exit-code 1` | `make secrets` best effort se ausente (`Makefile:29-31`) | `gitleaks protect --staged --redact --exit-code 1`; bloqueia em falha; se ausente, AVISO acionável e não bloqueia por onboarding (`scripts/githooks/pre-commit:53-76`) | Sim, job `secret-scan` (`.github/workflows/ci.yml:64-84`) | Sim no CI; merge efetivo depende de branch protection `[LACUNA]` | Makefile/pre-commit: sim quando ausente (gate determinístico no CI) | Gate P0 determinístico no CI. Versão pinada CI: `8.30.1`. Evidência: `AGENTS.md:10`, `README.md:148-161`. |
+| validate-contract-schemas.py (A-013) | `python3 scripts/validate-contract-schemas.py --type <tipo> --input <path|->` | Sem target | Não (não bloqueante nesta fase) | Não (não bloqueante nesta fase) | Não (W5-min: opcional/local + documentado) | Sim | Opcional/local + documentado. Tipos: `dp4-summary, delegation-plan, mission-contract, context-budget, ext-registry-event`. Evidência: `scripts/validate-contract-schemas.py:1`, `scripts/README.md`. |
+| validate-subagent-summary.py (R1-R11, A-014/A-015) | `python3 scripts/validate-subagent-summary.py --input <path|->` | Sem target | Não (não bloqueante nesta fase) | Não (não bloqueante nesta fase) | Não (W5-min: opcional/local + documentado) | Sim | Opcional/local + documentado. Evidência: `scripts/validate-subagent-summary.py:1`, `scripts/README.md`. |
 
 ## 6. Skills como payload sob demanda
 
