@@ -1,4 +1,4 @@
-.PHONY: help lint shellcheck secrets validate update audit precommit
+.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts
 
 PYTHON ?= python3
 LINT_SCRIPT := scripts/lint_prompts.py
@@ -31,10 +31,13 @@ secrets: ## Roda gitleaks detect (se instalado)
 validate: ## Valida o manifesto SoT
 	$(PYTHON) $(VALIDATE_SOT_SCRIPT) --manifest $(SOT_MANIFEST)
 
+validate-contracts: ## Valida contratos DP-4/A-013 (report-only; sinal estável: pytest dos validadores)
+	$(PYTHON) -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py
+
 update: ## Atualiza hashes/datas do manifesto SoT
 	$(PYTHON) $(VALIDATE_SOT_SCRIPT) --manifest $(SOT_MANIFEST) --update
 
-audit: ## Roda auditorias disponiveis (lint + validate + shellcheck/secrets se presentes)
+audit: ## Roda auditorias disponiveis (lint + validate + shellcheck/secrets se presentes; contract-validators report-only)
 	@echo "==> lint"
 	@$(MAKE) --no-print-directory lint
 	@echo ""
@@ -46,6 +49,9 @@ audit: ## Roda auditorias disponiveis (lint + validate + shellcheck/secrets se p
 	@echo ""
 	@echo "==> secrets (best effort)"
 	@$(MAKE) --no-print-directory secrets
+	@echo ""
+	@echo "==> validate-contracts (report-only, best effort; nao bloqueia audit)"
+	@$(MAKE) --no-print-directory validate-contracts || echo "[AVISO] validate-contracts falhou (report-only; não bloqueia audit)"
 	@echo ""
 	@echo "[OK] audit concluido (ver avisos acima se alguma ferramenta faltou)."
 

@@ -62,6 +62,10 @@ jobs:
       - name: Run tests
         run: python3 -m pytest -q
 
+      - name: Contract validators (report-only)
+        continue-on-error: true
+        run: python3 -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py
+
   secret-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10

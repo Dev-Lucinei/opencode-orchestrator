@@ -5,7 +5,7 @@
 - `tests/ext-registry-v1-smoke.jsonl` é fixture, não suíte executável. Pytest está configurado como gate (`python3 -m pytest -q`).
 
 ## Comandos verificados
-- Matriz canônica de gates P0 (fonte): [`docs/ARCHITECTURE.md` §5.3](docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min) — comandos, Makefile/pre-commit/CI, blocking/best-effort, evidências; validadores `validate-contract-schemas.py` e `validate-subagent-summary.py` são opcionais/local+documentados no W5-min.
+- Matriz canônica de gates P0 (fonte): [`docs/ARCHITECTURE.md` §5.3](docs/ARCHITECTURE.md#53-matriz-can%C3%B4nica-de-gates-p0-w5-min) — comandos, Makefile/pre-commit/CI, blocking/best-effort, evidências; validadores `validate-contract-schemas.py` e `validate-subagent-summary.py` estão em **report-only** (CI step `continue-on-error` + `make validate-contracts`; pre-commit não bloqueante), com promoção a bloqueante após evidência de baixo ruído.
 - Lint prompts: `python3 scripts/lint_prompts.py --root . --verbose` (flags: `--root`, `--verbose`, `--portable`, `--skip-r12`, `--skip-r13`, `--skip-sot`). Exit 0 sem ERRO; AVISO não bloqueia.
 - ShellCheck (escopo canônico A-009): `shellcheck -x install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (mesmo conjunto em Makefile, pre-commit e CI; requer `shellcheck` instalado).
 - Scan de segredos (P2, A-010): `gitleaks detect --source . --redact --exit-code 1` (CI: job `secret-scan`, gitleaks `8.30.1` pinado). Local: binário em `/tmp` sem sudo ou `GITLEAKS_BIN`; pre-commit usa `GITLEAKS_BIN`/`PATH`/`/tmp/opencode/gitleaks/gitleaks`, e se ausente emite aviso determinístico acionável (não bloqueia por onboarding); gate determinístico permanece no CI.

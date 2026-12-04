@@ -130,7 +130,7 @@ python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
 python3 -m pytest -q
 ```
 
-Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI. O escopo canônico de ShellCheck é `install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (mesmo conjunto em Makefile, pre-commit e CI). O gate `shellcheck` exige `shellcheck` instalado localmente (ubuntu-latest já inclui; localmente: `apt-get install shellcheck` ou `pip install shellcheck-py`).
+Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI. O escopo canônico de ShellCheck é `install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (mesmo conjunto em Makefile, pre-commit e CI). O gate `shellcheck` exige `shellcheck` instalado localmente (ubuntu-latest já inclui; localmente: `apt-get install shellcheck` ou `pip install shellcheck-py`). Validadores de contrato DP-4/A-013 (`validate-contract-schemas.py`, `validate-subagent-summary.py`) estão em **report-only** (CI `continue-on-error` + `make validate-contracts`; pre-commit não bloqueante); promoção a bloqueante após evidência de baixo ruído. Ver matriz canônica.
 
 ### Pre-commit (P0 local, paridade com CI)
 
