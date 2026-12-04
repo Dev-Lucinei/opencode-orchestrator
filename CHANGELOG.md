@@ -2,6 +2,14 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-03 — GAP-01 (matriz de controles Normativo/Verificável/Runtime-enforced)
+
+### Added
+- `docs/CONTROLS_MATRIX.md`: matriz GAP-01 com metodologia de classificação (Normativo/Verificável/Runtime-enforced), controles mínimos, referências cruzadas para gates P0 de `docs/ARCHITECTURE.md` §5.3, lacunas `[LACUNA runtime]` e próximos passos.
+
+### Changed
+- `docs/ARCHITECTURE.md` §5.3: ponteiro para `docs/CONTROLS_MATRIX.md` como referência de classificação por controle (GAP-01).
+
 ## 2026-12-03 — W5-min (anti-drift gates P0 + fatia GAP-05)
 
 ### Added
