@@ -2,6 +2,27 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-04 — Rodada SDLC Agêntico S1-S8 (contratos, gates, FSM, event-log, trace)
+
+### Added
+- **S1 (contratos DP-4/A-013):** `docs/proposals/s1-schemas-decision.md`; `scripts/validate-subagent-summary.py` reforçado; `tests/test_validate_subagent_summary.py`; reforços S1 em `scripts/validate-contract-schemas.py` e `tests/test_validate_contract_schemas.py` (uso efetivo de schemas, paridade/meta).
+- **S3 (corpus report-only):** `scripts/validate-s3-corpus-report.py`, `tests/test_validate_s3_corpus_report.py`, `tests/fixtures/s3-payload-real/**`; target `validate-s3-report` no `Makefile` (report-only, best-effort).
+- **S4 (FSM guards):** `scripts/validate-fsm-guards.py`, `scripts/validate-fsm-guards.md`, `tests/test_validate_fsm_guards.py`.
+- **S5 (event log):** `schemas/event-log-event.v1.schema.json`, `scripts/validate-event-log.py`, `scripts/append-event-log.py`, `tests/test_event_log_s5.py`, `docs/event-log-spec.md`.
+- **S6 (trace/evidência tipada):** `references/evidencia-tipificada.md`, `schemas/work-item-trace.v1.schema.json`, `templates/work-item-trace.v1.template.md`, `docs/proposals/pilots/s1-work-item-trace.v1.json`, `tests/test_validate_work_item_trace.py`; extensão compatível em `scripts/validate-contract-schemas.py`.
+- **S8 (lacuna runtime):** `docs/proposals/s8-runtime-enforcement-lacuna.md` registrando `[LACUNA runtime]`.
+- **Docs/proposta:** `docs/proposals/sdlc_agentico_evolution_s1_s8.md`.
+
+### Changed
+- **S2 (higiene gates/CI):** `.github/workflows/ci.yml`, `docs/ARCHITECTURE.md`, `scripts/validate-gates-matrix.py` (alinhamento/observabilidade report-only; sem promoção bloqueante).
+- **S7 (agentes):** `orchestrator-agent.md`, `sdlc-systems-analyst.md` atualizados conforme rodada S1-S8.
+- **SoT manifest:** `references/sot-manifest.json` atualizado para incluir `references/evidencia-tipificada.md`.
+
+### Notes
+- Gates report-only mantidos; **sem promoção a bloqueante** nesta rodada.
+- S8: enforcement runtime permanece `[LACUNA runtime]` (ver `docs/proposals/s8-runtime-enforcement-lacuna.md`); controles documentais/verificáveis apenas onde aplicável.
+- Validação pós-rodada (sessão): `python3 -m pytest -q` => 184 passed, 3 subtests; precommit full verde.
+
 ## 2026-12-04 — Correção A+B1+B2 (schema R12, governança report-only, anti-drift matriz)
 
 ### Added
