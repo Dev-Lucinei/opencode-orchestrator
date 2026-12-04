@@ -1,15 +1,15 @@
 import importlib.util
-import io
+import json
 import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 VALIDATOR_PATH = REPO_ROOT / "scripts" / "validate-architecture-contract.py"
 LINT_PATH = REPO_ROOT / "scripts" / "lint_prompts.py"
+MANIFEST_PATH = REPO_ROOT / "contracts" / "architecture-anchors.v1.json"
 
 
 def load_validator():
@@ -31,7 +31,12 @@ class ArchitectureContractTest(unittest.TestCase):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(content, encoding="utf-8")
 
+    def _write_manifest(self, root: Path) -> None:
+        manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        self._write(root, "contracts/architecture-anchors.v1.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+
     def _make_minimal_valid(self, root: Path) -> None:
+        self._write_manifest(root)
         # 16 prompt files
         for name in sorted(self.mod.EXPECTED_PROMPTS):
             self._write(root, name, "---\ndescription: x\n---\nDiretrizes do runtime OpenCode: ~/.config/opencode/AGENTS.md\n\n## T\n")
@@ -86,6 +91,18 @@ class ArchitectureContractTest(unittest.TestCase):
         findings = self.mod.collect_architecture_findings(REPO_ROOT)
         erros = [f for f in findings if f.severidade == "ERRO"]
         self.assertEqual(erros, [], f"erros inesperados: {erros}")
+
+    def test_parity_baseline_current_repo(self):
+        """Paridade 1:1 (GAP-04 Inc 1): baseline do repo atual == saída do validador refatorado."""
+        baseline = []  # baseline capturado do estado atual do repo: zero findings
+        findings = self.mod.collect_architecture_findings(REPO_ROOT)
+        formatted = [self.mod.format_finding(f) for f in findings]
+        self.assertEqual(formatted, baseline, "diff de paridade 1:1 em findings do repo atual")
+
+        # Mesma paridade quando manifesto é carregado explicitamente.
+        findings_explicit = self.mod.collect_architecture_findings(REPO_ROOT, manifest_path=MANIFEST_PATH)
+        formatted_explicit = [self.mod.format_finding(f) for f in findings_explicit]
+        self.assertEqual(formatted_explicit, baseline, "diff de paridade 1:1 com manifesto explícito")
 
     def test_negative_missing_prompt_architect_routing(self):
         with tempfile.TemporaryDirectory() as td:

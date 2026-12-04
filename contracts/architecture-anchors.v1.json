@@ -1,0 +1,239 @@
+{
+  "manifest_version": "1.0",
+  "schema": "architecture-anchors",
+  "description": "Manifesto declarativo de âncoras/inventário/checks para scripts/validate-architecture-contract.py (R12). Fonte: GAP-04 Inc 1.",
+  "rule": "R12",
+  "root_docs_denylist": [
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "README.md"
+  ],
+  "expected_prompts": [
+    "arch-analyst.md",
+    "arbiter.md",
+    "code-implementer.md",
+    "core-analyst.md",
+    "data-analyst.md",
+    "gerente-produto.md",
+    "gerente-projeto.md",
+    "governance-analyst.md",
+    "orchestrator-agent.md",
+    "planner.md",
+    "prompt-architect.md",
+    "quality-analyst.md",
+    "quality-gate-scaffold.md",
+    "session-commit.md",
+    "skill-library-manager.md",
+    "skillhub-invoker.md",
+    "tech-lead.md"
+  ],
+  "forbidden_runtime_prompts": [
+    "explore.md",
+    "general.md"
+  ],
+  "routing_files": [
+    "orchestrator-agent.md",
+    "README.md",
+    "docs/ARCHITECTURE.md"
+  ],
+  "inventory": {
+    "orchestrator_file": "orchestrator-agent.md",
+    "missing_message_template": "inventário raiz: prompts ausentes: {items}",
+    "extra_message_template": "inventário raiz: prompts inesperados: {items}",
+    "count_mismatch_message_template": "inventário raiz: esperado {expected} prompts, encontrado {actual}",
+    "orchestrator_missing_message": "inventário raiz: orchestrator-agent.md ausente",
+    "subagent_count_message_template": "inventário raiz: esperado {expected} subagentes, encontrado {actual}",
+    "forbidden_message_template": "inventário raiz: {forbidden} não deve existir na raiz (destino runtime)"
+  },
+  "prompt_architect_routing": {
+    "token": "prompt-architect",
+    "routing_files": [
+      "orchestrator-agent.md",
+      "README.md",
+      "docs/ARCHITECTURE.md"
+    ],
+    "file_missing_message_template": "prompt-architect: arquivo ausente para verificação de roteamento: {file}",
+    "not_found_message_template": "prompt-architect não encontrado; deve estar roteado/listado",
+    "orchestrator_section_check": {
+      "file": "orchestrator-agent.md",
+      "section_pattern": "(?ms)^## 4\\..*?(?=^## |\\Z)",
+      "specialist_marker": "Especialistas de repositório",
+      "not_in_section_message": "prompt-architect presente, mas não localizado em §4/domínios nem na lista de especialistas"
+    }
+  },
+  "naming": {
+    "forbidden_pattern": "\\bCategoria\\s+[BC]\\b",
+    "files": [
+      "orchestrator-agent.md",
+      "README.md",
+      "docs/ARCHITECTURE.md"
+    ],
+    "message": "nomenclatura ambígua: use destino especialista/leitura pura/fallback geral; reserve Classe A/B/C para autonomia"
+  },
+  "canonical_anchors": [
+    {
+      "file": "references/fsm-orchestrator.md",
+      "missing_file_message": "SoT canônico ausente: references/fsm-orchestrator.md",
+      "heading_checks": [
+        {
+          "pattern": "^## 0\\. .*canonicidade",
+          "flags": ["MULTILINE", "IGNORECASE"],
+          "message": "âncora §0 (Canonicidade) ausente"
+        },
+        {
+          "pattern": "^### 1\\.1 .*Boot completo vs leve",
+          "flags": ["MULTILINE"],
+          "message": "âncora §1.1 (Boot completo vs leve/fast-path) ausente"
+        },
+        {
+          "pattern": "^### 1\\.2 .*Cadência de Execução por Unidade",
+          "flags": ["MULTILINE"],
+          "message": "âncora §1.2 (Cadência de Execução por Unidade) ausente"
+        },
+        {
+          "pattern": "^### 3\\.0 .*Distinção de conceitos operacionais \\(D3/D4\\)",
+          "flags": ["MULTILINE"],
+          "message": "âncora §3.0 (Distinção D3/D4) ausente"
+        },
+        {
+          "pattern": "^### 3\\.1 .*Tabela de contadores \\(D4\\)",
+          "flags": ["MULTILINE"],
+          "message": "âncora §3.1 (Contadores D4) ausente"
+        },
+        {
+          "pattern": "^### 3\\.2 .*Protocolo de Reparo Semântico e Rollback",
+          "flags": ["MULTILINE"],
+          "message": "âncora §3.2 (Reparo Semântico e Rollback) ausente"
+        }
+      ],
+      "term_checks": [
+        {
+          "pattern": "retry_hipotese|hipótese",
+          "flags": ["IGNORECASE"],
+          "message": "termo crítico ausente em fsm-orchestrator.md: hipótese/retry_hipotese"
+        },
+        {
+          "pattern": "diferenca_vs_anterior|diferença",
+          "flags": ["IGNORECASE"],
+          "message": "termo crítico ausente em fsm-orchestrator.md: diferença/diferenca_vs_anterior"
+        },
+        {
+          "pattern": "\\brollback\\b",
+          "flags": ["IGNORECASE"],
+          "message": "termo crítico ausente em fsm-orchestrator.md: rollback"
+        },
+        {
+          "pattern": "efeitos\\s+(?:já\\s+)?persistidos",
+          "flags": ["IGNORECASE"],
+          "message": "termo crítico ausente em fsm-orchestrator.md: efeitos persistidos"
+        }
+      ]
+    },
+    {
+      "file": "references/delegacao-e-board.md",
+      "missing_file_message": "SoT canônico ausente: references/delegacao-e-board.md",
+      "heading_checks": [
+        {
+          "pattern": "^## 4\\. .*Lotes, Paralelismo e WIP \\(D3",
+          "flags": ["MULTILINE"],
+          "message": "âncora §4 D3 (Lotes, Paralelismo e WIP) ausente"
+        }
+      ],
+      "term_checks": []
+    }
+  ],
+  "cross_references": {
+    "orchestrator_file": "orchestrator-agent.md",
+    "orchestrator_missing_message": "arquivo ausente para verificação de referências cruzadas",
+    "orchestrator_checks": [
+      {
+        "patterns": [
+          "fsm-orchestrator\\.md\\D{0,80}§1\\.1|§1\\.1\\D{0,80}fsm-orchestrator\\.md|boot.*matrix.*fsm-orchestrator\\.md|fsm-orchestrator\\.md.*boot.*matrix"
+        ],
+        "flags": ["IGNORECASE"],
+        "message": "referência cruzada ausente: orchestrator-agent.md deve referenciar fsm-orchestrator.md §1.1/matriz de boot"
+      },
+      {
+        "patterns": [
+          "delegacao-e-board\\.md\\D{0,40}§4|§4\\D{0,40}delegacao-e-board\\.md"
+        ],
+        "flags": [],
+        "message": "referência cruzada ausente: orchestrator-agent.md deve referenciar delegacao-e-board.md §4"
+      },
+      {
+        "patterns": [
+          "fsm-orchestrator\\.md\\D{0,40}§1\\.2|§1\\.2\\D{0,40}fsm-orchestrator\\.md"
+        ],
+        "flags": [],
+        "message": "referência cruzada ausente: orchestrator-agent.md deve referenciar fsm-orchestrator.md §1.2"
+      },
+      {
+        "patterns": [
+          "fsm-orchestrator\\.md\\D{0,40}§3\\.2|§3\\.2\\D{0,40}fsm-orchestrator\\.md"
+        ],
+        "flags": [],
+        "message": "referência cruzada ausente: orchestrator-agent.md deve referenciar fsm-orchestrator.md §3.2"
+      }
+    ],
+    "file_checks": [
+      {
+        "file": "references/implementer-checklist.md",
+        "missing_file_message": "arquivo ausente para verificação de referências cruzadas: references/implementer-checklist.md",
+        "required_all": [
+          {
+            "kind": "contains_all",
+            "tokens": ["fsm-orchestrator.md", "§1.2", "Ler-Editar-Verificar"],
+            "message": "implementer-checklist.md deve referenciar cadência Ler-Editar-Verificar em fsm-orchestrator.md §1.2"
+          },
+          {
+            "kind": "regex_all",
+            "patterns": [
+              {"pattern": "retry_hipotese|hipótese", "flags": ["IGNORECASE"]},
+              {"pattern": "diferenca_vs_anterior|diferença", "flags": ["IGNORECASE"]}
+            ],
+            "message": "implementer-checklist.md deve exigir hipótese alterada e diferença vs. tentativa anterior em retries"
+          }
+        ]
+      },
+      {
+        "file": "references/autonomia-e-estados.md",
+        "label": "autonomia-e-estados.md",
+        "missing_file_message": "arquivo ausente: references/autonomia-e-estados.md",
+        "required_all": [
+          {
+            "kind": "contains_all",
+            "tokens": ["fsm-orchestrator.md", "§3.1"],
+            "message": "{label} deve referenciar contadores D4 em fsm-orchestrator.md §3.1"
+          },
+          {
+            "kind": "regex_any",
+            "patterns": [
+              {"pattern": "R11|separad|redelegação|contadores?\\s+D4|\\bD4\\b", "flags": ["IGNORECASE"]}
+            ],
+            "message": "{label} deve referenciar contadores D4/R11 e explicitar separação conforme aplicado"
+          }
+        ]
+      },
+      {
+        "file": "references/contrato-resumo-subagentes.md",
+        "label": "contrato-resumo-subagentes.md",
+        "missing_file_message": "arquivo ausente: references/contrato-resumo-subagentes.md",
+        "required_all": [
+          {
+            "kind": "contains_all",
+            "tokens": ["fsm-orchestrator.md", "§3.1"],
+            "message": "{label} deve referenciar contadores D4 em fsm-orchestrator.md §3.1"
+          },
+          {
+            "kind": "regex_any",
+            "patterns": [
+              {"pattern": "R11|separad|redelegação|contadores?\\s+D4|\\bD4\\b", "flags": ["IGNORECASE"]}
+            ],
+            "message": "{label} deve referenciar contadores D4/R11 e explicitar separação conforme aplicado"
+          }
+        ]
+      }
+    ]
+  }
+}

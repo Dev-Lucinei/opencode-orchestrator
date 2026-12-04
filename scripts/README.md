@@ -35,7 +35,10 @@ valida as fontes canonicas externas sem atualiza-las.
 ## `validate-architecture-contract.py`
 
 Validador estático (somente leitura) dos invariantes de contrato de arquitetura
-do Orchestrator. Verifica, com âncoras estruturadas:
+do Orchestrator. Consome o manifesto declarativo versionado
+[`contracts/architecture-anchors.v1.json`](../contracts/architecture-anchors.v1.json)
+(fonte canônica das âncoras/inventário/checks; GAP-04 Inc 1, paridade 1:1) e
+verifica, com âncoras estruturadas:
 
 - inventário de 17 prompts `*.md` na raiz (denylist de docs), incluindo
   `orchestrator-agent.md` e 16 subagentes; `explore.md`/`general.md` não devem
@@ -44,16 +47,19 @@ do Orchestrator. Verifica, com âncoras estruturadas:
   especialistas) e listado em `README.md` e `docs/ARCHITECTURE.md`;
 - nomenclatura sem ambiguidade: não usar `Categoria B/C` como rótulo de destino;
   `Classe A/B/C` permanece reservada para autonomia;
-- presença de âncoras canônicas em SoTs (`fsm-orchestrator.md` §0/§1.1/§3.0/§3.1;
+- presença de âncoras canônicas em SoTs (`fsm-orchestrator.md` §0/§1.1/§1.2/§3.0/§3.1/§3.2;
   `delegacao-e-board.md` §4 D3);
-- referências cruzadas mínimas (boot matrix §1.1, delegação §4, contadores D4/R11).
+- referências cruzadas mínimas (boot matrix §1.1, cadência §1.2, rollback §3.2, delegação §4, contadores D4/R11).
 
 ```bash
 python3 scripts/validate-architecture-contract.py --root . --verbose
+# opcional: manifesto explícito
+python3 scripts/validate-architecture-contract.py --root . --manifest contracts/architecture-anchors.v1.json --verbose
 ```
 
 O código de saída é 0 quando não há ERRO e 1 quando há pelo menos um ERRO.
-Achados usam o formato `R12 arquivo:linha [SEVERIDADE] mensagem`.
+Achados usam o formato `R12 arquivo:linha [SEVERIDADE] mensagem`. O manifesto
+ausente/inválido é reportado como ERRO R12 determinístico.
 
 ## `validate-skills.py`
 
