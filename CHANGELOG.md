@@ -2,6 +2,17 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-03 — GAP-05 (validadores de contrato em report-only)
+
+### Changed
+- `Makefile`: adiciona target `validate-contracts` (pytest dos validadores DP-4/A-013) e inclui em `audit` como best-effort report-only; `.PHONY` atualizado.
+- `.github/workflows/ci.yml`: adiciona step `Contract validators (report-only)` em `p0-contracts` com `continue-on-error: true`.
+- `docs/ARCHITECTURE.md` §5.3: atualiza matriz para refletir validadores em report-only (CI/Makefile), pre-commit não bloqueante e promoção a bloqueante após evidência de baixo ruído.
+- `README.md`, `AGENTS.md`, `scripts/README.md`: documentação alinhada à política report-only dos validadores de contrato.
+
+### Notes
+- Sinal estável: `python3 -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py` (42 testes). Gates locais reportados verdes: lint 17/0/13, arch-contract R12 0/0, skills 10/0/0, sot-manifest OK 12+3, pytest 102 passed, shellcheck OK, make validate-contracts 42 passed.
+
 ## 2026-12-03 — GAP-01 (matriz de controles Normativo/Verificável/Runtime-enforced)
 
 ### Added
