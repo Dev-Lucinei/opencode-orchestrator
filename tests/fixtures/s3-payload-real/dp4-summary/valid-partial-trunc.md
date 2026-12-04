@@ -1,0 +1,13 @@
+## Resumo do Subagente
+- objetivo: analisar repo
+- ação executada: leitura parcial
+- resultado/artefato: relatório parcial
+- evidência: leitura de 2 arquivos
+- status: partial
+- bloqueios/riscos: contexto truncado
+- próxima ação recomendada: continuar análise
+- contexto_classe: C2
+- budget_estimado: [PREMISSA] tokens_est=ceil(chars/4), input<=6000
+- truncamento: aplicado
+- evidencia_critica_preservada: sim
+- itens_omitidos_resumo: arquivos grandes omitidos; motivo=budget; recuperar=ler com offset

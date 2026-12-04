@@ -1,0 +1,8 @@
+{
+  "objective": "Missão sem evidência esperada",
+  "skill_path": "skills/x/SKILL.md",
+  "allowed_inputs": ["a.md"],
+  "expected_outputs": ["report"],
+  "forbidden_actions": ["no secrets"],
+  "local_validation_required": true
+}

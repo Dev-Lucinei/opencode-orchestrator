@@ -1,0 +1,20 @@
+{
+  "delegation_plan": {
+    "owner_role": "tech-lead",
+    "objective": "Implementar validação observável de corpus S3",
+    "subtasks": [
+      {
+        "id": "T1",
+        "agent": "@code-implementer",
+        "objective": "Criar script de relatório report-only",
+        "scope": "scripts/validate-s3-corpus-report.py",
+        "depends_on": [],
+        "deliverable": "script funcional com saída JSON",
+        "expected_evidence": ["cmd: python3 scripts/validate-s3-corpus-report.py --help"],
+        "done_when": ["script gera relatório sem bloquear"],
+        "risks": ["drift de formato de payload"]
+      }
+    ],
+    "integration_criteria": ["pytest verde", "relatório gerado"]
+  }
+}

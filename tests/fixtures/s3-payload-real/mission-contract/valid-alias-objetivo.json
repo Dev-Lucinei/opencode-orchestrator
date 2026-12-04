@@ -1,0 +1,9 @@
+{
+  "objetivo": "Validar payload representativo de missão",
+  "skill_path": "skills/critica-construciva/SKILL.md",
+  "allowed_inputs": ["docs/*.md"],
+  "expected_outputs": ["resumo estruturado"],
+  "forbidden_actions": ["sem segredos"],
+  "local_validation_required": false,
+  "expected_evidence": ["file:docs/proposals/s1-schemas-decision.md"]
+}

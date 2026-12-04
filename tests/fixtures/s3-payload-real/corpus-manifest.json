@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "description": "Corpus S3 (payload real/representativo) para validação observável report-only. Separado das fixtures sintéticas dos testes de validadores (tests/test_validate_*.py).",
+  "baseline": "[LACUNA] - primeira calibração; falsos positivos/negativos observados serão registrados após execução",
+  "entries": [
+    {
+      "path": "dp4-summary/valid-done.md",
+      "contract_type": "dp4-summary",
+      "validators": ["subagent-summary", "contract-schemas"],
+      "expected": "valid",
+      "category": "representative",
+      "notes": "Resumo DP-4 done com evidência verificável (cmd)."
+    },
+    {
+      "path": "dp4-summary/valid-blocked.md",
+      "contract_type": "dp4-summary",
+      "validators": ["subagent-summary", "contract-schemas"],
+      "expected": "valid",
+      "category": "representative",
+      "notes": "Resumo DP-4 blocked com bloqueios/riscos e próxima ação."
+    },
+    {
+      "path": "dp4-summary/valid-partial-trunc.md",
+      "contract_type": "dp4-summary",
+      "validators": ["subagent-summary", "contract-schemas"],
+      "expected": "valid",
+      "category": "representative",
+      "notes": "Resumo DP-4 partial com truncamento=aplicado e R8-R10 preenchidos."
+    },
+    {
+      "path": "dp4-summary/invalid-missing-fields.md",
+      "contract_type": "dp4-summary",
+      "validators": ["subagent-summary", "contract-schemas"],
+      "expected": "invalid",
+      "category": "representative",
+      "notes": "Campos obrigatórios ausentes (evidência, bloqueios/riscos, próxima ação)."
+    },
+    {
+      "path": "dp4-summary/invalid-no-evidence.md",
+      "contract_type": "dp4-summary",
+      "validators": ["subagent-summary", "contract-schemas"],
+      "expected": "invalid",
+      "category": "representative",
+      "notes": "status=done com evidência [LACUNA] (R3)."
+    },
+    {
+      "path": "dp4-summary/invalid-invalid-status.md",
+      "contract_type": "dp4-summary",
+      "validators": ["subagent-summary", "contract-schemas"],
+      "expected": "invalid",
+      "category": "representative",
+      "notes": "status fora do enum canônico (R1)."
+    },
+    {
+      "path": "delegation-plan/valid-minimal.json",
+      "contract_type": "delegation-plan",
+      "validators": ["contract-schemas"],
+      "expected": "valid",
+      "category": "representative",
+      "notes": "Delegation plan mínimo válido sem mission_contract (agente não-@general)."
+    },
+    {
+      "path": "delegation-plan/valid-with-mission-contract.json",
+      "contract_type": "delegation-plan",
+      "validators": ["contract-schemas"],
+      "expected": "valid",
+      "category": "representative",
+      "notes": "Delegation plan com subtarefa @general e mission_contract mínimo válido."
+    },
+    {
+      "path": "delegation-plan/invalid-missing-fields.json",
+      "contract_type": "delegation-plan",
+      "validators": ["contract-schemas"],
+      "expected": "invalid",
+      "category": "representative",
+      "notes": "Subtarefa sem campos obrigatórios (scope, depends_on, deliverable, expected_evidence, done_when, risks)."
+    },
+    {
+      "path": "delegation-plan/invalid-general-without-mission-contract.json",
+      "contract_type": "delegation-plan",
+      "validators": ["contract-schemas"],
+      "expected": "invalid",
+      "category": "representative",
+      "notes": "Agente @general sem mission_contract (regra delegacao-e-board.md §1)."
+    },
+    {
+      "path": "mission-contract/valid-full.json",
+      "contract_type": "mission-contract",
+      "validators": ["contract-schemas"],
+      "expected": "valid",
+      "category": "representative",
+      "notes": "Mission contract completo com objective (alias) e expected_evidence."
+    },
+    {
+      "path": "mission-contract/valid-alias-objetivo.json",
+      "contract_type": "mission-contract",
+      "validators": ["contract-schemas"],
+      "expected": "valid",
+      "category": "representative",
+      "notes": "Mission contract usando alias 'objetivo' e local_validation_required=false."
+    },
+    {
+      "path": "mission-contract/invalid-missing-expected-evidence.json",
+      "contract_type": "mission-contract",
+      "validators": ["contract-schemas"],
+      "expected": "invalid",
+      "category": "representative",
+      "notes": "Mission contract sem expected_evidence (obrigatório em require_full)."
+    },
+    {
+      "path": "mission-contract/invalid-bad-types.json",
+      "contract_type": "mission-contract",
+      "validators": ["contract-schemas"],
+      "expected": "invalid",
+      "category": "representative",
+      "notes": "Tipos inválidos/vazios em campos obrigatórios."
+    }
+  ]
+}
