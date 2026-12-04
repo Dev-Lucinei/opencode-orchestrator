@@ -18,7 +18,7 @@ Ações que exigem este checklist antes de qualquer execução:
 
 | Gate | Status | Evidência exigida | Bloqueio |
 |---|---|---|---|
-| G1. Autorização explícita do mantenedor | PASS / BLOCK | Registro textual explícito (issue, chat, ticket, ata) autorizando a ação Classe C específica, com escopo e janela. | Sem autorização explícita => **BLOCK**. Não inferir autorização. |
+| G1. Autorização explícita do mantenedor | PASS / BLOCK | Registro textual explícito (issue, chat, ticket, ata) autorizando a ação Classe C específica, com escopo e janela. Coleta interativa preferencial via `question` (opções selecionáveis; recomendação com `(Recomendado)`) — controle Degrau A, ver [`CONTROLS_MATRIX.md`](CONTROLS_MATRIX.md). | Sem autorização explícita => **BLOCK**. Não inferir autorização. |
 | G2. Secret-scan limpo | PASS / BLOCK | `gitleaks detect --source . --redact --exit-code 1` (ou gate CI `secret-scan`) com exit 0; sem achados. | Qualquer achado, dúvida ou scan não executado => **BLOCK**. Não usar allowlist sem justificativa revisada. |
 | G3. CI P0 verde | PASS / BLOCK | Workflow CI em `.github/workflows/ci.yml` verde para o commit/branch alvo (jobs `p0-contracts` e `secret-scan`). Evidência: URL/run ID ou log local equivalente. | CI ausente, falha, pendente ou não aplicável ao commit alvo => **BLOCK**. |
 | G4. Branch protection verificada | PASS / BLOCK / [LACUNA] | Evidência de branch protection ativa no remoto (required checks/status, review rules conforme política) ou `[LACUNA]` registrada com responsável, risco e plano antes de publicar. | Não verificado e sem `[LACUNA]` registrada => **BLOCK**. Publicar com `[LACUNA]` só com autorização explícita do mantenedor. |
@@ -51,6 +51,7 @@ Decisão: GO somente se todos PASS (ou G4 com [LACUNA] formalmente aceita pelo m
 - Não declarar GO com gate pendente.
 - Não ocultar falha de secret-scan.
 - Não usar `--no-verify`.
+- Não tratar confirmação documental/processual (Degrau A) como enforcement técnico runtime (Degrau B `[LACUNA runtime]`).
 
 ## Referências
 

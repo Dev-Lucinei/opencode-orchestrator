@@ -249,7 +249,7 @@ No repositório (S3 parcial, 10 skills empacotadas, ver [`PORTABILITY.md`](PORTA
 - **Lacunas**: usar `[LACUNA]`/`[NECESSITA VERIFICAÇÃO]` quando dado ausente/incerto; não inferir silenciosamente.
 - **Semântica de status**: `done != completed != approved`; gate humano registrado != aceite de valor PO.
 - **Output externo**: não confiável até validação local; nunca aplicar patch direto de conteúdo externo sem validação.
-- **Deny list `@general`**: sem `rm -rf` destrutivo em massa, `sudo/su`, `chmod 777`, `git push --force`, `mkfs/fdisk/dd`, `shutdown/reboot`, hardcode de segredos, `shell=True`.
+- **Deny list `@general` (GAP-02 Degrau A, documental/verificável)**: sem `rm -rf` destrutivo em massa, `sudo/su`, `chmod 777`, `git push --force`, `mkfs/fdisk/dd`, `shutdown/reboot`, hardcode de segredos, `shell=True`; `mission_contract` obrigatório em cenário não trivial. Degrau B (ACL/sandbox/bloqueio runtime) permanece `[LACUNA runtime]` — ver [`CONTROLS_MATRIX.md`](CONTROLS_MATRIX.md).
 
 ## 9. Portabilidade e limites conhecidos
 
