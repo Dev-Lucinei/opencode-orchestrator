@@ -2,6 +2,13 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-05 — H2: fonte única de branch protection + lint local portátil
+
+### Changed
+- `docs/ARCHITECTURE.md` §5.3: coluna de merge substitui `[LACUNA]` por `merge bloqueado por branch protection (2 required checks; ver PUBLISHING_CLASS_C G4)`.
+- `docs/CONTROLS_MATRIX.md` GAP-01-L5: `[LACUNA]` → `[VERIFICADO/PASS]` com evidência (`GH006` + 2 required checks) e referência a `docs/PUBLISHING_CLASS_C.md` (fonte única do estado remoto).
+- `Makefile` (`make lint`): adiciona `--portable --sot-manifest references/sot-manifest.json` para usar o manifesto SoT do repo em vez do runtime.
+
 ## 2026-12-05 — Fluxo de publicação PR-based documentado
 
 ### Changed

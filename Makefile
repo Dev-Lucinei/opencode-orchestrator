@@ -18,7 +18,7 @@ help: ## Exibe este menu de ajuda
 	@echo "  make update"
 
 lint: ## Roda o linter de prompts (verbose)
-	$(PYTHON) $(LINT_SCRIPT) --root . --verbose
+	$(PYTHON) $(LINT_SCRIPT) --root . --verbose --portable --sot-manifest $(SOT_MANIFEST)
 
 shellcheck: ## Roda shellcheck no escopo canônico (install/githooks/ralph-loop; se instalado)
 	@command -v shellcheck >/dev/null 2>&1 || { echo "[AVISO] shellcheck nao encontrado; pule este passo ou instale shellcheck."; exit 0; }; \

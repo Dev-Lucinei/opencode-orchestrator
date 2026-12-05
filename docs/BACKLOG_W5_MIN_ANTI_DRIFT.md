@@ -61,7 +61,7 @@ Registrar ativação como nota em CHANGELOG/PR/issue com data, gatilho e escopo 
 
 ## Lacunas / premissas
 
-- `[LACUNA]` Branch protection/rulesets remotos não verificados.
+- `[VERIFICADO/PASS]` Branch protection remota ativa: `master` protegida com 2 required checks (`p0-contracts`, `secret-scan`); push direto rejeitado (`GH006`). Estado remoto em [`PUBLISHING_CLASS_C.md`](PUBLISHING_CLASS_C.md) (fonte única).
 - `[LACUNA runtime]` Enforcement tool ACL/sandbox/telemetria fora do repo.
 - `[PREMISSA]` Gatilho 2 sessões/6 horas deve ser calibrado pelo mantenedor.
 - `[PREMISSA]` `validate-contract-schemas.py` e `validate-subagent-summary.py` podem iniciar não-bloqueantes se houver risco de ruído.
