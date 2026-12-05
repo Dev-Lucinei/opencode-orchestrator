@@ -2,6 +2,17 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-05 — Cadência S3 (CI + agendado) e re-baseline documentado
+
+### Added
+- `.github/workflows/s3-cadence.yml`: workflow agendado (cron semanal `0 6 * * 1` + `workflow_dispatch`) que roda `validate-s3-corpus-report.py` (JSON em `/tmp/s3-report.json` + versão humana) e publica o JSON como artefato (`actions/upload-artifact@v4`, retenção 30 dias). Sem secrets, sem issues, sem push/commit.
+- `Makefile`: alvo `s3-baseline` (documentado no `help`) que imprime relatório humano + JSON para re-baseline **manual** do corpus; não escreve no manifest.
+
+### Changed
+- `.github/workflows/ci.yml`: step `S3 corpus report (report-only)` (`continue-on-error: true`, `validate-s3-corpus-report.py --json`) no job `p0-contracts`, após o step anti-drift da matriz de gates. **Sem promoção a gate bloqueante.**
+- `docs/RUNBOOK_ROLLOUT_ROLLBACK.md` §9: subseção "Cadência S3 e re-baseline" (quando rodar, como re-basear via PR, critério de alarme).
+- `docs/CONTROLS_MATRIX.md`: linha do controle S3 (report-only + cadência semanal) com evidência de script/Makefile/CI/workflow.
+
 ## 2026-12-05 — H2: fonte única de branch protection + lint local portátil
 
 ### Changed

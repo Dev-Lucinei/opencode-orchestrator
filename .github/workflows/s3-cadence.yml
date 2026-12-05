@@ -1,0 +1,39 @@
+name: s3-cadence
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  s3-corpus-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: S3 corpus report (JSON)
+        run: python3 scripts/validate-s3-corpus-report.py --json --output /tmp/s3-report.json
+
+      - name: S3 corpus report (human-readable)
+        run: python3 scripts/validate-s3-corpus-report.py
+
+      - name: Upload S3 report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: s3-corpus-report
+          path: /tmp/s3-report.json
+          retention-days: 30

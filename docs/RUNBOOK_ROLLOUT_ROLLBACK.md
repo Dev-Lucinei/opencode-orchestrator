@@ -155,3 +155,20 @@ Troubleshooting:
 |---|---|---|
 | `GH006 ... required status checks` | Branch protection ativa em `master` | Não é flake. Use branch + PR e aguarde `p0-contracts` + `secret-scan` verdes. |
 | `fatal: Not possible to fast-forward` após squash | Histórico reescrito pelo squash-merge | Faça backup do `master` local (`git branch -f backup/<slug> master`) e use `git reset --hard origin/master`. |
+
+## 9. Cadência de controles report-only
+
+### Cadência S3 e re-baseline
+
+O relatório S3 (`scripts/validate-s3-corpus-report.py`) é **report-only**: não bloqueia merge. A cadência mantém a baseline observável e sinaliza ruído do corpus.
+
+- **Quando rodar:**
+  - Semanalmente, via workflow agendado [`.github/workflows/s3-cadence.yml`](../.github/workflows/s3-cadence.yml) (`schedule` cron `0 6 * * 1` + `workflow_dispatch`). O JSON vira artefato (`s3-corpus-report`, retenção 30 dias).
+  - A cada PR que toque o corpus (`tests/fixtures/s3-payload-real/**`) ou os validadores (`scripts/validate-s3-corpus-report.py`, `scripts/validate-subagent-summary.py`, `scripts/validate-contract-schemas.py`).
+  - Local/CI adicional: `make validate-s3-report` (JSON) ou o step report-only `S3 corpus report (report-only)` no job `p0-contracts`.
+- **Como re-basear (manual):**
+  1. `make s3-baseline` (imprime relatório humano + JSON; **não** escreve no manifest).
+  2. Compare o resumo com o campo `baseline` atual em `tests/fixtures/s3-payload-real/corpus-manifest.json`.
+  3. Se a mudança for esperada e explicada, atualize o campo `baseline` do manifest (entries/runs/matches/false_positives/false_negatives/infra_errors + data/motivo).
+  4. Abra PR (branch + squash-merge; **nunca** push direto em `master`).
+- **Critério de alarme:** `false_positives > 0`, `false_negatives > 0` ou `infra_errors > 0` no resumo → investigar antes de re-basear (classificar como ruído do validador, fixture mal calibrada ou regra ambígua). Não mascarar mismatch atualizando a baseline sem diagnóstico.

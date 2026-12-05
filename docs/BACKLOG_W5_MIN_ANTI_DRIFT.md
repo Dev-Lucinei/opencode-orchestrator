@@ -66,6 +66,14 @@ Registrar ativação como nota em CHANGELOG/PR/issue com data, gatilho e escopo 
 - `[PREMISSA]` Gatilho 2 sessões/6 horas deve ser calibrado pelo mantenedor.
 - `[PREMISSA]` `validate-contract-schemas.py` e `validate-subagent-summary.py` podem iniciar não-bloqueantes se houver risco de ruído.
 
+## Decisões de promoção de gates report-only (follow-up)
+
+Decisão do mantenedor em 2026-12-05: **não promover agora**; manter report-only até completar a janela de observação. Critérios de promoção em [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3.
+
+- **Contract validators (A-013/DP-4):** evidência de 12/12 execuções CI consecutivas com sucesso e 0 ruído; janela de 14 dias **NÃO** atingida (sucessos cobrem 2026-12-04→2026-12-05). Reavaliar a partir de ~2026-12-18.
+- **Gates matrix anti-drift:** 8 execuções com sucesso; faltam 10 execuções e a janela de 14 dias.
+- **Decisão:** manter report-only até completar a janela. Promoção é **Classe C**: exige decisão registrada + sincronização de matriz/CI/Makefile/pre-commit/branch protection.
+
 ## Evidências de referência
 
 - [Makefile](../Makefile) (gates/targets)
