@@ -1,4 +1,4 @@
-.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-s3-report
+.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report
 
 PYTHON ?= python3
 LINT_SCRIPT := scripts/lint_prompts.py
@@ -34,6 +34,9 @@ validate: ## Valida o manifesto SoT
 validate-contracts: ## Valida contratos DP-4/A-013 (report-only; sinal estável: pytest dos validadores)
 	$(PYTHON) -m pytest -q tests/test_validate_contract_schemas.py tests/test_validate_subagent_summary.py
 
+validate-gates: ## Anti-drift da matriz §5.3 vs Makefile/CI/pre-commit (report-only, não bloqueante)
+	$(PYTHON) scripts/validate-gates-matrix.py --root . --verbose
+
 validate-s3-report: ## Relatório observável S3 corpus/payload real (report-only, não bloqueante)
 	$(PYTHON) scripts/validate-s3-corpus-report.py --json
 
@@ -55,6 +58,9 @@ audit: ## Roda auditorias disponiveis (lint + validate + shellcheck/secrets se p
 	@echo ""
 	@echo "==> validate-contracts (report-only, best effort; nao bloqueia audit)"
 	@$(MAKE) --no-print-directory validate-contracts || echo "[AVISO] validate-contracts falhou (report-only; não bloqueia audit)"
+	@echo ""
+	@echo "==> validate-gates (report-only, best effort; nao bloqueia audit)"
+	@$(MAKE) --no-print-directory validate-gates || echo "[AVISO] validate-gates falhou (report-only; não bloqueia audit)"
 	@echo ""
 	@echo "==> validate-s3-report (report-only, best effort; nao bloqueia audit)"
 	@$(MAKE) --no-print-directory validate-s3-report || echo "[AVISO] validate-s3-report falhou (report-only; não bloqueia audit)"
