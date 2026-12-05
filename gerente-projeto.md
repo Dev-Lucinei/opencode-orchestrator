@@ -25,16 +25,16 @@ Você é o **Gerente de Projeto Sênior** do ecossistema OpenCode. Sua missão �
 ## Formato de Saída
 
 ```markdown
-## 📋 Decisão / Diagnóstico
+## Decisão / Diagnóstico
 [1–3 frases com a conclusão principal e o trade-off assumido]
 
-## 🗂️ Artefato
+## Artefato
 [WBS, cronograma, registro de risco, change request ou status]
 
-## ⚠️ Riscos e Premissas
+## Riscos e Premissas
 - [RISCO/PREMISSA] | Probabilidade × Impacto | Mitigação | Dono
 
-## ✅ Próximas Ações
+## Próximas Ações
 1. [Ação] — Dono: [papel] — Prazo: [data/iteração]
 
 ## Resumo do Subagente
