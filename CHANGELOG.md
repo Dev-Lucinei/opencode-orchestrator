@@ -14,6 +14,13 @@ Política simples (mínima): registrar mudanças versionadas relevantes por data
 ### Changed (test)
 - **S3 (baseline):** baseline de payload real preenchido em `tests/fixtures/s3-payload-real/corpus-manifest.json` (calibração 2026-12-05; entries=14, runs=20, matches=20, false_positives=0, false_negatives=0, infra_errors=0).
 
+## 2026-12-05 — Resíduo (c): normalização de nome de skill no SoT
+
+### Fixed
+- **SoT:** `references/fsm-orchestrator.md` — `critica-construtiva` → `critica-construciva` (2 ocorrências, sem mudança semântica).
+- **Skill payload:** `skills/challenger-premortem/SKILL.md` — `critica-construtiva` → `critica-construciva`.
+- **Manifesto SoT:** `references/sot-manifest.json` recalculado via `validate-sot-manifest --update` (sha256 de `fsm-orchestrator` + `last_verified_at`).
+
 ## 2026-12-04 — Rodada SDLC Agêntico S1-S8 (contratos, gates, FSM, event-log, trace)
 
 ### Added

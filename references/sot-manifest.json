@@ -1,8 +1,8 @@
 {
   "manifest_version": "1.0",
   "schema_version": "1.0",
-  "generated_at": "2026-12-04T03:12:14Z",
-  "last_verified_at": "2026-12-04",
+  "generated_at": "2026-12-05T12:01:12Z",
+  "last_verified_at": "2026-12-05",
   "sots": [
     {
       "id": "contrato-resumo-subagentes",
@@ -38,7 +38,7 @@
       "required_by": [
         "orchestrator-agent.md §3.9"
       ],
-      "sha256": "37459413df1cdbfef7e50e8f1d59459706385e839a2d03af38186ec21201ef95",
+      "sha256": "95338000135203018e69d5a026ad82f853615e4b5d5cb555c58d153f7d58908a",
       "owner": "orchestrator",
       "status": "active"
     },

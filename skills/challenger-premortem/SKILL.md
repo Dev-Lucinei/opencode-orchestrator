@@ -33,7 +33,7 @@ A skill é deliberadamente adversarial, mas não decide pelo usuário. Ela produ
 
 | Skill | Quando usar | Não confundir com `challenger-premortem` |
 |---|---|---|
-| `critica-construtiva` | Revisar artefato existente (texto, doc, spec, plano escrito) com forças, fraquezas e sugestões. | Premortem antecipa fracasso de opções/planos **antes** da execução ou da decisão; não é revisão editorial/estrutural de artefato pronto. |
+| `critica-construciva` | Revisar artefato existente (texto, doc, spec, plano escrito) com forças, fraquezas e sugestões. | Premortem antecipa fracasso de opções/planos **antes** da execução ou da decisão; não é revisão editorial/estrutural de artefato pronto. |
 | `critica-construciva` (Modo Diagnóstico/PSIO) | Diagnosticar falha **após** tentativa executada, com causa raiz e pivô/refinamento. | Premortem atua **antes** da execução/compromisso; não classifica causa raiz de erro já ocorrido. |
 
 ## Behavior
