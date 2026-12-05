@@ -40,8 +40,8 @@ do Orchestrator. Consome o manifesto declarativo versionado
 (fonte canônica das âncoras/inventário/checks; GAP-04 Inc 1, paridade 1:1) e
 verifica, com âncoras estruturadas:
 
-- inventário de 17 prompts `*.md` na raiz (denylist de docs), incluindo
-  `orchestrator-agent.md` e 16 subagentes; `explore.md`/`general.md` não devem
+- inventário de 18 prompts `*.md` na raiz (denylist de docs), incluindo
+  `orchestrator-agent.md` e 17 subagentes; `explore.md`/`general.md` não devem
   existir na raiz;
 - `prompt-architect` roteado em `orchestrator-agent.md` (§4/lista de
   especialistas) e listado em `README.md` e `docs/ARCHITECTURE.md`;

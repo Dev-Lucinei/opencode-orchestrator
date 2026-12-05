@@ -37,7 +37,7 @@ $OPENCODE_HOME/                 # default: ~/.opencode
 └── scripts                     # symlink -> <repo>/scripts
 
 $AGENTS_SKILLS_HOME/            # default: ~/.agents/skills, DIR REAL
-├── critica-construtiva         # symlink -> <repo>/skills/critica-construtiva
+├── critica-construciva         # symlink -> <repo>/skills/critica-construciva
 ├── ...                         # symlinks individuais para skills empacotadas
 ├── grill-me                    # entrada local preservada (exemplo; não empacotada)
 └── writing-for-agents          # entrada local preservada (exemplo; não empacotada)
@@ -150,10 +150,14 @@ Comportamento esperado:
 ### Incluídas no repo (`skills/`)
 As 10 skills abaixo são empacotadas no repo (provenance declarada, licença MIT declarada):
 
-- `critica-construtiva`
+- `challenger-premortem`
+- `clarify-requirements`
+- `critica-construciva`
+- `debugger-debate`
 - `external-agent-consultation`
 - `kimi-webbridge`
 - `knowledge-graph-extractor`
+- `loop-spec`
 - `monitor-opencode`
 - `notas-revisao-tecnica`
 

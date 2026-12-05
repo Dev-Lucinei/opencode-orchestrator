@@ -8,7 +8,7 @@ Repositório portátil do ecossistema **OpenCode Orchestrator**: agentes, refer�
 
 Este repositório organiza o sistema em componentes portáveis:
 
-- **17 prompts de agente na raiz** (`*.md`, incluindo `orchestrator-agent.md`; 16 subagentes): consumidos pelo OpenCode. `@explore` e `@general` são destinos runtime, não prompts versionados na raiz.
+- **18 prompts de agente na raiz** (`*.md`, incluindo `orchestrator-agent.md`; 17 subagentes): consumidos pelo OpenCode. `@explore` e `@general` são destinos runtime, não prompts versionados na raiz.
 - **`references/`**: referências SoT (contratos, FSM, templates, manifesto e políticas canônicas).
 - **`scripts/`**: scripts de validação/lint e githooks.
 - **`skills/`**: skills versionadas no repo (estratégia **S3 parcial**).
@@ -21,7 +21,7 @@ Este repositório organiza o sistema em componentes portáveis:
 
 ## Agentes (raiz)
 
-Os 17 prompts de agente mantidos na raiz do repositório incluem `orchestrator-agent.md` (agente primário) e 16 subagentes. `@explore` e `@general` são destinos fornecidos pelo runtime do OpenCode, não prompts versionados na raiz.
+Os 18 prompts de agente mantidos na raiz do repositório incluem `orchestrator-agent.md` (agente primário) e 17 subagentes. `@explore` e `@general` são destinos fornecidos pelo runtime do OpenCode, não prompts versionados na raiz.
 
 | Agente | Papel |
 |---|---|
@@ -38,6 +38,7 @@ Os 17 prompts de agente mantidos na raiz do repositório incluem `orchestrator-a
 | `prompt-architect.md` | Engenharia de prompts e contexto determinístico |
 | `quality-analyst.md` | Qualidade, testes, dívida técnica e anti-patterns |
 | `quality-gate-scaffold.md` | Automação de quality gates e CI/CD |
+| `sdlc-systems-analyst.md` | Evolução do sistema SDLC agêntico, capacidade, roadmap e entregas verificáveis |
 | `session-commit.md` | Organização de commits granulares por contexto |
 | `skill-library-manager.md` | Descoberta/carregamento de skills locais |
 | `skillhub-invoker.md` | Invocação de skills via SkillHub |

@@ -155,7 +155,7 @@ Fontes: [`../references/contrato-resumo-subagentes.md`](../references/contrato-r
 
 ## 4. Mapa de subagentes e domínios
 
-O catálogo abaixo reflete os **17 prompts de agente versionados na raiz** (incluindo `orchestrator-agent.md`, portanto 16 subagentes) e os **destinos fornecidos pelo runtime** `@explore` e `@general` (não versionados como prompts na raiz), conforme [`../orchestrator-agent.md`](../orchestrator-agent.md) e [`../README.md`](../README.md). A/B/C são reservados exclusivamente para **classe de autonomia** (§3.2); destinos de delegação usam nomenclatura distinta.
+O catálogo abaixo reflete os **18 prompts de agente versionados na raiz** (incluindo `orchestrator-agent.md`, portanto 17 subagentes) e os **destinos fornecidos pelo runtime** `@explore` e `@general` (não versionados como prompts na raiz), conforme [`../orchestrator-agent.md`](../orchestrator-agent.md) e [`../README.md`](../README.md). A/B/C são reservados exclusivamente para **classe de autonomia** (§3.2); destinos de delegação usam nomenclatura distinta.
 
 | Destino | Tipo de destino | Domínio principal | Skill/payload de apoio |
 |---|---|---|---|
@@ -236,7 +236,7 @@ Fonte canônica para gates P0 e validadores opcionais documentados nesta fase. O
 
 Skills em `$AGENTS_SKILLS_HOME/` são **payload de apoio**, não destino direto de delegação. O Orchestrator passa o caminho da skill; o delegado carrega apenas seções necessárias. Cópia integral só quando o contrato da skill exigir execução isolada e o orçamento permitir.
 
-No repositório (S3 parcial, 10 skills empacotadas, ver [`PORTABILITY.md`](PORTABILITY.md)): `challenger-premortem`, `clarify-requirements`, `critica-construtiva`, `debugger-debate`, `external-agent-consultation`, `kimi-webbridge`, `knowledge-graph-extractor`, `monitor-opencode`, `notas-revisao-tecnica`. (Nota: `critica-construciva` unifica Crítica + Diagnóstico/PSIO desde 2026-12-03). Skills `grill-me` e `writing-for-agents` são excluídas do pacote público, mas podem existir localmente.
+No repositório (S3 parcial, 10 skills empacotadas, ver [`PORTABILITY.md`](PORTABILITY.md)): `challenger-premortem`, `clarify-requirements`, `critica-construciva`, `debugger-debate`, `external-agent-consultation`, `kimi-webbridge`, `knowledge-graph-extractor`, `loop-spec`, `monitor-opencode`, `notas-revisao-tecnica`. (Nota: `critica-construciva` unifica Crítica + Diagnóstico/PSIO desde 2026-12-03). Skills `grill-me` e `writing-for-agents` são excluídas do pacote público, mas podem existir localmente.
 
 ## 7. Consulta externa e navegação browser
 

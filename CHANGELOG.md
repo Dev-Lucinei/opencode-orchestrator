@@ -2,6 +2,25 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-05 — H1: drift de inventário + wiring anti-drift report-only + baseline S3
+
+### Changed
+- **S1/S2 (drift de inventário):** contagens de prompts normalizadas para **18 prompts / 17 subagentes** em `README.md`, `docs/ARCHITECTURE.md` e `scripts/README.md`; tabela de agentes do `README.md` completada com `sdlc-systems-analyst`.
+- **S2 (skills):** lista de skills corrigida para as **10** reais em `docs/ARCHITECTURE.md` e `docs/PORTABILITY.md` (inclui `loop-spec`); nome `critica-construtiva` → `critica-construciva` (docs e exemplo FSM em `docs/proposals/fsm_do_orchestrator_specification.md`).
+
+### Added
+- **A3 (anti-drift report-only):** alvo `validate-gates` no `Makefile` e passo em `audit`; step `Gates matrix anti-drift (report-only)` com `continue-on-error: true` no CI (`validate-gates-matrix.py`). Não bloqueante; sem promoção.
+
+### Changed (test)
+- **S3 (baseline):** baseline de payload real preenchido em `tests/fixtures/s3-payload-real/corpus-manifest.json` (calibração 2026-12-05; entries=14, runs=20, matches=20, false_positives=0, false_negatives=0, infra_errors=0).
+
+## 2026-12-05 — Resíduo (c): normalização de nome de skill no SoT
+
+### Fixed
+- **SoT:** `references/fsm-orchestrator.md` — `critica-construtiva` → `critica-construciva` (2 ocorrências, sem mudança semântica).
+- **Skill payload:** `skills/challenger-premortem/SKILL.md` — `critica-construtiva` → `critica-construciva`.
+- **Manifesto SoT:** `references/sot-manifest.json` recalculado via `validate-sot-manifest --update` (sha256 de `fsm-orchestrator` + `last_verified_at`).
+
 ## 2026-12-04 — Rodada SDLC Agêntico S1-S8 (contratos, gates, FSM, event-log, trace)
 
 ### Added
