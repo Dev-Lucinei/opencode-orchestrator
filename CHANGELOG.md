@@ -2,6 +2,13 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-05 — Fluxo de publicação PR-based documentado
+
+### Changed
+- `docs/RUNBOOK_ROLLOUT_ROLLBACK.md` §8: subseção "Fluxo PR-based (obrigatório; master protegida)" com sequência canônica, notas e troubleshooting (`GH006`, `Not possible to fast-forward`).
+- `docs/PUBLISHING_CLASS_C.md`: estado atual do remoto (master protegida, 2 required checks), G4 = PASS e passos do PR no checklist.
+- `AGENTS.md`: seção "Publicação (Classe C)" reforça master protegida, publicação via PR/squash e sincronização com `git reset --hard origin/master`.
+
 ## 2026-12-05 — H1: drift de inventário + wiring anti-drift report-only + baseline S3
 
 ### Changed

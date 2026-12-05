@@ -116,3 +116,42 @@ Evidência esperada: saída termina com `SMOKE OK` e exit code 0.
 ## 8. Publicação/ativação remota (Classe C)
 
 Ações de publicação remota (`git push`, `gh repo create`, configurar remote, ativar GitHub Actions/branch protection remota) são **Classe C** e exigem gates binários antes de qualquer execução. Consulte [`PUBLISHING_CLASS_C.md`](PUBLISHING_CLASS_C.md).
+
+### Fluxo PR-based (obrigatório; master protegida)
+
+`master` é **branch protegida** com **2 required status checks** (`ci/p0-contracts (pull_request)` e `ci/secret-scan (pull_request)`). Por isso **NUNCA** execute `git push origin master`: o push direto é rejeitado pela proteção (erro `GH006`), não por flake.
+
+Regra: toda publicação vai por **branch + Pull Request + squash-merge**.
+
+Sequência canônica:
+
+```bash
+# 1. Publica os commits locais num branch (não toca master)
+git push origin master:refs/heads/<branch>
+
+# 2. Abre o PR contra master
+gh pr create --base master --head <branch> \
+  --title "<título>" --body "<descrição>"
+
+# 3. Aguarda os 2 required checks verdes (p0-contracts + secret-scan)
+gh pr checks <n>
+
+# 4. Merge por squash (remove o branch remoto após merge)
+gh pr merge <n> --squash --delete-branch
+
+# 5. Sincroniza o master local após o squash
+git fetch origin
+git branch -f backup/<slug> master      # (opcional) backup do master local
+git reset --hard origin/master           # NÃO use `git pull --ff-only`
+```
+
+Notas:
+- Gates G1-G6 de [`PUBLISHING_CLASS_C.md`](PUBLISHING_CLASS_C.md) continuam aplicáveis: push de branch, abertura de PR e merge são ações **Classe C**.
+- O passo 5 usa `git reset --hard origin/master` porque o squash-merge **reescreve** o histórico: o `master` local diverge do remoto e `git pull --ff-only` falha com `fatal: Not possible to fast-forward`.
+
+Troubleshooting:
+
+| Sintoma | Causa | Ação |
+|---|---|---|
+| `GH006 ... required status checks` | Branch protection ativa em `master` | Não é flake. Use branch + PR e aguarde `p0-contracts` + `secret-scan` verdes. |
+| `fatal: Not possible to fast-forward` após squash | Histórico reescrito pelo squash-merge | Faça backup do `master` local (`git branch -f backup/<slug> master`) e use `git reset --hard origin/master`. |
