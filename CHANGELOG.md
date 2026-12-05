@@ -2,6 +2,18 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-05 — Volta 4: gate readiness via artifact (loop enforcement-observability)
+
+### Added
+- `scripts/gate-readiness.py`: calcula prontidão de promoção de gates report-only a partir do artifact do workflow `gate-metrics` (stdlib, sem rede no cálculo; `--artifact/--collect/--min-runs/--min-days/--json`). `READY` exige `>=10` sucessos consecutivos, janela `>=14` dias e 0 falhas; 0 runs ⇒ `NOT_READY` (`sem dados`). Exit: 0 relatório, 2 artifact inválido, 3 coleta `[LACUNA]` (nunca inventa dados).
+- `.github/workflows/gate-metrics.yml`: workflow semanal + `workflow_dispatch` (`permissions: contents: read, actions: read`) que coleta o artifact via `gh`, roda o relatório e publica o JSON (`actions/upload-artifact@v4`, retenção 30 dias). Não roda em PRs.
+- `tests/test_gate_readiness.py`: casos vazio/`sem dados`, janela curta, janela completa (`READY`), falha recente (reset), step ausente ignorado e artifact inválido (exit 2).
+
+### Changed
+- `docs/ARCHITECTURE.md` §5.3: nota de prontidão de promoção (artifact `gate-metrics` → `gate-readiness.py`); matriz de gates inalterada.
+- `docs/CONTROLS_MATRIX.md`: linha do controle de gate readiness.
+- `docs/loops/.state/enforcement-observability.state.json` e `docs/loops/enforcement-observability-evidence.md`: volta 4 registrada; `open_gaps` 2 → 1.
+
 ## 2026-12-05 — Volta 3: baseline S3 estruturado + drift (loop enforcement-observability)
 
 ### Added

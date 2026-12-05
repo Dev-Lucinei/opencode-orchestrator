@@ -71,3 +71,26 @@ Fonte da verdade do gate: `docs/loops/.state/enforcement-observability.state.jso
   - `python3 -m pytest -q -p no:cacheprovider tests/test_validate_s3_corpus_report.py` → 12 passed
   - `python3 scripts/validate-s3-corpus-report.py --json` → `baseline_source=structured`, `baseline_drift.regression=False`, deltas todos 0
 
+
+## Volta 4 — gate readiness via artifact
+
+- **Objetivo:** fechar o gap `gate_readiness` (open_gaps 2→1): `scripts/gate-readiness.py` consome o artifact do workflow de métricas (decisão registrada no clarify L4: fonte de dados = artifact de workflow, determinístico, sem rede no cálculo).
+- **cmd:** `python3 scripts/debt-audit.py --json`
+- **exit:** `2`
+- **open_gaps antes:** `2`
+- **open_gaps depois:** `1` (de 8 checks; 7 atendidos) — `gate_readiness` fechado (`existe=True, consome_artifact=True`).
+- **gaps ainda abertos:** `event_log_operacional` (Classe C: emissão real pelo FSM + ADR + SoT)
+- **gaps atendidos:** `gates_verdes`, `validador_orfao:*` (4), `baseline_s3`, `gate_readiness`
+- **arquivos tocados:**
+  - `scripts/gate-readiness.py` (novo; `--artifact/--collect/--min-runs/--min-days/--json`; exit 0/2/3)
+  - `.github/workflows/gate-metrics.yml` (novo; semanal + dispatch, artifact JSON retenção 30 dias)
+  - `tests/test_gate_readiness.py` (novo; 7 casos)
+  - `docs/ARCHITECTURE.md` §5.3 (nota de prontidão), `docs/CONTROLS_MATRIX.md`, `CHANGELOG.md`
+  - `docs/loops/.state/enforcement-observability.state.json`, este log
+- **decisão:** manter. `LoopGate v1: FAIL` (open_gaps > 0); sucesso não declarado. Sem promoção de gate (Classe C). Próxima volta: `event_log_operacional`.
+- **validações auxiliares:**
+  - `python3 -m pytest -q -p no:cacheprovider tests/test_gate_readiness.py` → 7 passed
+  - `python3 -m pytest -q -p no:cacheprovider` → 204 passed, 3 subtests passed
+  - `python3 scripts/gate-readiness.py --artifact /tmp/opencode/gate-readiness-fixture.json --json` → exit 0 (gate com 12 sucessos/15 dias = READY; demais `sem dados`)
+  - `make audit` → exit 0; `lint_prompts.py` → exit 0; `validate-gates-matrix.py --root .` → exit 0; `validate-sot-manifest.py --manifest references/sot-manifest.json` → OK 12 SoTs, 4 inventory
+  - `python3 scripts/debt-audit.py --json` → exit 2, `open_gaps=1`
