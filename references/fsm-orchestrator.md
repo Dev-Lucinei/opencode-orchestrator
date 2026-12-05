@@ -202,5 +202,6 @@ value_acceptance:  not_applicable | pending | accepted | rejected  # SOMENTE PO/
 - Sua ação: [somente se necessária; omitir se não houver]
 ```
 
+- **Emissão de event log (fail-open):** em `F_SYN`, emitir `python3 scripts/emit-fsyn-event.py --event-type fsyn --status <status> --scope-key <scope_key>` (delega a `append-event-log.py`). Falha de append vira aviso em stderr e **nunca** bloqueia a resposta; não registrar segredos.
 - **Conflito (`G-H4`):** incluir `Fontes em conflito: ...` e `Responsável pela resolução: ...` (ou `[LACUNA]`).
 - **Modo compacto:** permitido em Classe A/B simples sem mudança relevante de estado (sem criação/fechamento de dispatch, bloqueio, conflito, pedido de decisão, ativação de skill ou gate pendente), preservando `status`, `evidencia`, `pendencias` e `proxima_acao` quando aplicável. Modo completo obrigatório em Classe C, bloqueio, conflito, pedido de decisão ou conclusão com gate pendente. **Fast-path C0-C2** pode usar modo compacto somente quando critérios de `orcamento-contexto-adaptativo.md §3.1` forem satisfeitos; `G-H1..G-H10` permanecem aplicáveis.

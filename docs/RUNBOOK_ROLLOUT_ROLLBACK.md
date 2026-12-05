@@ -168,7 +168,21 @@ O relatório S3 (`scripts/validate-s3-corpus-report.py`) é **report-only**: nã
   - Local/CI adicional: `make validate-s3-report` (JSON) ou o step report-only `S3 corpus report (report-only)` no job `p0-contracts`.
 - **Como re-basear (manual):**
   1. `make s3-baseline` (imprime relatório humano + JSON; **não** escreve no manifest).
-  2. Compare o resumo com o campo `baseline` atual em `tests/fixtures/s3-payload-real/corpus-manifest.json`.
-  3. Se a mudança for esperada e explicada, atualize o campo `baseline` do manifest (entries/runs/matches/false_positives/false_negatives/infra_errors + data/motivo).
+  2. Compare o resumo com o campo `baseline` atual em `tests/fixtures/s3-payload-real/corpus-manifest.json` (e o `baseline_drift` do relatório).
+  3. Se a mudança for esperada e explicada, atualize o campo `baseline` do manifest no **formato estruturado** (objeto JSON):
+     ```json
+     "baseline": {
+       "date": "2026-12-05",
+       "entries": 14,
+       "runs": 20,
+       "matches": 20,
+       "false_positives": 0,
+       "false_negatives": 0,
+       "infra_errors": 0,
+       "note": "calibração inicial; formato estruturado (volta 3)"
+     }
+     ```
+     O script ainda lê o formato **legado** (string com pares `chave=valor`, ex.: `entries=14 runs=20 ...`) e o normaliza como `baseline_source=legacy`; prefira migrar para o objeto. Se a baseline não for parseável, o relatório traz `baseline_source=unknown`, `baseline_drift=null` e o motivo em `baseline_note` (sem falhar).
   4. Abra PR (branch + squash-merge; **nunca** push direto em `master`).
-- **Critério de alarme:** `false_positives > 0`, `false_negatives > 0` ou `infra_errors > 0` no resumo → investigar antes de re-basear (classificar como ruído do validador, fixture mal calibrada ou regra ambígua). Não mascarar mismatch atualizando a baseline sem diagnóstico.
+- **`baseline_drift` (relatório):** para cada métrica (`entries, runs, matches, false_positives, false_negatives, infra_errors`), `delta = atual - baseline`. `regression=true` quando `false_positives`, `false_negatives` ou `infra_errors` aumentaram, ou `matches` diminuiu. O relatório também expõe `baseline_source` (`structured|legacy|unknown`) e `baseline_known`.
+- **Critério de alarme:** `regression=true` (ou `false_positives > 0`, `false_negatives > 0` ou `infra_errors > 0` no resumo) → investigar antes de re-basear (classificar como ruído do validador, fixture mal calibrada ou regra ambígua). Não mascarar mismatch atualizando a baseline sem diagnóstico.

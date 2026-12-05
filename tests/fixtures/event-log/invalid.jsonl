@@ -1,0 +1,1 @@
+{"schema_version": "event-log.v1", "event_id": "evt-fixture0003", "ts": "2026-12-04T12:00:02Z", "actor": {"kind": "agent", "id": "code-implementer"}, "entity": {"kind": "task", "id": "S5"}, "payload": {"status": "in_progress"}, "redaction": {"status": "none"}}

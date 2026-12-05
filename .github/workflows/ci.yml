@@ -76,6 +76,10 @@ jobs:
       - name: S3 corpus report (report-only)
         continue-on-error: true
         run: python3 scripts/validate-s3-corpus-report.py --json
+
+      - name: Validators wiring (report-only)
+        continue-on-error: true
+        run: make validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run
   secret-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10

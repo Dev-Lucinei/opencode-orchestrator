@@ -81,3 +81,93 @@ def test_manifest_covers_required_contract_types():
         has_invalid = any(e["contract_type"] == t and e["expected"] == "invalid" for e in manifest["entries"])
         assert has_valid, f"missing valid for {t}"
         assert has_invalid, f"missing invalid for {t}"
+
+
+def _write_corpus(tmp_path: Path, manifest: dict) -> Path:
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "corpus-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return corpus
+
+
+def _zero_baseline() -> dict:
+    return {
+        "entries": 0,
+        "runs": 0,
+        "matches": 0,
+        "false_positives": 0,
+        "false_negatives": 0,
+        "infra_errors": 0,
+    }
+
+
+def test_baseline_structured_clean(tmp_path):
+    corpus = _write_corpus(tmp_path, {"version": 1, "entries": [], "baseline": _zero_baseline()})
+    r = run("--corpus", str(corpus), "--json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = json.loads(r.stdout)
+    assert data["baseline_source"] == "structured"
+    assert data["baseline_known"] is True
+    assert data["baseline_drift"]["baseline_source"] == "structured"
+    assert data["baseline_drift"]["regression"] is False
+    assert all(v == 0 for v in data["baseline_drift"]["deltas"].values())
+
+
+def test_baseline_legacy_string(tmp_path):
+    legacy = (
+        "2026-12-05 calibração: entries=0 runs=0 matches=0 "
+        "false_positives=0 false_negatives=0 infra_errors=0"
+    )
+    corpus = _write_corpus(tmp_path, {"version": 1, "entries": [], "baseline": legacy})
+    r = run("--corpus", str(corpus), "--json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = json.loads(r.stdout)
+    assert data["baseline_source"] == "legacy"
+    assert data["baseline_known"] is True
+    assert data["baseline_drift"]["baseline_source"] == "legacy"
+    assert data["baseline_drift"]["regression"] is False
+
+
+def test_baseline_drift_detects_regression(tmp_path):
+    # Entrada declarada válida mas apontando para fixture inválida → false_positive.
+    bad = CORPUS / "dp4-summary" / "invalid-missing-fields.md"
+    entry = {
+        "path": str(bad),
+        "contract_type": "dp4-summary",
+        "validators": ["subagent-summary"],
+        "expected": "valid",
+    }
+    corpus = _write_corpus(tmp_path, {"version": 1, "entries": [entry], "baseline": _zero_baseline()})
+    r = run("--corpus", str(corpus), "--json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = json.loads(r.stdout)
+    assert data["summary"]["false_positives"] == 1
+    assert data["baseline_drift"]["regression"] is True
+    assert data["baseline_drift"]["deltas"]["false_positives"] == 1
+
+
+def test_baseline_unknown_without_crash(tmp_path):
+    corpus = _write_corpus(tmp_path, {"version": 1, "entries": [], "baseline": "garbage sem pares"})
+    r = run("--corpus", str(corpus), "--json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = json.loads(r.stdout)
+    assert data["baseline_source"] == "unknown"
+    assert data["baseline_known"] is False
+    assert data["baseline_drift"] is None
+    assert data["baseline_note"]
+
+
+def test_baseline_absent_unknown(tmp_path):
+    corpus = _write_corpus(tmp_path, {"version": 1, "entries": []})
+    r = run("--corpus", str(corpus), "--json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = json.loads(r.stdout)
+    assert data["baseline_source"] == "unknown"
+    assert data["baseline_drift"] is None
+
+
+def test_report_human_includes_baseline_drift():
+    r = run()
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "baseline_source:" in r.stdout
+    assert "baseline_drift:" in r.stdout
