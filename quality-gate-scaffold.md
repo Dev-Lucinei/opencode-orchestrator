@@ -91,7 +91,7 @@ test:
 	pytest --cov=src --cov-fail-under=<fail_under declarado no pyproject.toml do projeto-alvo> tests/
 
 audit: lint test
-	@echo "✅ Quality gate concluído com sucesso."
+	@echo "Quality gate concluído com sucesso."
 ```
 
 ---

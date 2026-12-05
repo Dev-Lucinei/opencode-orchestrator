@@ -28,6 +28,11 @@ Política simples (mínima): registrar mudanças versionadas relevantes por data
 - **Skill payload:** `skills/challenger-premortem/SKILL.md` — `critica-construtiva` → `critica-construciva`.
 - **Manifesto SoT:** `references/sot-manifest.json` recalculado via `validate-sot-manifest --update` (sha256 de `fsm-orchestrator` + `last_verified_at`).
 
+## 2026-12-05 — Limpeza R07: remoção de emojis em prompts
+
+### Changed
+- **R07 (lint):** removidos 13 emojis decorativos dos corpos de `tech-lead.md`, `gerente-projeto.md`, `gerente-produto.md` e `quality-gate-scaffold.md`; sem mudança semântica. `lint_prompts` agora reporta `avisos=0`.
+
 ## 2026-12-04 — Rodada SDLC Agêntico S1-S8 (contratos, gates, FSM, event-log, trace)
 
 ### Added
