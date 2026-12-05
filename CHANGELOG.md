@@ -2,6 +2,18 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-05 — Volta 5: emissão fail-open do event log no F_SYN (loop enforcement-observability) (Classe C)
+
+### Added
+- `scripts/emit-fsyn-event.py`: wrapper stdlib que monta um evento `event-log.v1` mínimo e delega a escrita ao `append-event-log.py` (`--event-type/--status/--scope-key/--evidence/--dry-run/--log`). **Fail-open:** sempre exit 0; falha de append imprime `[AVISO] event log: <motivo>` em stderr e não bloqueia a resposta. Campos truncados; não registrar segredos.
+- `tests/test_emit_fsyn_event.py`: sucesso (linha válida gravada), log existente malformado (exit 0 + aviso, conteúdo preservado), evento inválido (exit 0 + aviso, nada gravado) e `--dry-run` sem escrita.
+- `docs/proposals/adr-event-log-emission.md`: ADR da emissão em `F_SYN` (contexto, fail-open, formato, local do log, privacidade, idempotência, rollback, limites).
+
+### Changed
+- `orchestrator-agent.md` §3.9 e `references/fsm-orchestrator.md` §5: regra mínima de emissão no `F_SYN` via `emit-fsyn-event.py` (fail-open, sem segredos). `sot-manifest.json` recalculado (`--update`; só `fsm-orchestrator` mudou de sha256).
+- `docs/CONTROLS_MATRIX.md`: linha do event log (emissão fail-open no `F_SYN` + wrapper).
+- `docs/loops/.state/enforcement-observability.state.json` e `docs/loops/enforcement-observability-evidence.md`: volta 5 registrada; `open_gaps` 1 → 0; estado terminal `sucesso`.
+
 ## 2026-12-05 — Volta 4: gate readiness via artifact (loop enforcement-observability)
 
 ### Added

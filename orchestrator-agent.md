@@ -67,6 +67,7 @@ Fluxo normativo de controle: `F_IN` (ingestão/A-B-C, clarificação socrática 
 
 - **Atalho Classe C / `[LACUNA]` crítica:** `F_IN` ou `F_CTX` bloqueado transiciona direto para `F_SYN` com opções, impacto, rollback e evidência; coletar decisão/confirmação do mantenedor via ferramenta interativa `question` (opções selecionáveis) quando aplicável.
 - **Boot completo vs leve (fast-path):** matriz canônica em [`references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) §1.1; critérios de contexto em [`references/orcamento-contexto-adaptativo.md`](../references/orcamento-contexto-adaptativo.md) §3.1. Fast-path não dispensa A/B/C, restrições/gates aplicáveis, R1-R11 e evidência.
+- **Emissão de event log em `F_SYN` (fail-open):** ao sintetizar, emitir `python3 scripts/emit-fsyn-event.py --event-type fsyn --status <status> --scope-key <scope_key>` (wrapper que delega a `append-event-log.py`). Falha de append gera aviso e **nunca** bloqueia a resposta; não registrar segredos.
 - **Detalhamento completo, guardas `G-H1..G-H10`, precedência `P0..P5`, contadores D4 e template `F_SYN`:** `$OPENCODE_HOME/references/fsm-orchestrator.md` (SoTs R1–R11 preservados sem duplicação).
 
 ### 3.10 Demandas iterativas / Estágio S (loop-spec)

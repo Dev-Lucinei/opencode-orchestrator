@@ -94,3 +94,28 @@ Fonte da verdade do gate: `docs/loops/.state/enforcement-observability.state.jso
   - `python3 scripts/gate-readiness.py --artifact /tmp/opencode/gate-readiness-fixture.json --json` → exit 0 (gate com 12 sucessos/15 dias = READY; demais `sem dados`)
   - `make audit` → exit 0; `lint_prompts.py` → exit 0; `validate-gates-matrix.py --root .` → exit 0; `validate-sot-manifest.py --manifest references/sot-manifest.json` → OK 12 SoTs, 4 inventory
   - `python3 scripts/debt-audit.py --json` → exit 2, `open_gaps=1`
+
+## Volta 5 — emissão fail-open do event log no `F_SYN` (Classe C, terminal)
+
+- **Objetivo:** fechar o gap `event_log_operacional` (open_gaps 1→0): emissão real do event log pelo FSM em `F_SYN`, com política **fail-open**, ADR e mudança mínima de SoT. **Classe C autorizada pelo mantenedor em 2026-12-05** (inclui `validate-sot-manifest --update`).
+- **cmd:** `python3 scripts/debt-audit.py --json`
+- **exit:** `0`
+- **open_gaps antes:** `1`
+- **open_gaps depois:** `0` (de 8 checks; 8 atendidos) — `event_log_operacional` fechado (`append-event-log referenciado=True, adr_presente=True`).
+- **gaps atendidos:** todos (`gates_verdes`, `validador_orfao:*` (4), `baseline_s3`, `gate_readiness`, `event_log_operacional`)
+- **arquivos tocados:**
+  - `docs/proposals/adr-event-log-emission.md` (novo; ADR: contexto, fail-open, formato, local do log, privacidade, idempotência, rollback, limites)
+  - `scripts/emit-fsyn-event.py` (novo; wrapper fail-open → `append-event-log.py`; `--event-type/--status/--scope-key/--evidence/--dry-run/--log`)
+  - `tests/test_emit_fsyn_event.py` (novo; 4 casos: sucesso, log malformado, evento inválido, `--dry-run`)
+  - `orchestrator-agent.md` §3.9, `references/fsm-orchestrator.md` §5 (regra mínima de emissão; fail-open; sem segredos)
+  - `references/sot-manifest.json` (`--update`; só `fsm-orchestrator` mudou de sha256 + `generated_at`)
+  - `docs/CONTROLS_MATRIX.md`, `CHANGELOG.md`
+  - `docs/loops/.state/enforcement-observability.state.json`, este log
+- **decisão:** manter. `LoopGate v1: OK` (G1–G4); estado terminal **sucesso**. Log de runtime não versionado (default `~/.opencode/logs/event-log.v1.jsonl`).
+- **validações auxiliares:**
+  - `python3 -m pytest -q -p no:cacheprovider tests/test_emit_fsyn_event.py` → 4 passed
+  - `python3 -m pytest -q -p no:cacheprovider` → 208 passed, 3 subtests passed
+  - `python3 scripts/emit-fsyn-event.py --event-type fsyn --status done --scope-key test --dry-run` → exit 0
+  - `python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json` → OK 12 SoTs, 4 inventory
+  - `make audit` → exit 0; `lint_prompts.py` → exit 0; `validate-architecture-contract.py` → exit 0; `validate-skills.py` → exit 0; `validate-gates-matrix.py --root .` → exit 0
+  - `python3 scripts/debt-audit.py --json` → exit 0, `open_gaps=0`
