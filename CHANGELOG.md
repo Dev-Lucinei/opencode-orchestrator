@@ -2,6 +2,17 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-05 — Volta 3: baseline S3 estruturado + drift (loop enforcement-observability)
+
+### Added
+- `scripts/validate-s3-corpus-report.py`: `baseline_drift` (deltas por métrica + `regression`), `baseline_source` (`structured|legacy|unknown`), `baseline_note`; linha correspondente no relatório humano.
+- `tests/test_validate_s3_corpus_report.py`: casos de baseline estruturada, string legada, regressão simulada (false positive), baseline inválida/ausente (sem crash) e saída humana.
+
+### Changed
+- `tests/fixtures/s3-payload-real/corpus-manifest.json`: campo `baseline` migrado de string legada para objeto JSON (mesmos números), preservando a leitura do formato antigo.
+- `docs/RUNBOOK_ROLLOUT_ROLLBACK.md` §9: re-baseline no formato estruturado, leitura legada e interpretação de `baseline_drift`.
+- `docs/loops/.state/enforcement-observability.state.json` e `docs/loops/enforcement-observability-evidence.md`: volta 3 registrada; `open_gaps` 3 → 2.
+
 ## 2026-12-05 — Volta 2: wiring report-only dos validadores órfãos (loop enforcement-observability)
 
 ### Added

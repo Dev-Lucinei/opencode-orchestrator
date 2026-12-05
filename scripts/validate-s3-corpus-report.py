@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -19,6 +20,62 @@ DEFAULT_CORPUS = REPO_ROOT / "tests" / "fixtures" / "s3-payload-real"
 DEFAULT_MANIFEST = "corpus-manifest.json"
 SUBAGENT_SUMMARY = REPO_ROOT / "scripts" / "validate-subagent-summary.py"
 CONTRACT_SCHEMAS = REPO_ROOT / "scripts" / "validate-contract-schemas.py"
+
+# Métricas numéricas comparáveis entre baseline (manifest) e resumo observado.
+BASELINE_METRICS = ("entries", "runs", "matches", "false_positives", "false_negatives", "infra_errors")
+# Nome da métrica na baseline -> chave correspondente em summarize().
+SUMMARY_KEY = {
+    "entries": "entries",
+    "runs": "runs_total",
+    "matches": "matches",
+    "false_positives": "false_positives",
+    "false_negatives": "false_negatives",
+    "infra_errors": "infra_errors",
+}
+
+
+def _parse_legacy_baseline(text: str) -> dict[str, int]:
+    """Extrai pares chave=valor numéricos de uma baseline string legada."""
+    pairs: dict[str, int] = {}
+    for key, value in re.findall(r"([A-Za-z_]+)\s*=\s*(-?\d+)", text):
+        pairs[key] = int(value)
+    return pairs
+
+
+def parse_baseline(raw: Any) -> tuple[str, dict[str, int] | None, str]:
+    """Normaliza a baseline do manifest.
+
+    Retorna (source, metrics, note) onde source ∈ {structured, legacy, unknown}.
+    Suporta o formato estruturado (dict) e o formato legado (string com pares
+    `chave=valor`); nunca lança exceção para entradas inválidas.
+    """
+    if isinstance(raw, dict):
+        metrics: dict[str, int] = {}
+        for key in BASELINE_METRICS:
+            value = raw.get(key)
+            if isinstance(value, bool) or not isinstance(value, int):
+                return ("unknown", None, f"baseline dict sem métrica numérica válida: {key}")
+            metrics[key] = value
+        note = str(raw.get("note") or raw.get("date") or "baseline estruturada")
+        return ("structured", metrics, note)
+    if isinstance(raw, str) and raw.strip():
+        parsed = _parse_legacy_baseline(raw)
+        if all(key in parsed for key in BASELINE_METRICS):
+            return ("legacy", {key: parsed[key] for key in BASELINE_METRICS}, "baseline string legada (chave=valor)")
+        return ("unknown", None, "baseline string não parseável em pares chave=valor completos")
+    return ("unknown", None, "baseline ausente ou de tipo não suportado")
+
+
+def compute_baseline_drift(summary: dict[str, Any], baseline: dict[str, int]) -> dict[str, Any]:
+    """Compara o resumo atual com a baseline e sinaliza regressão."""
+    deltas = {key: int(summary[SUMMARY_KEY[key]]) - int(baseline[key]) for key in BASELINE_METRICS}
+    regression = (
+        deltas["false_positives"] > 0
+        or deltas["false_negatives"] > 0
+        or deltas["infra_errors"] > 0
+        or deltas["matches"] < 0
+    )
+    return {"regression": regression, "deltas": deltas, "baseline": dict(baseline)}
 
 
 def load_manifest(corpus: Path, manifest_name: str) -> dict[str, Any]:
@@ -143,6 +200,14 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 def build_report(corpus: Path, manifest: dict[str, Any], results: list[dict[str, Any]]) -> dict[str, Any]:
     summary = summarize(results)
+    baseline_raw = manifest.get("baseline")
+    baseline_source, baseline_metrics, baseline_note = parse_baseline(baseline_raw)
+    baseline_known = baseline_metrics is not None
+    baseline_drift: dict[str, Any] | None = None
+    if baseline_metrics is not None:
+        baseline_drift = compute_baseline_drift(summary, baseline_metrics)
+        baseline_drift["baseline_source"] = baseline_source
+        baseline_drift["note"] = baseline_note
     return {
         "kind": "s3-corpus-observability-report",
         "version": 1,
@@ -151,7 +216,11 @@ def build_report(corpus: Path, manifest: dict[str, Any], results: list[dict[str,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "corpus_dir": str(corpus),
         "manifest_version": manifest.get("version"),
-        "manifest_baseline": manifest.get("baseline", "[LACUNA]"),
+        "manifest_baseline": baseline_raw if baseline_raw is not None else "[LACUNA]",
+        "baseline_known": baseline_known,
+        "baseline_source": baseline_source,
+        "baseline_note": baseline_note,
+        "baseline_drift": baseline_drift,
         "failure_path": {
             "on_payload_failure": "Registrar mismatch no relatório; não bloquear merge/execução (report-only). Tratar como sinal observável para calibração S3.",
             "report_location": "stdout (JSON/humano) e/ou arquivo passado via --output.",
@@ -162,7 +231,7 @@ def build_report(corpus: Path, manifest: dict[str, Any], results: list[dict[str,
         "noise_assessment": {
             "false_positive_rate": (summary["false_positives"] / summary["runs_total"]) if summary["runs_total"] else None,
             "false_negative_rate": (summary["false_negatives"] / summary["runs_total"]) if summary["runs_total"] else None,
-            "baseline_known": bool(manifest.get("baseline")) and "[LACUNA]" not in str(manifest.get("baseline")),
+            "baseline_known": baseline_known,
             "observed_false_positives": summary["false_positives"],
             "observed_false_negatives": summary["false_negatives"],
             "notes": "Baseline desconhecida ([LACUNA]) até primeira calibração formal; mismatches contra expected do corpus são sinal inicial, não verdade absoluta.",
@@ -179,6 +248,12 @@ def render_human(report: dict[str, Any]) -> str:
     lines.append(f"- corpus_dir: {report['corpus_dir']}")
     lines.append(f"- report_only: {report['report_only']} blocking: {report['blocking']}")
     lines.append(f"- manifest_baseline: {report['manifest_baseline']}")
+    lines.append(f"- baseline_source: {report['baseline_source']} baseline_known: {report['baseline_known']}")
+    drift = report.get("baseline_drift")
+    if isinstance(drift, dict):
+        lines.append(f"- baseline_drift: regression={drift['regression']} deltas={drift['deltas']}")
+    else:
+        lines.append(f"- baseline_drift: n/a ({report.get('baseline_note')})")
     lines.append("")
     lines.append("## Summary")
     lines.append(f"- entries: {s['entries']}")

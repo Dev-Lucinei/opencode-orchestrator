@@ -51,3 +51,23 @@ Fonte da verdade do gate: `docs/loops/.state/enforcement-observability.state.jso
   - `python3 scripts/validate-skills.py` → exit 0
   - `python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json` → OK 12 SoTs, 4 inventory
 
+## Volta 3 — baseline S3 estruturado + drift
+
+- **Objetivo:** fechar o gap `baseline_s3` (open_gaps 3→2): baseline como objeto JSON no manifest **e** detecção de `baseline_drift` no relatório, preservando a leitura do formato legado.
+- **cmd:** `python3 scripts/debt-audit.py --json`
+- **exit:** `2`
+- **open_gaps antes:** `3`
+- **open_gaps depois:** `2` (de 8 checks; 6 atendidos) — `baseline_s3` fechado (`baseline_dict=True, baseline_drift=True`).
+- **gaps ainda abertos:** `event_log_operacional`, `gate_readiness`
+- **gaps atendidos:** `gates_verdes`, `validador_orfao:{validate-fsm-guards.py,validate-event-log.py,append-event-log.py,validate-ext-registry.py}`, `baseline_s3`
+- **arquivos tocados:**
+  - `tests/fixtures/s3-payload-real/corpus-manifest.json` (baseline string → objeto)
+  - `scripts/validate-s3-corpus-report.py` (`parse_baseline`, `compute_baseline_drift`, `baseline_source/note/drift`)
+  - `tests/test_validate_s3_corpus_report.py` (+6 casos: structured, legacy, regressão, unknown string, ausente, saída humana)
+  - `docs/RUNBOOK_ROLLOUT_ROLLBACK.md` §9, `CHANGELOG.md`
+  - `docs/loops/.state/enforcement-observability.state.json`, este log
+- **decisão:** manter. `LoopGate v1: FAIL` (open_gaps > 0); sucesso não declarado. Próximo gap prioritário na volta 4.
+- **validações auxiliares:**
+  - `python3 -m pytest -q -p no:cacheprovider tests/test_validate_s3_corpus_report.py` → 12 passed
+  - `python3 scripts/validate-s3-corpus-report.py --json` → `baseline_source=structured`, `baseline_drift.regression=False`, deltas todos 0
+

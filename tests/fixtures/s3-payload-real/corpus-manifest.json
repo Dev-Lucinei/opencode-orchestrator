@@ -1,7 +1,16 @@
 {
   "version": 1,
   "description": "Corpus S3 (payload real/representativo) para validação observável report-only. Separado das fixtures sintéticas dos testes de validadores (tests/test_validate_*.py).",
-  "baseline": "2026-12-05 calibração inicial (validate-s3-corpus-report.py --json): entries=14 runs=20 matches=20 false_positives=0 false_negatives=0 infra_errors=0",
+  "baseline": {
+    "date": "2026-12-05",
+    "entries": 14,
+    "runs": 20,
+    "matches": 20,
+    "false_positives": 0,
+    "false_negatives": 0,
+    "infra_errors": 0,
+    "note": "calibração inicial; formato estruturado (volta 3)"
+  },
   "entries": [
     {
       "path": "dp4-summary/valid-done.md",
