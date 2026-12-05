@@ -72,6 +72,10 @@ jobs:
       - name: Gates matrix anti-drift (report-only)
         continue-on-error: true
         run: python3 scripts/validate-gates-matrix.py --root . --verbose
+
+      - name: S3 corpus report (report-only)
+        continue-on-error: true
+        run: python3 scripts/validate-s3-corpus-report.py --json
   secret-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,4 +1,4 @@
-.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report
+.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report s3-baseline
 
 PYTHON ?= python3
 LINT_SCRIPT := scripts/lint_prompts.py
@@ -39,6 +39,15 @@ validate-gates: ## Anti-drift da matriz §5.3 vs Makefile/CI/pre-commit (report-
 
 validate-s3-report: ## Relatório observável S3 corpus/payload real (report-only, não bloqueante)
 	$(PYTHON) scripts/validate-s3-corpus-report.py --json
+
+s3-baseline: ## Imprime relatório S3 humano + JSON para re-baseline manual (não escreve no manifest)
+	@echo "==> S3 baseline (humano)"
+	$(PYTHON) scripts/validate-s3-corpus-report.py
+	@echo ""
+	@echo "==> S3 baseline (JSON)"
+	$(PYTHON) scripts/validate-s3-corpus-report.py --json
+	@echo ""
+	@echo "[INFO] Re-baseline é manual: compare com o campo 'baseline' do manifest e atualize via PR."
 
 update: ## Atualiza hashes/datas do manifesto SoT
 	$(PYTHON) $(VALIDATE_SOT_SCRIPT) --manifest $(SOT_MANIFEST) --update
