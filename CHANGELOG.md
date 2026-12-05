@@ -2,6 +2,19 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## 2026-12-05 — Volta 2: wiring report-only dos validadores órfãos (loop enforcement-observability)
+
+### Added
+- `tests/fixtures/fsm-guards/{valid,invalid}.json`, `tests/fixtures/event-log/{valid,invalid}.jsonl`, `tests/fixtures/event-log/append-event.json`, `tests/fixtures/ext-registry/{valid,invalid}.jsonl`: fixtures versionadas (válidas passam; inválidas falham) para os validadores antes órfãos.
+- `tests/test_wired_validators.py`: teste negativo parametrizado (valid → exit 0; invalid → exit != 0) e verificação de que `append-event-log --dry-run` não escreve log real.
+- Targets `Makefile`: `validate-fsm-guards`, `validate-event-log`, `validate-ext-registry`, `event-append-dry-run` (com `help` e `.PHONY`).
+
+### Changed
+- `Makefile` (`audit`): os 4 targets entram em modo **report-only** (`|| echo "[AVISO] ..."`), sem bloquear.
+- `.github/workflows/ci.yml` (`p0-contracts`): step `Validators wiring (report-only)` com `continue-on-error: true` executando os 4 targets. **Sem promoção a gate bloqueante.** `secret-scan` inalterado.
+- `docs/ARCHITECTURE.md` §5.3, `docs/CONTROLS_MATRIX.md`: linhas dos 4 gates/controles (report-only, não bloqueante).
+- `docs/loops/.state/enforcement-observability.state.json` e `docs/loops/enforcement-observability-evidence.md`: volta 2 registrada; `open_gaps` 7 → 3.
+
 ## 2026-12-05 — Cadência S3 (CI + agendado) e re-baseline documentado
 
 ### Added

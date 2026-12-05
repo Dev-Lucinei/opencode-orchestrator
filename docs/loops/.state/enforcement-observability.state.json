@@ -1,6 +1,6 @@
 {
   "slug": "enforcement-observability",
-  "iteracao_atual": 1,
+  "iteracao_atual": 2,
   "baseline": {
     "origem": "volta 1 (bootstrap); antes do script: check_ausente",
     "open_gaps": 7,
@@ -18,12 +18,13 @@
       "gates_verdes"
     ]
   },
-  "open_gaps": 7,
-  "ultimo_check_resumo": "python3 scripts/debt-audit.py --json | exit=2 | open_gaps=7/8; gates_verdes OK (make audit exit=0); 7 gaps abertos (4 validadores orfaos, event log, gate readiness, baseline S3)",
+  "open_gaps": 3,
+  "ultimo_check_resumo": "python3 scripts/debt-audit.py --json | exit=2 | open_gaps=3/8; 4 validadores orfaos fechados (wiring report-only em Makefile/CI); restam event_log_operacional, gate_readiness, baseline_s3; gates_verdes OK (make audit exit=0)",
   "sem_progresso_count": 0,
   "decisoes_recentes": [
     "volta 1: bootstrap debt-audit.py (read-only, stdlib, --json/--help) implementando a formula da spec",
-    "volta 1: proxy do gap event_log_operacional documentado (append-event-log em orchestrator-agent.md/fsm-orchestrator.md + ADR adr-event-log-emission.md)"
+    "volta 1: proxy do gap event_log_operacional documentado (append-event-log em orchestrator-agent.md/fsm-orchestrator.md + ADR adr-event-log-emission.md)",
+    "volta 2: wiring report-only dos 4 validadores orfaos (Makefile targets + audit + step CI continue-on-error) com fixtures valid/invalid e teste negativo; sem promoção a bloqueante; open_gaps 7->3"
   ],
-  "loopgate": "LoopGate v1: FAIL (G1–G4) — evidencia_minima_ref: loop-spec-conventions.md#5@1.0 — evidencia: check executado; G1/G2 OK, G3 OK (não terminal), G4 n/a; open_gaps=7; sucesso não declarado — acao: fechar próximo gap prioritário na volta 2"
+  "loopgate": "LoopGate v1: FAIL (G1–G4) — evidencia_minima_ref: loop-spec-conventions.md#5@1.0 — evidencia: check executado; open_gaps=3; sucesso não declarado — acao: fechar próximo gap prioritário na volta 3"
 }

@@ -21,3 +21,33 @@ Fonte da verdade do gate: `docs/loops/.state/enforcement-observability.state.jso
   - `python3 -m py_compile scripts/debt-audit.py` → `compile_ok`
   - `python3 scripts/debt-audit.py --help | head -5` → usage/docstring ok
   - `python3 scripts/lint_prompts.py --root . --verbose` → exit 0
+
+## Volta 2 — wiring report-only dos validadores órfãos
+
+- **Objetivo:** fechar os 4 gaps `validador_orfao:*` (open_gaps 7→3) wireando `validate-fsm-guards.py`, `validate-event-log.py`, `append-event-log.py` e `validate-ext-registry.py` em Makefile/CI em modo report-only, sem promoção a bloqueante.
+- **cmd:** `python3 scripts/debt-audit.py --json`
+- **exit:** `2`
+- **open_gaps antes:** `7`
+- **open_gaps depois:** `3` (de 8 checks; 5 atendidos) — `validador_orfao:*` (4) fechados.
+- **gaps ainda abertos:** `event_log_operacional`, `gate_readiness`, `baseline_s3`
+- **gaps atendidos:** `gates_verdes`, `validador_orfao:{validate-fsm-guards.py,validate-event-log.py,append-event-log.py,validate-ext-registry.py}`
+- **arquivos tocados:**
+  - `tests/fixtures/fsm-guards/valid.json`, `tests/fixtures/fsm-guards/invalid.json` (novos)
+  - `tests/fixtures/event-log/valid.jsonl`, `tests/fixtures/event-log/invalid.jsonl`, `tests/fixtures/event-log/append-event.json` (novos)
+  - `tests/fixtures/ext-registry/valid.jsonl`, `tests/fixtures/ext-registry/invalid.jsonl` (novos)
+  - `tests/test_wired_validators.py` (novo)
+  - `Makefile` (targets + `audit` report-only)
+  - `.github/workflows/ci.yml` (step `Validators wiring (report-only)`, `continue-on-error: true`)
+  - `docs/ARCHITECTURE.md` §5.3, `docs/CONTROLS_MATRIX.md`, `CHANGELOG.md`
+  - `docs/loops/.state/enforcement-observability.state.json`, este log
+- **decisão:** manter. `LoopGate v1: FAIL` (open_gaps > 0); sucesso não declarado.
+- **validações auxiliares:**
+  - `make validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run` → exit 0
+  - `python3 -m pytest -q -p no:cacheprovider tests/test_wired_validators.py` → 7 passed
+  - `python3 -m pytest -q -p no:cacheprovider` → 191 passed, 3 subtests passed
+  - `python3 scripts/validate-gates-matrix.py --root .` → exit 0
+  - `python3 scripts/lint_prompts.py --root . --verbose` → exit 0 (18 prompts, 0 erros, 0 avisos)
+  - `python3 scripts/validate-architecture-contract.py` → exit 0
+  - `python3 scripts/validate-skills.py` → exit 0
+  - `python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json` → OK 12 SoTs, 4 inventory
+

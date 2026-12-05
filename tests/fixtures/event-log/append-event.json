@@ -1,0 +1,1 @@
+{"schema_version": "event-log.v1", "event_id": "evt-append0001", "ts": "2026-12-04T12:00:03Z", "actor": {"kind": "agent", "id": "code-implementer"}, "event_type": "task.updated", "entity": {"kind": "task", "id": "S5"}, "payload": {"status": "done"}, "redaction": {"status": "none"}}

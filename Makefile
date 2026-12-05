@@ -1,4 +1,4 @@
-.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report s3-baseline
+.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report s3-baseline validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run
 
 PYTHON ?= python3
 LINT_SCRIPT := scripts/lint_prompts.py
@@ -40,6 +40,18 @@ validate-gates: ## Anti-drift da matriz §5.3 vs Makefile/CI/pre-commit (report-
 validate-s3-report: ## Relatório observável S3 corpus/payload real (report-only, não bloqueante)
 	$(PYTHON) scripts/validate-s3-corpus-report.py --json
 
+validate-fsm-guards: ## Valida guardas/contadores FSM contra fixture válida (report-only)
+	$(PYTHON) scripts/validate-fsm-guards.py --input tests/fixtures/fsm-guards/valid.json
+
+validate-event-log: ## Valida Event Log Geral contra fixture válida (report-only)
+	$(PYTHON) scripts/validate-event-log.py --input tests/fixtures/event-log/valid.jsonl
+
+validate-ext-registry: ## Valida EXT registry contra fixture válida (report-only)
+	$(PYTHON) scripts/validate-ext-registry.py --input tests/fixtures/ext-registry/valid.jsonl
+
+event-append-dry-run: ## Append de evento em dry-run (não escreve log real; report-only)
+	$(PYTHON) scripts/append-event-log.py --event tests/fixtures/event-log/append-event.json --log /tmp/opencode/event-log-dryrun.jsonl --dry-run
+
 s3-baseline: ## Imprime relatório S3 humano + JSON para re-baseline manual (não escreve no manifest)
 	@echo "==> S3 baseline (humano)"
 	$(PYTHON) scripts/validate-s3-corpus-report.py
@@ -73,6 +85,18 @@ audit: ## Roda auditorias disponiveis (lint + validate + shellcheck/secrets se p
 	@echo ""
 	@echo "==> validate-s3-report (report-only, best effort; nao bloqueia audit)"
 	@$(MAKE) --no-print-directory validate-s3-report || echo "[AVISO] validate-s3-report falhou (report-only; não bloqueia audit)"
+	@echo ""
+	@echo "==> validate-fsm-guards (report-only, best effort; nao bloqueia audit)"
+	@$(MAKE) --no-print-directory validate-fsm-guards || echo "[AVISO] validate-fsm-guards falhou (report-only; não bloqueia audit)"
+	@echo ""
+	@echo "==> validate-event-log (report-only, best effort; nao bloqueia audit)"
+	@$(MAKE) --no-print-directory validate-event-log || echo "[AVISO] validate-event-log falhou (report-only; não bloqueia audit)"
+	@echo ""
+	@echo "==> validate-ext-registry (report-only, best effort; nao bloqueia audit)"
+	@$(MAKE) --no-print-directory validate-ext-registry || echo "[AVISO] validate-ext-registry falhou (report-only; não bloqueia audit)"
+	@echo ""
+	@echo "==> event-append-dry-run (report-only, best effort; nao bloqueia audit)"
+	@$(MAKE) --no-print-directory event-append-dry-run || echo "[AVISO] event-append-dry-run falhou (report-only; não bloqueia audit)"
 	@echo ""
 	@echo "[OK] audit concluido (ver avisos acima se alguma ferramenta faltou)."
 
