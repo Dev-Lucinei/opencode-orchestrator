@@ -14,6 +14,12 @@ Ações que exigem este checklist antes de qualquer execução:
 
 **Não executável sem gate:** comandos acima não devem ser executados por agente/operador sem evidência de PASS em todos os gates.
 
+### Estado atual do remoto (verificado)
+
+- `master` está **protegida** com **2 required status checks**: `ci/p0-contracts (pull_request)` e `ci/secret-scan (pull_request)`. Push direto a `master` é rejeitado (`GH006 Protected branch update failed ... 2 of 2 required status checks are expected`).
+- Logo, a publicação é **via Pull Request (squash-merge)**, nunca push direto. G4 = **PASS** (proteção ativa confirmada); demais regras de review/ruleset não verificadas permanecem sujeitas a `[LACUNA]` se necessário.
+- Passos do PR: ver [`RUNBOOK_ROLLOUT_ROLLBACK.md` §8](RUNBOOK_ROLLOUT_ROLLBACK.md#8-publicaçãoativação-remota-classe-c).
+
 ## Gates binários (obrigatórios)
 
 | Gate | Status | Evidência exigida | Bloqueio |
@@ -31,9 +37,16 @@ Ações que exigem este checklist antes de qualquer execução:
 [ ] G1 Autorização explícita do mantenedor: <fonte/link/texto>
 [ ] G2 Secret-scan limpo: <cmd/run/url> exit=0
 [ ] G3 CI P0 verde: <run/url/commit>
-[ ] G4 Branch protection verificada: <evidência> | [LACUNA: ...]
+[ ] G4 Branch protection verificada: master protegida + 2 required checks (p0-contracts, secret-scan) => PASS | [LACUNA: ...]
 [ ] G5 Escopo declarado: remoto=<...> branch=<...> commits=<...> ação=<...>
 [ ] G6 Sem --no-verify; hooks/gates respeitados
+
+Fluxo PR-based (master protegida) — ver RUNBOOK §8:
+[ ] 1. git push origin master:refs/heads/<branch>
+[ ] 2. gh pr create --base master --head <branch>
+[ ] 3. gh pr checks <n>  (p0-contracts + secret-scan verdes)
+[ ] 4. gh pr merge <n> --squash --delete-branch
+[ ] 5. git fetch origin && git reset --hard origin/master  (após backup)
 
 Decisão: GO somente se todos PASS (ou G4 com [LACUNA] formalmente aceita pelo mantenedor). Caso contrário: NO-GO.
 ```
