@@ -12,7 +12,8 @@ The `kimi-webbridge` binary lives at `~/.kimi-webbridge/bin/kimi-webbridge` (Win
    - macOS / Linux: `~/.kimi-webbridge/bin/kimi-webbridge start`
    - Windows: `& "$env:USERPROFILE\.kimi-webbridge\bin\kimi-webbridge.exe" start`
 
-   Then retry the tool call.
+   Then retry the tool call / re-check status.
+   - **Quick check / poll após start (ou quando `running:true` mas `extension_connected:false`):** fazer poll read-only de `GET http://127.0.0.1:10086/status` a cada 2-3s por até 30s antes de concluir que a extensão não conectou. O WebSocket pode reconectar de forma assíncrona; service worker MV3 pode estar dormente. **Não** tratar amostra única `extension_connected:false` como falha definitiva quando o daemon estiver `running:true`. Só após o bound de 30s declarar bloqueio (pedir ativação/compartilhamento da extensão; sem restart/stop/uninstall em loop).
 2. **`command not found` / binary missing** → not installed. Point the user to the help page below to install it.
 3. **Extension won't connect, or anything still broken after a `start` + retry** → don't deep-troubleshoot. Point the user to the help page:
    - English: https://www.kimi.com/features/webbridge
@@ -32,3 +33,7 @@ Never run `stop` / `restart` / `uninstall` on your own. They kill the running da
 - `skill_mismatch` / `update_available` (objects, optional) — version advisories. Do not run suggested installation or upgrade commands automatically.
 
 `extension_connected:true` confirms the extension WebSocket is attached; it does **not** confirm Chrome/Edge's separate “Allow access to file URLs” permission required by local-file uploads.
+
+> Nota: `extension_connected:true` confirma o WebSocket da extensão; não confirma (a) a permissão "Allow access to file URLs" exigida por upload de arquivos locais, nem (b) a existência de abas acessíveis — `list_tabs` vazio com status OK significa apenas "sem abas compartilhadas/abertas no contexto", não desconexão.
+
+> Nota (preflight): após `start`, ou quando `running:true` mas `extension_connected:false`, fazer poll read-only de `GET /status` a cada 2-3s por até 30s antes de concluir desconexão da extensão (reconexão WebSocket async; service worker MV3 pode estar dormente). Amostra única `false` = indeterminada.
