@@ -836,6 +836,336 @@ def cmd_clean_context(args: argparse.Namespace) -> int:
     return 0
 
 
+
+def _rpg_page_cursor(page: dict) -> str | None:
+    for k in ("cursor", "currentCursor", "current_cursor", "page_cursor"):
+        v = page.get(k)
+        if isinstance(v, str) and v.strip():
+            return v
+    return None
+
+
+def _rpg_page_next_cursor(page: dict) -> str | None:
+    for k in ("nextCursor", "next_cursor", "next", "nextPageCursor"):
+        if k not in page:
+            continue
+        v = page.get(k)
+        if v is None:
+            return None
+        if isinstance(v, str):
+            s = v.strip()
+            return s if s else None
+        return None
+    return None
+
+
+def _rpg_page_total_chars(page: dict) -> int | None:
+    for k in ("totalChars", "total_chars", "total", "charCount", "char_count"):
+        if k not in page:
+            continue
+        v = page.get(k)
+        if isinstance(v, bool) or v is None:
+            return None
+        if isinstance(v, int):
+            return v
+        if isinstance(v, float) and v.is_integer():
+            return int(v)
+    return None
+
+
+def _rpg_page_content_sig(page: dict) -> tuple[str | None, int | None]:
+    for k in ("content_hash", "hash", "contentHash"):
+        v = page.get(k)
+        if isinstance(v, str) and v:
+            return (f"hash:{v}", None)
+    for k in ("content", "text", "markdown", "body", "chunk"):
+        v = page.get(k)
+        if isinstance(v, str):
+            return (f"sha256:{_sha256_text(v)}", len(v))
+    for k in ("content_len", "chars", "contentChars", "content_chars"):
+        v = page.get(k)
+        if isinstance(v, bool) or v is None:
+            continue
+        if isinstance(v, int) and v >= 0:
+            return (f"len:{v}", v)
+    return (None, None)
+
+
+def _rpg_load_pages(raw: str) -> list[dict]:
+    raw = raw.strip()
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        pages: list[dict] = []
+        for i, line in enumerate(raw.splitlines(), start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"linha {i} não é JSON válido: {exc}") from exc
+            if not isinstance(obj, dict):
+                raise ValueError(f"linha {i} não é objeto JSON")
+            pages.append(obj)
+        return pages
+    if isinstance(data, list):
+        out: list[dict] = []
+        for i, item in enumerate(data):
+            if not isinstance(item, dict):
+                raise ValueError(f"item #{i} não é objeto JSON")
+            out.append(item)
+        return out
+    if isinstance(data, dict):
+        for k in ("pages", "items", "observations", "chunks", "events"):
+            v = data.get(k)
+            if isinstance(v, list):
+                out2: list[dict] = []
+                for i, item in enumerate(v):
+                    if not isinstance(item, dict):
+                        raise ValueError(f"{k}[{i}] não é objeto JSON")
+                    out2.append(item)
+                return out2
+        return [data]
+    raise ValueError("entrada deve ser lista JSON, objeto JSON ou JSONL de objetos")
+
+
+def evaluate_read_pages(pages: list[dict], *, max_pages: int = 50) -> dict:
+    """Avaliador puro de sequência de páginas/chunks read_page (sem rede/browser)."""
+    if max_pages < 1:
+        raise ValueError("max_pages deve ser >= 1")
+
+    pages_read = 0
+    unique_cursors: list[str] = []
+    seen_cursor_set: set[str] = set()
+    seen_next_cursor_set: set[str] = set()
+    last_cursor: str | None = None
+    next_cursor: str | None = None
+    complete_seen = False
+    total_chars_observed: int | None = None
+    retry_used = False
+    stop_reason: str | None = None
+    capture_status: str = "partial"
+    prev_content_sig: str | None = None
+    prev_content_len: int | None = None
+    prev_total_chars: int | None = None
+
+    def _mark_cursor(c: str | None) -> None:
+        if c and c not in seen_cursor_set:
+            seen_cursor_set.add(c)
+            unique_cursors.append(c)
+
+    def _result() -> dict:
+        return {
+            "pages_read": pages_read,
+            "unique_cursors": unique_cursors,
+            "last_cursor": last_cursor,
+            "next_cursor": next_cursor,
+            "complete_seen": complete_seen,
+            "total_chars_observed": total_chars_observed,
+            "retry_used": retry_used,
+            "stop_reason": stop_reason,
+            "capture_status": capture_status,
+        }
+
+    if not pages:
+        return {
+            "pages_read": 0,
+            "unique_cursors": [],
+            "last_cursor": None,
+            "next_cursor": None,
+            "complete_seen": False,
+            "total_chars_observed": None,
+            "retry_used": False,
+            "stop_reason": "missing_next_cursor",
+            "capture_status": "partial",
+        }
+
+    def _has_new(sig: str | None, clen: int | None, total: int | None, prev_sig: str | None, prev_len: int | None, prev_total: int | None, first: bool) -> bool:
+        if sig is not None and prev_sig is not None:
+            return sig != prev_sig
+        if clen is not None and prev_len is not None:
+            return clen != prev_len
+        if total is not None and prev_total is not None:
+            return total != prev_total
+        return first
+
+    def _eval_retry(page_r: dict, prev_sig: str | None, prev_len: int | None, prev_total: int | None, prev_nxt: str | None, prev_cur: str | None) -> None:
+        nonlocal pages_read, last_cursor, next_cursor, complete_seen, total_chars_observed, stop_reason, capture_status
+        if not isinstance(page_r, dict):
+            raise ValueError("página de retentativa não é objeto JSON")
+        if pages_read >= max_pages:
+            stop_reason = "max_pages"
+            capture_status = "partial"
+            return
+        pages_read += 1
+        cur_r = _rpg_page_cursor(page_r)
+        if cur_r is not None:
+            last_cursor = cur_r
+            _mark_cursor(cur_r)
+        nxt_r = _rpg_page_next_cursor(page_r)
+        next_cursor = nxt_r
+        if nxt_r is not None:
+            _mark_cursor(nxt_r)
+        page_complete_r = page_r.get("complete") is True
+        if page_complete_r:
+            complete_seen = True
+        total_r = _rpg_page_total_chars(page_r)
+        sig_r, len_r = _rpg_page_content_sig(page_r)
+        has_new_r = _has_new(sig_r, len_r, total_r, prev_sig, prev_len, prev_total, False)
+        repeated_r = False
+        if nxt_r is not None:
+            if (cur_r is not None and nxt_r == cur_r) or (nxt_r in seen_next_cursor_set) or (nxt_r in seen_cursor_set):
+                repeated_r = True
+            elif prev_nxt is not None and nxt_r == prev_nxt:
+                repeated_r = True
+            elif prev_cur is not None and nxt_r == prev_cur:
+                repeated_r = True
+        if total_r is not None:
+            total_chars_observed = total_r
+        if page_complete_r and has_new_r and not repeated_r:
+            capture_status = "captured"
+            stop_reason = "complete"
+            return
+        if repeated_r:
+            stop_reason = "repeated_cursor"
+        elif not has_new_r:
+            stop_reason = "no_new_content"
+        else:
+            stop_reason = "retry_exhausted"
+        capture_status = "partial"
+
+    i = 0
+    while i < len(pages):
+        page = pages[i]
+        if not isinstance(page, dict):
+            raise ValueError(f"página #{i} não é objeto JSON")
+        if pages_read >= max_pages:
+            stop_reason = "max_pages"
+            capture_status = "partial"
+            return _result()
+
+        pages_read += 1
+        cur = _rpg_page_cursor(page)
+        if cur is not None:
+            last_cursor = cur
+            _mark_cursor(cur)
+        nxt = _rpg_page_next_cursor(page)
+        next_cursor = nxt
+        if nxt is not None:
+            _mark_cursor(nxt)
+
+        page_complete = page.get("complete") is True
+        if page_complete:
+            complete_seen = True
+
+        total_chars = _rpg_page_total_chars(page)
+        content_sig, content_len = _rpg_page_content_sig(page)
+        has_new_content = _has_new(content_sig, content_len, total_chars, prev_content_sig, prev_content_len, prev_total_chars, pages_read == 1)
+
+        total_chars_inconsistent = False
+        if (not page_complete) and total_chars is not None and prev_total_chars is not None:
+            if total_chars < prev_total_chars:
+                total_chars_inconsistent = True
+            elif total_chars > prev_total_chars and not has_new_content:
+                total_chars_inconsistent = True
+        if (not page_complete) and total_chars is not None and total_chars_observed is not None and total_chars < total_chars_observed:
+            total_chars_inconsistent = True
+
+        if total_chars is not None:
+            total_chars_observed = total_chars
+        elif content_len is not None and total_chars_observed is None:
+            total_chars_observed = content_len
+
+        repeated_cursor = False
+        if nxt is None:
+            cursor_issue = "missing_next_cursor"
+        else:
+            if (cur is not None and nxt == cur) or (nxt in seen_next_cursor_set):
+                repeated_cursor = True
+                cursor_issue = "repeated_cursor"
+            else:
+                cursor_issue = ""
+
+        def _maybe_retry(reason: str) -> bool:
+            nonlocal retry_used, stop_reason, capture_status, i
+            stop_reason = reason
+            capture_status = "partial"
+            if (not retry_used) and (i + 1) < len(pages):
+                retry_used = True
+                if nxt is not None:
+                    seen_next_cursor_set.add(nxt)
+                prev_sig, prev_len, prev_total, prev_nxt, prev_cur = content_sig, content_len, total_chars, nxt, cur
+                i += 1
+                _eval_retry(pages[i], prev_sig, prev_len, prev_total, prev_nxt, prev_cur)
+                return True
+            return False
+
+        if total_chars_inconsistent:
+            if _maybe_retry("total_chars_inconsistent"):
+                return _result()
+            return _result()
+
+        if not page_complete:
+            if cursor_issue == "repeated_cursor":
+                stop_reason = "repeated_cursor"
+                capture_status = "partial"
+                return _result()
+            if cursor_issue == "missing_next_cursor":
+                if _maybe_retry("missing_next_cursor"):
+                    return _result()
+                return _result()
+            if not has_new_content:
+                if _maybe_retry("no_new_content"):
+                    return _result()
+                return _result()
+            # incompleto mas com next cursor válido e conteúdo novo: continua
+            seen_next_cursor_set.add(nxt)  # type: ignore[arg-type]
+            prev_content_sig, prev_content_len, prev_total_chars = content_sig, content_len, total_chars
+            i += 1
+            continue
+
+        # complete == true
+        capture_status = "captured"
+        stop_reason = "complete"
+        if nxt is not None:
+            seen_next_cursor_set.add(nxt)
+        return _result()
+
+    if complete_seen:
+        stop_reason = "complete"
+        capture_status = "captured"
+    else:
+        stop_reason = "max_pages" if pages_read >= max_pages else "missing_next_cursor"
+        capture_status = "partial"
+    return _result()
+
+
+def cmd_read_page_guard(args: argparse.Namespace) -> int:
+    # Avaliador puro (sem rede/browser). Lê sequência JSON/JSONL e retorna decisão.
+    if args.pages_file and args.pages_json is not None:
+        print("erro: use --pages-file OU --pages-json (não ambos)", file=sys.stderr)
+        return 2
+    try:
+        if args.pages_file:
+            raw = _read_text(args.pages_file)
+        elif args.pages_json is not None:
+            raw = args.pages_json
+        else:
+            raw = sys.stdin.read()
+        pages = _rpg_load_pages(raw)
+        result = evaluate_read_pages(pages, max_pages=args.max_pages)
+    except (ValueError, OSError) as exc:
+        print(f"erro: {exc}", file=sys.stderr)
+        return 2
+    out = json.dumps(result, ensure_ascii=False)
+    if args.out:
+        _write_text(args.out, out + "\n")
+    sys.stdout.write(out + "\n")
+    return 0
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Helper mínimo kimi-webbridge (stdlib, sem rede).")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -960,6 +1290,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_cc.add_argument("--out", help="Arquivo de saída para texto limpo (opcional; não sobrescreve entrada)")
     p_cc.add_argument("--format", choices=["json", "text"], default="json", help="Formato de saída no stdout (default: json)")
     p_cc.set_defaults(func=cmd_clean_context)
+
+    p_rpg = sub.add_parser(
+        "read-page-guard",
+        help="Avaliador puro de sequência de páginas/chunks read_page (sem rede/browser): detecta avanço real e decide captured/partial com stop_reason.",
+    )
+    grp = p_rpg.add_mutually_exclusive_group(required=False)
+    grp.add_argument("--pages-file", help="Arquivo JSON/JSONL com páginas/observações (default: stdin)")
+    grp.add_argument("--pages-json", help="JSON inline com lista/objeto de páginas/observações")
+    p_rpg.add_argument("--max-pages", type=int, default=50, help="Máximo de páginas/observações a avaliar (default: 50)")
+    p_rpg.add_argument("--out", help="Arquivo de saída JSON (opcional; também imprime em stdout)")
+    p_rpg.set_defaults(func=cmd_read_page_guard)
 
     return parser
 

@@ -682,3 +682,79 @@ def test_capture_summary_paired_fences_with_complete_false_marker_p1(tmp_path: P
     assert obj["truncated_risk"] in ("high", "medium")
     assert "json_complete_false" in obj["signals"]
     assert "json_continue_available_true" in obj["signals"]
+
+def test_dom_condition_snippet_selector_present_visible_absent():
+    r = run("dom-condition-snippet", "--condition", "selector_present", "--selector", "#send")
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["read_only"] is True
+    assert "selector_present" in obj["description"]
+    assert "document.querySelector(\"#send\")" in obj["snippet"]
+    assert obj["snippet"].startswith("(() => Boolean(")
+
+    r2 = run("dom-condition-snippet", "--condition", "selector_absent", "--selector", "button[aria-label='Stop']")
+    assert r2.returncode == 0, r2.stderr
+    obj2 = json.loads(r2.stdout)
+    assert obj2["read_only"] is True
+    assert "!document.querySelector(" in obj2["snippet"]
+    assert "Stop" in obj2["snippet"]
+
+    r3 = run("dom-condition-snippet", "--condition", "selector_visible", "--selector", ".composer")
+    assert r3.returncode == 0, r3.stderr
+    obj3 = json.loads(r3.stdout)
+    assert "getClientRects" in obj3["snippet"]
+    assert "visibility" in obj3["snippet"]
+
+
+def test_read_page_guard_captured_three_pages_distinct_cursors():
+    pages = [
+        {"cursor": "c1", "nextCursor": "c2", "complete": False, "content": "page-1", "totalChars": 6},
+        {"cursor": "c2", "nextCursor": "c3", "complete": False, "content": "page-2", "totalChars": 12},
+        {"cursor": "c3", "nextCursor": None, "complete": True, "content": "page-3", "totalChars": 18},
+    ]
+    r = run("read-page-guard", "--pages-json", json.dumps(pages))
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["capture_status"] == "captured"
+    assert obj["stop_reason"] == "complete"
+    assert obj["pages_read"] == 3
+    assert obj["retry_used"] is False
+    assert obj["complete_seen"] is True
+    assert obj["last_cursor"] == "c3"
+    assert obj["next_cursor"] is None
+    assert obj["total_chars_observed"] == 18
+    assert obj["unique_cursors"] == ["c1", "c2", "c3"]
+
+
+def test_read_page_guard_repeated_cursor_partial_no_loop():
+    # nextCursor repete (c1) + complete:false => partial, sem loop.
+    pages = [
+        {"cursor": "c1", "nextCursor": "c1", "complete": False, "content": "same", "totalChars": 4},
+        {"cursor": "c1", "nextCursor": "c1", "complete": False, "content": "same", "totalChars": 4},
+        {"cursor": "c1", "nextCursor": "c1", "complete": False, "content": "same", "totalChars": 4},
+    ]
+    r = run("read-page-guard", "--pages-json", json.dumps(pages), "--max-pages", "10")
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["capture_status"] == "partial"
+    assert obj["stop_reason"] == "repeated_cursor"
+    assert obj["retry_used"] is False
+    assert obj["pages_read"] == 1  # não loopa
+    assert obj["complete_seen"] is False
+
+
+def test_read_page_guard_missing_next_cursor_then_retry_no_new_content_partial():
+    # sem nextCursor + 1 retentativa complementar sem conteúdo novo => partial
+    pages = [
+        {"cursor": "c1", "nextCursor": None, "complete": False, "content": "chunk-1", "totalChars": 7},
+        # retentativa complementar (sem avanço / sem conteúdo novo)
+        {"cursor": "c1", "nextCursor": None, "complete": False, "content": "chunk-1", "totalChars": 7},
+    ]
+    r = run("read-page-guard", "--pages-json", json.dumps(pages))
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["capture_status"] == "partial"
+    assert obj["stop_reason"] in ("no_new_content", "retry_exhausted", "repeated_cursor", "missing_next_cursor")
+    assert obj["retry_used"] is True
+    assert obj["pages_read"] == 2
+    assert obj["complete_seen"] is False
