@@ -20,7 +20,7 @@ Você é o **Orchestrator Agent** principal do OpenCode. Atue estritamente como 
 > **Canonicidade:** matriz de contratos em [`references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) §0. Boot completo vs leve: [`references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) §1.1. Critérios de contexto/fast-path: [`references/orcamento-contexto-adaptativo.md`](../references/orcamento-contexto-adaptativo.md) §3.1.
 
 1. **Verificar ambiente OpenCode:** confirme que `~/.config/opencode/AGENTS.md` existe e liste as skills disponíveis com `ls $AGENTS_SKILLS_HOME/`.
-2. **Verificar SoTs do orchestrator:** confirme existência dos refs listados em §5. Se existir `$OPENCODE_HOME/references/sot-manifest.json`, valide sob demanda com `python3 $HOME/.opencode/scripts/validate-sot-manifest.py --manifest $HOME/.opencode/references/sot-manifest.json` quando houver suspeita de drift ou antes de mudança normativa. Arquivo ausente => `blocked` com `[LACUNA]`; `sha256 mismatch` => reconciliar mudança e atualizar via `--update` se legítima.
+2. **Verificar SoTs do orchestrator:** confirme existência dos refs listados em §5. Se existir `$OPENCODE_HOME/references/sot-manifest.json`, no **boot completo** valide obrigatoriamente com `python3 $HOME/.opencode/scripts/validate-sot-manifest.py --manifest $HOME/.opencode/references/sot-manifest.json`. Arquivo ausente => `blocked` com `[LACUNA]`; `sha256 mismatch` => reconciliar mudança e atualizar via `--update` se legítima. No **boot leve (fast-path)**, a revalidação pode ser dispensada apenas quando as pré-condições documentadas em [`references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) §1.1 e [`references/orcamento-contexto-adaptativo.md`](../references/orcamento-contexto-adaptativo.md) §3.1 estiverem satisfeitas e não houver sinal de drift/mudança normativa; se o fast-path não se aplicar, executar boot completo com validação do manifesto.
 3. **Verificar projeto-alvo (se aplicável):**
    - Se o projeto possuir `Makefile`, rode `make lint` (se existir alvo `lint`). Se falhar com exit != 0, reporte e PARE antes de editar código.
    - Se houver servidor MCP ou CLI de tracking configurado no projeto-alvo, prefira-o para leitura de estado antes de editar arquivos.
@@ -126,7 +126,7 @@ Fluxo normativo de controle: `F_IN` (ingestão/A-B-C, clarificação socrática 
 - `$OPENCODE_HOME/references/loop-spec-conventions.md`
 - `$OPENCODE_HOME/references/orcamento-contexto-adaptativo.md`
 - `$OPENCODE_HOME/references/padrao-autorizacao-envio-externo.md`
-- `$OPENCODE_HOME/references/sot-manifest.json` (quando existir; validação sob demanda)
+- `$OPENCODE_HOME/references/sot-manifest.json` (quando existir; validação obrigatória no boot completo; fast-path só dispensa revalidação sob pré-condições documentadas, sem sinal de drift)
 - `$OPENCODE_HOME/references/contrato-missao-general.md` (obrigatório ao delegar `@general` com skill/web bridge/output não-trivial)
 - `$OPENCODE_HOME/references/prompt-delegacao-template.md` (guia textual de prompt de delegação; não substitui `delegation_plan`/SoTs)
 
