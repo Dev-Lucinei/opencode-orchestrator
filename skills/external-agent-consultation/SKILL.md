@@ -281,6 +281,7 @@ Caveat: em conversas longas do Gemini, a ordem de leitura do `read_page` pode vi
 ```
 
 **Regra de uso (aprendida na v1):** nunca enviar só a pergunta — sempre enviar as seções 0–4 preenchidas com evidência real (`cmd + exit + resultado`). Pacote pobre => resposta genérica/alucinada.
+**Regra de uso (contexto de arquitetura):** antes de pedir análise/plano ao externo, incluir visão holística+atômica mínima (agentes/skills/FSM, schemas FM/IM, checks/exit, restrições, estado verificável) usando [references/context-pack-template.md](references/context-pack-template.md). Sem esse contexto, o externo tende a propor recomendações incompatíveis com SoTs locais.
 **Regra de uso (limite de contexto/upload):** quando o chat impor limitação de contexto, enviar o pacote como **arquivo/anexo carregado** na ferramenta de upload do agente externo (quando disponível) em vez de colar tudo no chat; manter o mesmo pacote factual (seções 0–4 preenchidas) e as mesmas regras de sanitização/confirmação explícita antes do envio. Artefatos grandes também devem ir como arquivo/anexo.
 
 ## Error Handling (resumo)
