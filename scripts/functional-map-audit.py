@@ -141,6 +141,47 @@ def _evidence_ok(root, entry):
     return False, "evidência deve começar com file: ou cmd:"
 
 
+def _arch_section4(text):
+    """Extrai a seção §4 (## 4...) do ARCHITECTURE.md; fallback: texto inteiro."""
+    start = re.search(r"^##\s+4\.", text, flags=re.MULTILINE)
+    if not start:
+        return text
+    end = re.search(r"^##\s+5\.", text[start.end():], flags=re.MULTILINE)
+    if end:
+        return text[start.start(): start.end() + end.start()]
+    return text[start.start():]
+
+
+def _check_architecture_agent_mapping(root, canonical):
+    """Detecta agentes canônicos da raiz não mapeados em docs/ARCHITECTURE.md §4.
+
+    Usa o inventário canônico (categoria 'subagentes', mesma denylist de
+    _canonical). Exceções explícitas de runtime (não são arquivos raiz):
+    @explore e @general.
+    """
+    arch_path = os.path.join(root, "docs", "ARCHITECTURE.md")
+    subagents = [(cat, item) for cat, item in canonical if cat == "subagentes"]
+    if not os.path.isfile(arch_path):
+        if subagents:
+            return ["docs/ARCHITECTURE.md ausente (não foi possível checar mapeamento de subagentes da raiz)"], ""
+        return [], ""
+
+    with open(arch_path, encoding="utf-8", errors="replace") as fh:
+        arch_text = fh.read()
+    section = _arch_section4(arch_text)
+
+    runtime_exceptions = {"@explore", "@general"}
+    missing = []
+    for category, item in subagents:
+        stem = item[:-3] if item.endswith(".md") else item
+        if stem in runtime_exceptions:
+            continue
+        # Presença robusta/simples por token/id (basename stem) na seção §4.
+        if stem not in section:
+            missing.append("%s (id=%s ausente em docs/ARCHITECTURE.md §4)" % (item, stem))
+    return missing, ""
+
+
 def audit(root):
     map_path = os.path.join(root, "docs", "FUNCTIONAL_MAP.md")
     if not os.path.isfile(map_path):
@@ -180,7 +221,9 @@ def audit(root):
     canonical_keys = set(canonical)
     unverified = [u for u in unverified if u.split(" ")[0] not in {e["id"] for e in entries if (e["categoria"], e["item"]) in canonical_keys}]
 
-    open_gaps = len(missing) + len(unverified) + len(invalid)
+    architecture_missing, architecture_note = _check_architecture_agent_mapping(root, canonical)
+
+    open_gaps = len(missing) + len(unverified) + len(invalid) + len(architecture_missing)
     return {
         "open_gaps": open_gaps,
         "entries": len(entries),
@@ -190,9 +233,11 @@ def audit(root):
         "missing_canonical": missing,
         "unverified_entries": unverified,
         "invalid_evidence": invalid,
+        "architecture_missing_mapping": architecture_missing,
+        "architecture_note": architecture_note,
         "checked_at": _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat(),
-        "resumo": "open_gaps=%d (nao_mapeados=%d, nao_verificados=%d, evidencias_invalidas=%d)"
-        % (open_gaps, len(missing), len(unverified), len(invalid)),
+        "resumo": "open_gaps=%d (nao_mapeados=%d, nao_verificados=%d, evidencias_invalidas=%d, arquitetura_nao_mapeados=%d)"
+        % (open_gaps, len(missing), len(unverified), len(invalid), len(architecture_missing)),
     }
 
 
@@ -227,6 +272,12 @@ def main(argv=None):
             print("evidencias invalidas:")
             for item in report["invalid_evidence"]:
                 print("  - %s" % item)
+        if report.get("architecture_missing_mapping"):
+            print("arquitetura nao mapeados (docs/ARCHITECTURE.md §4):")
+            for item in report["architecture_missing_mapping"]:
+                print("  - %s" % item)
+        if report.get("architecture_note"):
+            print("nota arquitetura: %s" % report["architecture_note"])
     return 0 if report["open_gaps"] == 0 else 2
 
 

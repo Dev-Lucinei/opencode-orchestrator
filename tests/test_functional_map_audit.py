@@ -27,7 +27,7 @@ def _canonical_rows():
     return rows
 
 
-def _make_root(tmp_path, extra_rows=(), with_map=True):
+def _make_root(tmp_path, extra_rows=(), with_map=True, with_architecture=True, architecture_text=None):
     root = tmp_path
     for rel in ["docs", "scripts", "skills/demo", ".github/workflows", "references"]:
         os.makedirs(root / rel, exist_ok=True)
@@ -37,6 +37,12 @@ def _make_root(tmp_path, extra_rows=(), with_map=True):
     (root / ".github" / "workflows" / "ci.yml").write_text("name: ci\n", encoding="utf-8")
     (root / "references" / "fsm-orchestrator.md").write_text("# fsm\n", encoding="utf-8")
     (root / "Makefile").write_text("lint: ## lint\n\techo lint\n", encoding="utf-8")
+    if with_architecture:
+        text = architecture_text or (
+            "# Arquitetura\n\n## 4. Mapa de subagentes\n\n"
+            "- orchestrator-agent\n- @explore (runtime)\n- @general (runtime)\n\n## 5. Refs\n"
+        )
+        (root / "docs" / "ARCHITECTURE.md").write_text(text, encoding="utf-8")
     if with_map:
         rows = _canonical_rows() + list(extra_rows)
         table = "\n".join(["| ID | Categoria | Item | Evidência | Status |", "|---|---|---|---|---|"] + rows)
@@ -101,3 +107,34 @@ def test_missing_map_is_error(tmp_path):
     code, report = _run(_make_root(tmp_path, with_map=False))
     assert code == 1
     assert report is None
+
+
+def test_missing_architecture_mapping_counts(tmp_path):
+    root = _make_root(tmp_path)
+    # Adiciona um subagente canônico na raiz e no mapa, mas omite no ARCHITECTURE.
+    (root / "sdlc-systems-analyst.md").write_text("# sdlc\n", encoding="utf-8")
+    row = _row("FM-SA-14", "subagentes", "sdlc-systems-analyst.md", "file:sdlc-systems-analyst.md", "verificado")
+    map_path = root / "docs" / "FUNCTIONAL_MAP.md"
+    map_path.write_text(map_path.read_text(encoding="utf-8").rstrip() + "\n" + row + "\n", encoding="utf-8")
+
+    code, report = _run(root)
+    assert code == 2
+    assert report["open_gaps"] >= 1
+    assert any("sdlc-systems-analyst.md" in item for item in report["architecture_missing_mapping"])
+    assert any("docs/ARCHITECTURE.md §4" in item for item in report["architecture_missing_mapping"])
+
+
+def test_architecture_mapping_present_passes(tmp_path):
+    root = _make_root(tmp_path, architecture_text=(
+        "# Arquitetura\n\n## 4. Mapa de subagentes\n\n"
+        "- orchestrator-agent\n- sdlc-systems-analyst\n- @explore\n- @general\n\n## 5. Refs\n"
+    ))
+    (root / "sdlc-systems-analyst.md").write_text("# sdlc\n", encoding="utf-8")
+    row = _row("FM-SA-14", "subagentes", "sdlc-systems-analyst.md", "file:sdlc-systems-analyst.md", "verificado")
+    map_path = root / "docs" / "FUNCTIONAL_MAP.md"
+    map_path.write_text(map_path.read_text(encoding="utf-8").rstrip() + "\n" + row + "\n", encoding="utf-8")
+
+    code, report = _run(root)
+    assert code == 0
+    assert report["open_gaps"] == 0
+    assert report["architecture_missing_mapping"] == []
