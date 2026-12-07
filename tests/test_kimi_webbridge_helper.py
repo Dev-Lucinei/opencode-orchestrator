@@ -456,3 +456,229 @@ def test_dom_condition_snippet_invalid_args():
     r8 = run("dom-condition-snippet", "--condition", "selector_absent", "--selector", "   ")
     assert r8.returncode == 2
     assert "exige 'selector'" in r8.stderr
+
+
+def test_evidence_summary_counts_duration_and_invalid_lines(tmp_path: Path):
+    p = tmp_path / "events.jsonl"
+    p.write_text(
+        "\n".join(
+            [
+                '{"ts":"2026-01-01T00:00:00Z","session":"s1","ext_id":"EXT-1","phase":"preflight","status":"ok","detail":{}}',
+                '{invalid json line',
+                '{"ts":"2026-01-01T00:00:02Z","session":"s1","ext_id":"EXT-1","phase":"fill","status":"ok","detail":{}}',
+                '{"ts":"2026-01-01T00:00:05Z","session":"s1","ext_id":"EXT-1","phase":"fill","status":"fail","detail":{}}',
+                '',
+            ]
+        ),
+        encoding="utf-8",
+    )
+    r = run("evidence-summary", "--file", str(p))
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["file"] == str(p)
+    assert obj["total_events"] == 3
+    assert obj["by_phase"] == {"preflight": 1, "fill": 2}
+    assert obj["by_status"] == {"ok": 2, "fail": 1}
+    assert obj["first_ts"] == "2026-01-01T00:00:00Z"
+    assert obj["last_ts"] == "2026-01-01T00:00:05Z"
+    assert obj["duration_ms_observed"] == 5000
+    assert obj["invalid_lines"] == 1
+    assert len(obj["parse_errors"]) == 1
+    assert obj["parse_errors"][0]["line"] == 2
+
+
+def test_capture_summary_closed_fence_low_and_open_or_truncated_high_medium(tmp_path: Path):
+    ok = tmp_path / "ok.md"
+    ok.write_text("# Titulo\n\n```py\nprint('hi')\n```\n\nTexto final.\n", encoding="utf-8")
+    r_ok = run("capture-summary", "--file", str(ok))
+    assert r_ok.returncode == 0, r_ok.stderr
+    o = json.loads(r_ok.stdout)
+    assert o["path"] == str(ok)
+    assert o["truncated_risk"] == "low"
+    assert "unbalanced_code_fences" not in o["signals"]
+    assert "truncation_marker" not in o["signals"]
+    assert o["complete_marker_seen"] is None
+
+    bad = tmp_path / "bad.md"
+    bad.write_text("# Titulo\n\n```py\nprint('hi')\n\n[truncated]\n", encoding="utf-8")
+    r_bad = run("capture-summary", "--file", str(bad))
+    assert r_bad.returncode == 0, r_bad.stderr
+    b = json.loads(r_bad.stdout)
+    assert b["truncated_risk"] in ("high", "medium")
+    assert "unbalanced_code_fences" in b["signals"]
+    assert "truncation_marker" in b["signals"]
+
+    # marcador de truncamento isolado deve sinalizar risco alto
+    trunc = tmp_path / "trunc.txt"
+    trunc.write_text("inicio\n...\n[truncated]\n", encoding="utf-8")
+    r_trunc = run("capture-summary", "--file", str(trunc))
+    assert r_trunc.returncode == 0, r_trunc.stderr
+    t = json.loads(r_trunc.stdout)
+    assert t["truncated_risk"] == "high"
+    assert "truncation_marker" in t["signals"]
+
+
+def test_clean_context_removes_noise_and_preserves_main_text(tmp_path: Path):
+    html = tmp_path / "page.html"
+    html.write_text(
+        "<html><head><style>body{color:red}</style><script>alert('x')</script></head>"
+        "<body><nav>Menu secreto</nav><main><h1>Titulo Principal</h1>"
+        "<article><p>Conteudo importante A.</p><p>Conteudo importante B.</p></article>"
+        "</main><footer>rodape</footer></body></html>",
+        encoding="utf-8",
+    )
+    r = run("clean-context", "--file", str(html))
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["chars_before"] > obj["chars_after"]
+    assert obj["removed_tags"].get("script", 0) >= 1
+    assert obj["removed_tags"].get("style", 0) >= 1
+    assert obj["removed_tags"].get("nav", 0) >= 1
+    text_out = obj["text"]
+    assert "Titulo Principal" in text_out
+    assert "Conteudo importante A." in text_out
+    assert "Conteudo importante B." in text_out
+    assert "Menu secreto" not in text_out
+    assert "alert('x')" not in text_out
+    assert "color:red" not in text_out
+
+
+def test_capture_summary_broken_json_and_odd_fences_p0(tmp_path: Path):
+    # JSON quebrado (parece JSON, parse falha) => risco alto/médio, sinal explícito, exit 0
+    broken = tmp_path / "broken.json"
+    broken.write_text('{"ok": true, "items": [1, 2,', encoding="utf-8")
+    r = run("capture-summary", "--file", str(broken))
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["truncated_risk"] in ("high", "medium")
+    assert "json_parse_broken" in obj["signals"]
+    assert any("JSON parse falhou" in n for n in obj["notes"])
+
+    # Fences ímpares (sem marcador de truncamento) => risco médio/alto, sinal explícito, exit 0
+    odd = tmp_path / "odd.md"
+    odd.write_text("# T\n\n```py\nprint('oi')\nsem fechar\n", encoding="utf-8")
+    r2 = run("capture-summary", "--file", str(odd))
+    assert r2.returncode == 0, r2.stderr
+    o2 = json.loads(r2.stdout)
+    assert o2["truncated_risk"] in ("high", "medium")
+    assert "unbalanced_code_fences" in o2["signals"]
+    assert "truncation_marker" not in o2["signals"]
+
+
+def test_capture_summary_paired_fences_vs_continue_or_complete_false_p1(tmp_path: Path):
+    # Fences pareados, sem marcadores => baixo risco
+    ok = tmp_path / "ok.json"
+    ok.write_text('```json\n{"complete": true, "data": 1}\n```\n', encoding="utf-8")
+    r_ok = run("capture-summary", "--file", str(ok))
+    assert r_ok.returncode == 0, r_ok.stderr
+    o = json.loads(r_ok.stdout)
+    assert o["truncated_risk"] == "low"
+    assert "unbalanced_code_fences" not in o["signals"]
+    assert "json_complete_false" not in o["signals"]
+    assert "json_continue_available_true" not in o["signals"]
+
+    # continueAvailable:true => diferencia para medium/high
+    cont = tmp_path / "cont.json"
+    cont.write_text('{"complete": false, "continueAvailable": true, "chunk": 1}\n', encoding="utf-8")
+    r_cont = run("capture-summary", "--file", str(cont))
+    assert r_cont.returncode == 0, r_cont.stderr
+    c = json.loads(r_cont.stdout)
+    assert c["truncated_risk"] in ("high", "medium")
+    assert "json_complete_false" in c["signals"]
+    assert "json_continue_available_true" in c["signals"]
+    assert c["complete_marker_seen"] is True
+
+    # complete:false isolado também sinaliza risco alto/médio
+    comp = tmp_path / "comp.json"
+    comp.write_text('{"complete": false, "msg": "partial"}\n', encoding="utf-8")
+    r_comp = run("capture-summary", "--file", str(comp))
+    assert r_comp.returncode == 0, r_comp.stderr
+    m = json.loads(r_comp.stdout)
+    assert m["truncated_risk"] in ("high", "medium")
+    assert "json_complete_false" in m["signals"]
+    assert m["complete_marker_seen"] is True
+
+
+def test_evidence_summary_missing_file_and_invalid_args_p0(tmp_path: Path):
+    missing = tmp_path / "nope.jsonl"
+    r = run("evidence-summary", "--file", str(missing))
+    assert r.returncode == 2
+    assert "erro: não foi possível ler arquivo" in r.stderr
+    assert r.stdout == ""
+
+    # args inválidos (faltando --file) => erro explícito/exit 2 (argparse)
+    r2 = run("evidence-summary")
+    assert r2.returncode == 2
+    assert "usage:" in (r2.stderr + r2.stdout).lower() or "required" in (r2.stderr + r2.stdout).lower()
+
+
+def test_clean_context_empty_no_target_nested_collapse_and_formats_p1(tmp_path: Path):
+    # HTML vazio
+    empty = tmp_path / "empty.html"
+    empty.write_text("", encoding="utf-8")
+    r = run("clean-context", "--file", str(empty))
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["chars_before"] == 0
+    assert obj["chars_after"] == 0
+    assert obj["removed_tags"] == {}
+    assert obj["text"] == ""
+
+    # Sem tags-alvo (texto plano / sem script-nav-style)
+    plain = tmp_path / "plain.txt"
+    plain.write_text("Apenas   texto    simples\n\n\ncom   espacos\n", encoding="utf-8")
+    r2 = run("clean-context", "--file", str(plain), "--format", "json")
+    assert r2.returncode == 0, r2.stderr
+    o2 = json.loads(r2.stdout)
+    assert o2["removed_tags"] == {}
+    assert "Apenas texto simples" in o2["text"]
+    assert "com espacos" in o2["text"]
+    assert "   " not in o2["text"]
+    assert "\n\n\n" not in o2["text"]
+
+    # Aninhado: tags-alvo dentro de outras estruturas
+    nested = tmp_path / "nested.html"
+    nested.write_text(
+        "<div><section><script>var x=1</script><p>Ola   <b>mundo</b></p>"
+        "<nav><ul><li>menu</li></ul></nav><p>Fim</p></section></div>",
+        encoding="utf-8",
+    )
+    r3 = run("clean-context", "--file", str(nested))
+    assert r3.returncode == 0, r3.stderr
+    o3 = json.loads(r3.stdout)
+    assert o3["chars_before"] == len(nested.read_text(encoding="utf-8"))
+    assert o3["chars_after"] == len(o3["text"])
+    assert o3["removed_tags"].get("script", 0) >= 1
+    assert o3["removed_tags"].get("nav", 0) >= 1
+    assert "Ola mundo" in o3["text"]
+    assert "Fim" in o3["text"]
+    assert "var x=1" not in o3["text"]
+    assert "menu" not in o3["text"]
+
+    # --format text (stdout limpo, sem JSON)
+    r4 = run("clean-context", "--file", str(nested), "--format", "text")
+    assert r4.returncode == 0, r4.stderr
+    assert "Ola mundo" in r4.stdout
+    assert "menu" not in r4.stdout
+    assert not r4.stdout.strip().startswith("{")
+
+    # --text inline + --format json coerente
+    r5 = run("clean-context", "--text", "<p>  X   Y  </p>", "--format", "json")
+    assert r5.returncode == 0, r5.stderr
+    o5 = json.loads(r5.stdout)
+    assert o5["text"] == "X Y"
+    assert o5["chars_before"] == len("<p>  X   Y  </p>")
+    assert o5["chars_after"] == len("X Y")
+
+
+def test_capture_summary_paired_fences_with_complete_false_marker_p1(tmp_path: Path):
+    # Fences pareados, mas conteúdo carrega marcador explícito de incompletude => não pode ser "low".
+    md = tmp_path / "wrapped.md"
+    md.write_text('```json\n{"complete": false, "continueAvailable": true}\n```\n', encoding="utf-8")
+    r = run("capture-summary", "--file", str(md))
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert "unbalanced_code_fences" not in obj["signals"]
+    assert obj["truncated_risk"] in ("high", "medium")
+    assert "json_complete_false" in obj["signals"]
+    assert "json_continue_available_true" in obj["signals"]

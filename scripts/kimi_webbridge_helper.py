@@ -9,6 +9,9 @@ Subcomandos:
   verify-presubmit     Verifica fingerprint pré-submit (contrato de segurança) e retorna JSON.
   dom-condition-snippet Gera snippet JS read-only para espera estrutural (P0), sem executar JS.
   sanitize             Scan mecânico conservador de padrões sensíveis + SHA256.
+  evidence-summary     Resumo read-only de JSONL de evidência (contagens/timestamps/invalid_lines).
+  capture-summary      Resumo read-only de captura local com sinais heurísticos de truncamento/risco.
+  clean-context        Limpeza local determinística de HTML/texto (sem rede; não substitui read_page).
 
 Não executa comandos arbitrários, não faz rede, não altera estado do daemon.
 """
@@ -20,6 +23,7 @@ import json
 import re
 import sys
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from pathlib import Path
 
 
@@ -470,6 +474,368 @@ def cmd_sanitize(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_ts_value(value: object) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        ts = float(value)
+        # Heurística conservadora: epoch ms quando magnitude é grande.
+        if ts > 1e12:
+            ts = ts / 1000.0
+        elif ts > 1e10:
+            ts = ts / 1000.0
+        try:
+            return datetime.fromtimestamp(ts, tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+    if isinstance(value, str):
+        s = value.strip()
+        if not s:
+            return None
+        if re.fullmatch(r"-?\d+(?:\.\d+)?", s):
+            try:
+                return _parse_ts_value(float(s))
+            except ValueError:
+                return None
+        iso = s[:-1] + "+00:00" if s.endswith("Z") else s
+        try:
+            dt = datetime.fromisoformat(iso)
+        except ValueError:
+            return None
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    return None
+
+
+def cmd_evidence_summary(args: argparse.Namespace) -> int:
+    p = Path(args.file)
+    try:
+        lines = p.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        print(f"erro: não foi possível ler arquivo: {exc}", file=sys.stderr)
+        return 2
+
+    total = 0
+    by_phase: dict[str, int] = {}
+    by_status: dict[str, int] = {}
+    first_ts: str | None = None
+    last_ts: str | None = None
+    parseable_dts: list[datetime] = []
+    invalid_lines = 0
+    parse_errors: list[dict[str, object]] = []
+    max_errors = 20
+
+    for i, line in enumerate(lines, start=1):
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError as exc:
+            invalid_lines += 1
+            if len(parse_errors) < max_errors:
+                parse_errors.append({"line": i, "error": str(exc)[:200]})
+            continue
+        if not isinstance(obj, dict):
+            obj = {"_value": obj}
+        total += 1
+        phase = obj.get("phase")
+        status = obj.get("status")
+        phase_key = phase if isinstance(phase, str) and phase else "(missing)"
+        status_key = status if isinstance(status, str) and status else "(missing)"
+        by_phase[phase_key] = by_phase.get(phase_key, 0) + 1
+        by_status[status_key] = by_status.get(status_key, 0) + 1
+
+        dt = _parse_ts_value(obj.get("ts"))
+        if dt is not None:
+            parseable_dts.append(dt)
+            ts_norm = dt.isoformat().replace("+00:00", "Z")
+            if first_ts is None:
+                first_ts = ts_norm
+            last_ts = ts_norm
+
+    duration_ms_observed: int | None = None
+    if len(parseable_dts) >= 2:
+        duration_ms_observed = int((max(parseable_dts) - min(parseable_dts)).total_seconds() * 1000)
+
+    result = {
+        "file": str(p),
+        "total_events": total,
+        "by_phase": by_phase,
+        "by_status": by_status,
+        "first_ts": first_ts,
+        "last_ts": last_ts,
+        "duration_ms_observed": duration_ms_observed,
+        "invalid_lines": invalid_lines,
+        "parse_errors": parse_errors,
+    }
+    sys.stdout.write(json.dumps(result, ensure_ascii=False) + "\n")
+    return 0
+
+
+def cmd_capture_summary(args: argparse.Namespace) -> int:
+    p = Path(args.file)
+    try:
+        text = p.read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"erro: não foi possível ler arquivo: {exc}", file=sys.stderr)
+        return 2
+
+    chars = len(text)
+    lines = text.splitlines()
+    signals: list[str] = []
+    notes: list[str] = []
+    complete_marker_seen: bool | None = None
+
+    fence_count = sum(1 for line in lines if line.lstrip().startswith("```"))
+    if fence_count % 2 != 0:
+        signals.append("unbalanced_code_fences")
+        notes.append(f"contagem de fences ``` = {fence_count} (ímpar)")
+
+    if text and not text.endswith("\n"):
+        signals.append("missing_final_newline")
+        notes.append("arquivo não termina com newline (sinal leve)")
+
+    trunc_markers = ["[truncated]", "TRUNCATED", "... (truncated)"]
+    found_markers = [m for m in trunc_markers if m in text]
+    if found_markers:
+        signals.append("truncation_marker")
+        notes.append("marcadores encontrados: " + ", ".join(found_markers))
+
+    stripped = text.lstrip()
+    looks_json = stripped.startswith("{") or stripped.startswith("[")
+    json_parsed = None
+    json_parse_error = None
+    if looks_json:
+        try:
+            json_parsed = json.loads(text)
+        except json.JSONDecodeError as exc:
+            json_parse_error = str(exc)[:200]
+
+    has_complete_false = False
+    has_continue_true = False
+    if json_parsed is not None:
+        def _walk(obj: object) -> None:
+            nonlocal has_complete_false, has_continue_true
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    if k == "complete" and v is False:
+                        has_complete_false = True
+                    if k == "continueAvailable" and v is True:
+                        has_continue_true = True
+                    _walk(v)
+            elif isinstance(obj, list):
+                for it in obj:
+                    _walk(it)
+
+        def _has_key(obj: object, key: str) -> bool:
+            if isinstance(obj, dict):
+                if key in obj:
+                    return True
+                return any(_has_key(v, key) for v in obj.values())
+            if isinstance(obj, list):
+                return any(_has_key(it, key) for it in obj)
+            return False
+
+        _walk(json_parsed)
+        if _has_key(json_parsed, "complete") or _has_key(json_parsed, "continueAvailable"):
+            complete_marker_seen = has_complete_false or has_continue_true
+        else:
+            complete_marker_seen = None
+    elif looks_json:
+        if re.search(r'"complete"\s*:\s*false\b', text):
+            has_complete_false = True
+        if re.search(r'"continueAvailable"\s*:\s*true\b', text):
+            has_continue_true = True
+        if has_complete_false or has_continue_true:
+            complete_marker_seen = True
+        elif re.search(r'"complete"\s*:', text) or re.search(r'"continueAvailable"\s*:', text):
+            complete_marker_seen = False
+    else:
+        # Fallback conservador para capturas não-JSON (ex.: markdown com bloco JSON)
+        # sem parsear estrutura: detecta apenas marcadores explícitos.
+        if re.search(r'"complete"\s*:\s*false\b', text):
+            has_complete_false = True
+        if re.search(r'"continueAvailable"\s*:\s*true\b', text):
+            has_continue_true = True
+        if has_complete_false or has_continue_true:
+            complete_marker_seen = True
+
+    if has_complete_false:
+        signals.append("json_complete_false")
+    if has_continue_true:
+        signals.append("json_continue_available_true")
+    if looks_json and json_parse_error is not None:
+        signals.append("json_parse_broken")
+        notes.append(f"JSON parse falhou: {json_parse_error}")
+
+    # Heurística conservadora de risco.
+    if any(s in {"truncation_marker", "json_complete_false", "json_continue_available_true", "json_parse_broken"} for s in signals):
+        risk = "high"
+    elif "unbalanced_code_fences" in signals:
+        risk = "medium"
+    elif signals and all(s == "missing_final_newline" for s in signals):
+        risk = "low"
+        notes.append("risco mantido baixo (sinal leve)")
+    elif not signals:
+        risk = "low"
+    else:
+        risk = "medium"
+
+    result = {
+        "path": str(p),
+        "chars": chars,
+        "lines": len(lines),
+        "signals": signals,
+        "truncated_risk": risk,
+        "complete_marker_seen": complete_marker_seen,
+        "notes": notes,
+    }
+    sys.stdout.write(json.dumps(result, ensure_ascii=False) + "\n")
+    return 0
+
+
+class _CleanContextExtractor(HTMLParser):
+    # AVISO: limpeza local best-effort. NÃO é garantia de captura completa;
+    # o contrato de completude continua sendo `read_page` (kimi-webbridge).
+    _SKIP_TAGS = {"script", "style", "nav", "noscript", "svg", "template"}
+    _BLOCK_TAGS = {
+        "p", "div", "br", "li", "ul", "ol", "section", "article", "main", "header", "footer",
+        "h1", "h2", "h3", "h4", "h5", "h6", "tr", "td", "th", "thead", "tbody", "table",
+        "pre", "blockquote", "hr", "form", "fieldset", "legend", "aside", "title",
+    }
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._skip_depth = 0
+        self.parts: list[str] = []
+        self.removed_tags: dict[str, int] = {}
+
+    def _enter_skip(self, tag: str) -> None:
+        self._skip_depth += 1
+        self.removed_tags[tag] = self.removed_tags.get(tag, 0) + 1
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.lower()
+        if tag in self._SKIP_TAGS:
+            self._enter_skip(tag)
+            return
+        if self._skip_depth:
+            return
+        if tag in self._BLOCK_TAGS:
+            self.parts.append("\n")
+        if tag == "li":
+            self.parts.append("- ")
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.lower()
+        if tag in self._SKIP_TAGS:
+            if self._skip_depth > 0:
+                self._skip_depth -= 1
+            return
+        if self._skip_depth:
+            return
+        if tag in self._BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.lower()
+        if tag in self._SKIP_TAGS:
+            self.removed_tags[tag] = self.removed_tags.get(tag, 0) + 1
+            return
+        if self._skip_depth:
+            return
+        if tag in self._BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth:
+            return
+        if data:
+            self.parts.append(data)
+
+    def get_text(self) -> str:
+        raw = "".join(self.parts).replace("\r\n", "\n").replace("\r", "\n")
+        out_lines: list[str] = []
+        blank = False
+        for line in raw.split("\n"):
+            collapsed = re.sub(r"[ \t\f\v]+", " ", line).strip()
+            if collapsed == "-":
+                collapsed = ""
+            if not collapsed:
+                if not blank:
+                    out_lines.append("")
+                blank = True
+            else:
+                out_lines.append(collapsed)
+                blank = False
+        return "\n".join(out_lines).strip()
+
+
+def _clean_context_text(html_text: str) -> tuple[str, dict[str, int]]:
+    parser = _CleanContextExtractor()
+    parser.feed(html_text)
+    parser.close()
+    return parser.get_text(), parser.removed_tags
+
+
+def cmd_clean_context(args: argparse.Namespace) -> int:
+    # Limpeza local determinística (stdlib). Não usa rede, não executa scripts,
+    # não substitui read_page como contrato de captura completa.
+    if bool(args.file) == bool(args.text is not None):
+        print("erro: informe exatamente um de --file ou --text", file=sys.stderr)
+        return 2
+    fmt = args.format or "json"
+    if fmt not in ("json", "text"):
+        print("erro: --format deve ser json|text", file=sys.stderr)
+        return 2
+
+    source: str
+    if args.file:
+        p = Path(args.file)
+        try:
+            raw = p.read_text(encoding="utf-8")
+        except OSError as exc:
+            print(f"erro: não foi possível ler arquivo: {exc}", file=sys.stderr)
+            return 2
+        source = str(p)
+    else:
+        raw = args.text or ""
+        source = "<text>"
+
+    cleaned, removed_tags = _clean_context_text(raw)
+    result = {
+        "chars_before": len(raw),
+        "chars_after": len(cleaned),
+        "removed_tags": removed_tags,
+        "text": cleaned,
+    }
+
+    if args.out:
+        out_path = Path(args.out)
+        if args.file:
+            try:
+                same = Path(args.file).resolve() == out_path.resolve()
+            except OSError:
+                same = str(Path(args.file)) == str(out_path)
+            if same:
+                print("erro: --out não pode sobrescrever o arquivo de entrada", file=sys.stderr)
+                return 2
+        try:
+            _write_text(args.out, cleaned + ("" if cleaned == "" else "\n"))
+        except OSError as exc:
+            print(f"erro: não foi possível gravar --out: {exc}", file=sys.stderr)
+            return 2
+
+    if fmt == "text":
+        sys.stdout.write(cleaned + ("" if cleaned == "" else "\n"))
+    else:
+        sys.stdout.write(json.dumps(result, ensure_ascii=False) + "\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Helper mínimo kimi-webbridge (stdlib, sem rede).")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -569,6 +935,31 @@ def build_parser() -> argparse.ArgumentParser:
     gs.add_argument("--text")
     p_s.add_argument("--out", help="Arquivo de saída JSON (opcional; também imprime em stdout)")
     p_s.set_defaults(func=cmd_sanitize)
+
+    p_es = sub.add_parser(
+        "evidence-summary",
+        help="Resumo read-only de JSONL de evidência (contagens/timestamps/invalid_lines; sem rede).",
+    )
+    p_es.add_argument("--file", required=True, help="Arquivo JSONL de evidência (append-only), lido em modo read-only")
+    p_es.set_defaults(func=cmd_evidence_summary)
+
+    p_cs = sub.add_parser(
+        "capture-summary",
+        help="Resumo read-only de captura local com sinais heurísticos de truncamento/risco (sem rede).",
+    )
+    p_cs.add_argument("--file", required=True, help="Arquivo de texto/JSON capturado localmente (read-only)")
+    p_cs.set_defaults(func=cmd_capture_summary)
+
+    p_cc = sub.add_parser(
+        "clean-context",
+        help="Limpeza local determinística de HTML/texto (stdlib, sem rede; não substitui read_page).",
+    )
+    gcc = p_cc.add_mutually_exclusive_group(required=True)
+    gcc.add_argument("--file", help="Arquivo HTML/texto local (read-only)")
+    gcc.add_argument("--text", help="Texto/HTML inline")
+    p_cc.add_argument("--out", help="Arquivo de saída para texto limpo (opcional; não sobrescreve entrada)")
+    p_cc.add_argument("--format", choices=["json", "text"], default="json", help="Formato de saída no stdout (default: json)")
+    p_cc.set_defaults(func=cmd_clean_context)
 
     return parser
 
