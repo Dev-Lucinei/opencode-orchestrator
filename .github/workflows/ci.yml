@@ -80,6 +80,30 @@ jobs:
       - name: Validators wiring (report-only)
         continue-on-error: true
         run: make validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run
+
+      - name: CI gates summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## CI gates (classificação)"
+            echo ""
+            echo "| Gate / Step | Job | Tipo | Bloqueia PR? |"
+            echo "|---|---|---|---|"
+            echo "| Lint prompts | p0-contracts | bloqueante | Sim |"
+            echo "| ShellCheck | p0-contracts | bloqueante | Sim |"
+            echo "| Validate architecture contract | p0-contracts | bloqueante | Sim |"
+            echo "| Validate skills | p0-contracts | bloqueante | Sim |"
+            echo "| Validate SoT manifest | p0-contracts | bloqueante | Sim |"
+            echo "| Run tests | p0-contracts | bloqueante | Sim |"
+            echo "| Contract validators (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
+            echo "| Gates matrix anti-drift (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
+            echo "| S3 corpus report (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
+            echo "| Validators wiring (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
+            echo "| Scan secrets (gitleaks) | secret-scan | bloqueante | Sim |"
+            echo ""
+            echo "> **Aviso:** gates \`report-only\`/não bloqueantes **não validam payload real**; executam testes de validador com fixtures/casos controladas ou relatórios observáveis. Falhas em report-only não bloqueiam o merge, mas devem ser revisadas pelo owner."
+          } >> "$GITHUB_STEP_SUMMARY"
   secret-scan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
