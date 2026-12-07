@@ -1,0 +1,27 @@
+{
+  "loop": "mapeamento-funcionalidades",
+  "iteracao_atual": 7,
+  "estado_terminal": "sucesso",
+  "baseline": {
+    "check": "check_ausente_antes_da_volta_1",
+    "open_gaps": 81,
+    "entries": 0,
+    "canonical_items": 81,
+    "registrado_em": "2026-12-05T14:12:11+00:00"
+  },
+  "open_gaps": 0,
+  "entries": 117,
+  "ultimo_check_resumo": "open_gaps=0 (nao_mapeados=0, nao_verificados=0, evidencias_invalidas=0); exit 0; 105 verificado + 12 lacuna-runtime (reconciliação pós-fechamento: +FM-V-19 kimi_webbridge_helper.py)",
+  "sem_progresso_count": 0,
+  "decisoes_recentes": [
+    "Volta 1 (bootstrap): criados scripts/functional-map-audit.py (read-only, stdlib, --json/--help/--root) e tests/test_functional_map_audit.py (6 testes verdes) e o esqueleto de docs/FUNCTIONAL_MAP.md.",
+    "O audit foi congelado apos a primeira execucao oficial (anti-reward-hacking).",
+    "Volta 2: mapeadas 10 skills, 18 prompts/subagentes + 2 destinos runtime (@explore/@general como lacuna-runtime) e 3 workflows; open_gaps 81 -> 50.",
+    "Volta 3: mapeados os 17 validadores/ferramentas Python de scripts/; open_gaps 50 -> 33.",
+    "Volta 4: mapeados 7 estados da FSM e 10 guardas G-H1..G-H10; open_gaps 33 -> 16.",
+    "Volta 5: mapeados 16 targets do Makefile, scripts de instalação/hooks, 10 tools (lacuna-runtime) e 17 gates; open_gaps 16 -> 0.",
+    "Volta 6 (reconciliação pós-fechamento): detectado drift (open_gaps=1, missing_canonical validadores:kimi_webbridge_helper.py, commit 832f0c3 2026-12-07). Adicionado FM-V-19 em docs/FUNCTIONAL_MAP.md; state/evidence atualizados com rastreabilidade. Audit rerun: exit 0, open_gaps=0.",
+    "Volta 7 (revisao independente): quality-analyst confirmou FM-V-19 (kimi_webbridge_helper.py) coerente no FUNCTIONAL_MAP/IMPLEMENTATION_MAP/state/evidence; sem mudança de open_gaps."
+  ],
+  "loopgate": "LoopGate v1: OK (G1–G4) — evidencia_minima_ref: loop-spec-conventions.md#5@1.0 — evidencia: cmd:python3 scripts/functional-map-audit.py --json exit 0 open_gaps=0 entries=117 (volta 6 reconciliação); pytest 16 passed (functional+implementation audit tests); G4: n/a — acao: n/a"
+}
