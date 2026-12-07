@@ -8,7 +8,7 @@ Carregue este documento **somente** quando `kimi-webbridge` operar em `mode=web_
 |---|---|
 | `attach_tab` / `activate_tab` | Alvo conhecido: `find_tab` (`url`/domínio, `active: true`) direto; se ausente, `navigate` (`url`, `newTab: true`). `list_tabs` só para inventário/limpeza/ambiguidade (respeitar `borrowed:true`; nunca fechar aba borrowed). |
 | `send_keys` / colar prompt longo | Serializar JSON em `/tmp/opencode/<session>-cmd.json` e enviar `fill` via `curl --data-binary @...` (fill cobre contenteditable). Submit: `send_keys {keys:"Enter"}`. Fallback `evaluate` (`execCommand('insertText')`) apenas se `fill` falhar ou truncar (§3). |
-| `wait` (fim de streaming) | **Primário:** `wait` nativo condicional (`selector`/`text_gone` do botão stop; até 60s por chamada, repetir se necessário). **Complemento:** IIFE `evaluate` read-only (§4) para detectar `continueAvailable` — que `wait` não cobre. **Proibido:** usar `text_gone` de trecho do pacote como sinal pós-submit (o texto persiste no user-turn renderizado). |
+| `wait` (fim de streaming) | **Primário:** `wait` nativo condicional (`selector`/`text_gone` do botão stop; até 60s por chamada, repetir se necessário). **Complemento:** IIFE `evaluate` read-only (§4) para detectar `continueAvailable` — que `wait` não cobre. **Proibido:** usar `text_gone` de trecho do pacote como sinal pós-submit (o texto persiste no user-turn renderizado). **P0 (convenção):** para condições estruturais, gerar snippet read-only via `scripts/kimi_webbridge_helper.py dom-condition-snippet` (seletores parametrizados; sem hardcode de provedor; sem execução no helper). |
 | `capture` (extrair resposta) | `read_page` em loop com `nextCursor` até `complete:true` (§5). Salvar raw completo; quando possível isolar último turno do modelo (âncora/evaluate) e registrar `extraction_mode`. |
 | `handoff` (login/2FA/CAPTCHA) | `await_user_action {reason}`; após retorno `continue`, `snapshot` novo antes de qualquer ação. |
 | `verify_target` | `list_tabs`/`find_tab` + `snapshot {interactive:true}`: confirmar URL, título e presença do compositor antes de `fill`. |
@@ -68,6 +68,8 @@ Antes de executar o submit aprovado no Gate Humano 1:
 
 **Aplicação:** obrigatório especialmente em abas `borrowed:true`; recomendado em qualquer retomada de fase. Se divergir, registrar `submit_externo_detectado` no estado local/notes (convenção opcional no registry: texto em `notes`, sem mudança de schema).
 
+**Semântica (`verify-presubmit`):** `ok` é o gate de bloqueio (qualquer mismatch => `ok=false`, exit 1). `submit_externo_detectado=true` indica sinal forte de submit/turno externo (`new_user_turn`/`state_divergent`, ou compositor vazio quando havia expectativa de conteúdo não-vazio). Mismatches de conteúdo (len/head/fingerprint/sha256 divergente, mas compositor não vazio) bloqueiam (`ok=false`) sem marcar submit externo por padrão (conservador).
+
 ### 3.2 Classificação de bloqueios de UI/transporte (OBRIGATÓRIO)
 
 - `BLOCKED_UI:PROBABLE_PWA_ISOLATION`: `navigate()`/abertura resulta em aba não controlável, perfil isolado ou redirecionamento para login em <2s com indícios de PWA/ICE (`--app`, perfil isolado). Registrar evidência, não insistir; aplicar fallback (abrir no perfil da extensão ou cópia manual).
@@ -88,6 +90,7 @@ Condições primárias (nesta ordem):
 **Camada 1 — transição de geração (primária):** usar `wait` nativo em vez de loop de sleep:
 - Passo 1 acima confirma que a geração **começou** (anti-falso-negativo pós-submit). **Não** usar `text_gone` do trecho do pacote.
 - Passo 2 acima confirma que **terminou**. Repetir a chamada `wait` para respostas longas (cada chamada cobre até 60s).
+- Convenção P0 (espera estrutural): encapsular condições DOM read-only com `scripts/kimi_webbridge_helper.py dom-condition-snippet` (seletores parametrizados; composição genérica `all_of/any_of`, ex.: stop ausente + refazer presente). O helper apenas gera a string JS; a execução continua no daemon via `wait`/`evaluate` read-only.
 
 **Camada 2 — affordance de continuação e sinais (uma chamada `evaluate` read-only ao final da Camada 1):** a IIFE abaixo detecta `continueAvailable` e sinais de erro/cota — o que `wait` não cobre:
 

@@ -5,8 +5,9 @@ Subcomandos:
   fill-cmd             Gera JSON de comando `fill` para uso com curl --data-binary.
   save-response        Salva resposta externa com header de não-confiabilidade.
   append-evidence      Acrescenta 1 linha JSON em arquivo JSONL (append-only).
-  append-evidence-batch Acrescenta N eventos JSON em arquivo JSONL (append-only).
+  append-evidence-batch Acrescenta N eventos JSON em arquivo JSONL (append-only), com validação mínima e auto-preenchimento de ts/detail.
   verify-presubmit     Verifica fingerprint pré-submit (contrato de segurança) e retorna JSON.
+  dom-condition-snippet Gera snippet JS read-only para espera estrutural (P0), sem executar JS.
   sanitize             Scan mecânico conservador de padrões sensíveis + SHA256.
 
 Não executa comandos arbitrários, não faz rede, não altera estado do daemon.
@@ -65,6 +66,121 @@ def _scan_sensitive(text: str) -> dict:
         "matches_count": sum(m["count"] for m in matches),
         "matches": matches,
     }
+
+
+_DOM_CONDITION_KINDS = {
+    "selector_present",
+    "selector_visible",
+    "selector_absent",
+    "composer_empty",
+    "all_of",
+    "any_of",
+}
+
+
+def _js_str(value: str) -> str:
+    # JSON string é literal JS seguro (aspas/escapes), evitando injeção no snippet.
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _dom_condition_expr(spec: object, *, _depth: int = 0) -> str:
+    if _depth > 10:
+        raise ValueError("condição composta profunda demais (max 10)")
+    if not isinstance(spec, dict):
+        raise ValueError("condição deve ser um objeto JSON")
+    kind = spec.get("condition")
+    if not isinstance(kind, str) or not kind:
+        raise ValueError("condição sem campo 'condition' (string)")
+    if kind not in _DOM_CONDITION_KINDS:
+        raise ValueError(f"condition inválida: {kind!r}")
+    if kind in ("selector_present", "selector_visible", "selector_absent", "composer_empty"):
+        selector = spec.get("selector")
+        if not isinstance(selector, str) or not selector.strip():
+            raise ValueError(f"condition '{kind}' exige 'selector' (string não-vazia)")
+        sel = _js_str(selector)
+        if kind == "selector_present":
+            return f"Boolean(document.querySelector({sel}))"
+        if kind == "selector_absent":
+            return f"!document.querySelector({sel})"
+        if kind == "selector_visible":
+            return (
+                "(() => {"
+                f" const el = document.querySelector({sel});"
+                " if (!el) return false;"
+                " const r = el.getClientRects();"
+                " if (!r || r.length === 0) return false;"
+                " const s = window.getComputedStyle(el);"
+                " return s.visibility !== 'hidden' && s.display !== 'none';"
+                " })()"
+            )
+        # composer_empty: input/textarea (value) ou contenteditable (textContent/innerText)
+        return (
+            "(() => {"
+            f" const el = document.querySelector({sel});"
+            " if (!el) return false;"
+            " const v = ('value' in el ? (el.value ?? '') : (el.innerText ?? el.textContent ?? ''));"
+            " return String(v).trim().length === 0;"
+            " })()"
+        )
+    # all_of / any_of
+    children = spec.get("conditions")
+    if not isinstance(children, list) or not children:
+        raise ValueError(f"condition '{kind}' exige 'conditions' (lista não-vazia)")
+    parts = [_dom_condition_expr(c, _depth=_depth + 1) for c in children]
+    joiner = " && " if kind == "all_of" else " || "
+    return "(" + joiner.join(parts) + ")"
+
+
+def _dom_condition_description(spec: object) -> str:
+    if not isinstance(spec, dict):
+        return "condição inválida"
+    kind = spec.get("condition", "?")
+    if kind in ("selector_present", "selector_visible", "selector_absent", "composer_empty"):
+        return f"{kind} selector={spec.get('selector', '')!r}"
+    if kind in ("all_of", "any_of"):
+        children = spec.get("conditions") or []
+        inner = "; ".join(_dom_condition_description(c) for c in children) if isinstance(children, list) else "?"
+        return f"{kind}({inner})"
+    return str(kind)
+
+
+def cmd_dom_condition_snippet(args: argparse.Namespace) -> int:
+    # Spec via --spec-json OU via args individuais (--condition/--selector/--conditions-json).
+    if args.spec_json is not None and args.condition is not None:
+        print("erro: use --spec-json OU --condition (não ambos)", file=sys.stderr)
+        return 2
+    if args.spec_json is not None:
+        try:
+            spec = json.loads(args.spec_json)
+        except json.JSONDecodeError as exc:
+            print(f"erro: --spec-json não é JSON válido: {exc}", file=sys.stderr)
+            return 2
+    else:
+        if not args.condition:
+            print("erro: informe --spec-json ou --condition", file=sys.stderr)
+            return 2
+        spec = {"condition": args.condition}
+        if args.selector is not None:
+            spec["selector"] = args.selector
+        if args.conditions_json is not None:
+            try:
+                spec["conditions"] = json.loads(args.conditions_json)
+            except json.JSONDecodeError as exc:
+                print(f"erro: --conditions-json não é JSON válido: {exc}", file=sys.stderr)
+                return 2
+    try:
+        expr = _dom_condition_expr(spec)
+        desc = _dom_condition_description(spec)
+    except ValueError as exc:
+        print(f"erro: {exc}", file=sys.stderr)
+        return 2
+    snippet = f"(() => Boolean({expr}))()"
+    result = {"snippet": snippet, "description": desc, "read_only": True}
+    out = json.dumps(result, ensure_ascii=False)
+    if args.out:
+        _write_text(args.out, out + "\n")
+    sys.stdout.write(out + "\n")
+    return 0
 
 
 def cmd_fill_cmd(args: argparse.Namespace) -> int:
@@ -145,6 +261,23 @@ def cmd_append_evidence(args: argparse.Namespace) -> int:
     return 0
 
 
+def _normalize_evidence_event(ev: object, index: int) -> dict:
+    if not isinstance(ev, dict):
+        raise ValueError(f"evento #{index} não é objeto JSON")
+    required = ("session", "ext_id", "phase", "status")
+    missing = [k for k in required if k not in ev or ev[k] is None or (isinstance(ev[k], str) and not ev[k].strip())]
+    if missing:
+        raise ValueError(f"evento #{index} sem campos obrigatórios: {', '.join(missing)}")
+    out = dict(ev)
+    ts = out.get("ts")
+    if ts is None or (isinstance(ts, str) and not ts.strip()):
+        out["ts"] = _utc_now()
+    if "detail" not in out or out["detail"] is None:
+        out["detail"] = {}
+    # duration_ms/cmd_count opcionais: manter ausentes quando não informados.
+    return out
+
+
 def _load_events_input(args: argparse.Namespace) -> list:
     if bool(args.events_file) == bool(args.events_json is not None):
         raise ValueError("informe exatamente um de --events-file ou --events-json")
@@ -155,22 +288,20 @@ def _load_events_input(args: argparse.Namespace) -> list:
         raise ValueError(f"--events-json/--events-file não é JSON válido: {exc}") from exc
     if not isinstance(data, list):
         raise ValueError("entrada de batch deve ser uma lista JSON de eventos (objetos)")
-    for i, item in enumerate(data):
-        if not isinstance(item, dict):
-            raise ValueError(f"evento #{i} não é objeto JSON")
     return data
 
 
 def cmd_append_evidence_batch(args: argparse.Namespace) -> int:
     try:
         events = _load_events_input(args)
+        normalized = [_normalize_evidence_event(ev, i) for i, ev in enumerate(events)]
     except ValueError as exc:
         print(f"erro: {exc}", file=sys.stderr)
         return 2
     p = Path(args.file)
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8") as fh:
-        for ev in events:
+        for ev in normalized:
             fh.write(json.dumps(ev, ensure_ascii=False) + "\n")
     print(args.file)
     return 0
@@ -220,10 +351,19 @@ def cmd_verify_presubmit(args: argparse.Namespace) -> int:
         head_n = args.head_n
         actual_head = composer_text[:head_n]
 
-    composer_checked = any(x is not None for x in [composer_text, args.composer_len, args.composer_head,
-                                                   args.expected_composer_len, args.expected_composer_head,
-                                                   args.expected_composer_sha256, args.expected_composer_fingerprint,
-                                                   args.composer_fingerprint, args.composer_not_empty])
+    composer_checked = any(
+        x is not None
+        for x in [
+            composer_text,
+            args.composer_len,
+            args.composer_head,
+            args.expected_composer_len,
+            args.expected_composer_head,
+            args.expected_composer_sha256,
+            args.expected_composer_fingerprint,
+            args.composer_fingerprint,
+        ]
+    ) or bool(args.composer_not_empty)
     if composer_checked:
         has_actual = any(x is not None for x in [composer_text, args.composer_len, args.composer_head, args.composer_fingerprint])
         if not has_actual:
@@ -266,19 +406,34 @@ def cmd_verify_presubmit(args: argparse.Namespace) -> int:
                     mismatches.append("composer_fingerprint_mismatch")
                     reasons.append("fingerprint do compositor difere do esperado")
 
-    submit_externo_detectado = False
+    submit_externo_detectado = bool(args.new_user_turn or args.state_divergent)
     if args.new_user_turn:
-        submit_externo_detectado = True
         mismatches.append("new_user_turn_detected")
         reasons.append("novo user-turn detectado após prefill")
     if args.state_divergent:
-        submit_externo_detectado = True
         mismatches.append("state_divergent")
         reasons.append(args.state_divergent_reason or "estado divergente detectado")
+
+    # Sinal forte conservador: compositor vazio quando havia expectativa de conteúdo não-vazio.
+    expected_nonempty = (
+        (args.expected_composer_len is not None and args.expected_composer_len > 0)
+        or bool(args.expected_composer_head)
+        or bool(args.expected_composer_sha256)
+        or bool(args.expected_composer_fingerprint)
+        or bool(args.composer_not_empty)
+    )
+    if "composer_empty" in mismatches and expected_nonempty:
+        submit_externo_detectado = True
+        reasons.append("sinal forte: compositor vazio, mas havia expectativa de conteúdo não-vazio")
 
     ok = len(mismatches) == 0
     result = {
         "ok": ok,
+        # Semântica: `ok` é o gate de bloqueio (qualquer mismatch => ok=false).
+        # `submit_externo_detectado` indica sinal forte de submit/turno externo
+        # (new_user_turn/state_divergent ou compositor vazio com expectativa de conteúdo não-vazio).
+        # Mismatches de conteúdo (ex.: head/len/fingerprint mudou mas não vazio) bloqueiam, mas
+        # não são marcados como submit externo por padrão (conservador).
         "submit_externo_detectado": submit_externo_detectado,
         "mismatches": mismatches,
         "reasons": reasons,
@@ -353,14 +508,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_ev.add_argument("--cmd-count", type=int, dest="cmd_count", help="Contagem opcional de comandos")
     p_ev.set_defaults(func=cmd_append_evidence)
 
-    p_batch = sub.add_parser("append-evidence-batch", help="Append de N eventos JSONL (append-only).")
+    p_batch = sub.add_parser(
+        "append-evidence-batch",
+        help="Append de N eventos JSONL (append-only). Valida campos mínimos e auto-preenche ts/detail quando ausentes.",
+    )
     p_batch.add_argument("--file", required=True)
     gb = p_batch.add_mutually_exclusive_group(required=True)
     gb.add_argument("--events-file", help="Arquivo JSON com lista de eventos (objetos)")
     gb.add_argument("--events-json", help="JSON inline com lista de eventos (objetos)")
     p_batch.set_defaults(func=cmd_append_evidence_batch)
 
-    p_v = sub.add_parser("verify-presubmit", help="Verifica fingerprint pré-submit; JSON + exit!=0 em mismatch/bloqueio.")
+    p_v = sub.add_parser(
+        "verify-presubmit",
+        help=(
+            "Verifica fingerprint pré-submit. Gate: qualquer mismatch => ok=false (exit 1). "
+            "submit_externo_detectado=true sinaliza forte evidência de submit/turno externo "
+            "(new_user_turn/state_divergent ou compositor vazio com expectativa de conteúdo não-vazio)."
+        ),
+    )
     p_v.add_argument("--expected-url", required=True)
     p_v.add_argument("--actual-url", required=True)
     p_v.add_argument("--expected-title")
@@ -382,6 +547,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_v.add_argument("--state-divergent-reason")
     p_v.add_argument("--out", help="Arquivo de saída JSON (opcional; também imprime em stdout)")
     p_v.set_defaults(func=cmd_verify_presubmit)
+
+    p_dom = sub.add_parser(
+        "dom-condition-snippet",
+        help="Gera snippet JS read-only para espera estrutural (P0). Não executa JS; saída JSON {snippet,description,read_only}.",
+    )
+    p_dom.add_argument("--spec-json", help="Spec JSON da condição (objeto). Alternativa a --condition.")
+    p_dom.add_argument(
+        "--condition",
+        choices=["selector_present", "selector_visible", "selector_absent", "composer_empty", "all_of", "any_of"],
+        help="Tipo da condição (uso com --selector ou --conditions-json).",
+    )
+    p_dom.add_argument("--selector", help="Seletor CSS (para selector_present/visible/absent/composer_empty).")
+    p_dom.add_argument("--conditions-json", help="Lista JSON de condições (para all_of/any_of).")
+    p_dom.add_argument("--out", help="Arquivo de saída JSON (opcional; também imprime em stdout)")
+    p_dom.set_defaults(func=cmd_dom_condition_snippet)
 
     p_s = sub.add_parser("sanitize", help="Scan conservador de padrões sensíveis + SHA256 (sem rede).")
     gs = p_s.add_mutually_exclusive_group(required=True)
