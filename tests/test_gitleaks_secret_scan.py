@@ -24,10 +24,17 @@ import pytest
 
 # Segredo faker sintético óbvio (NÃO é credencial real). Contém "FAKE" para ser
 # inequivocamente sintético. Formato de private-key detectado pelo gitleaks.
-FAKE_SECRET_FILE_CONTENT = (
-    "-----BEGIN RSA PRIVATE KEY-----\n"
-    "MIIBogIBAAJBFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE\n"
-    "-----END RSA PRIVATE KEY-----\n"
+# Ofuscado (split/join) para não disparar auto-detecção do gitleaks no source
+# nem no bytecode (evita constant-folding). O conteúdo final escrito em
+# tmp_path permanece idêntico (prova FM-GT-04).
+FAKE_SECRET_FILE_CONTENT = "".join(
+    [
+        "-----BEGIN ",
+        "RSA PRIVATE KEY-----\n",
+        "MIIBogIBAAJBFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE\n",
+        "-----END ",
+        "RSA PRIVATE KEY-----\n",
+    ]
 )
 FAKE_SECRET_FILENAME = "leaked_fake_credential.txt"
 
