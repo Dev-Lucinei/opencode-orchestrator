@@ -758,3 +758,124 @@ def test_read_page_guard_missing_next_cursor_then_retry_no_new_content_partial()
     assert obj["retry_used"] is True
     assert obj["pages_read"] == 2
     assert obj["complete_seen"] is False
+
+
+def test_read_page_guard_cycle_a_b_a_no_progress_partial():
+    # Caso FU7: ciclo cursor A->B->A com complete:false e sem progresso útil => repeated_cursor, sem loop.
+    pages = [
+        {"cursor": "A", "nextCursor": "B", "complete": False, "content": "same", "totalChars": 10},
+        {"cursor": "B", "nextCursor": "A", "complete": False, "content": "same", "totalChars": 10},
+        # terceira página não deve ser lida (sem loop)
+        {"cursor": "A", "nextCursor": "B", "complete": False, "content": "same", "totalChars": 10},
+    ]
+    r = run("read-page-guard", "--pages-json", json.dumps(pages), "--max-pages", "10")
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["capture_status"] == "partial"
+    assert obj["stop_reason"] == "repeated_cursor"
+    assert obj["retry_used"] is False
+    assert obj["retry_used"] <= 1
+    assert obj["pages_read"] == 2  # parou no ciclo, não leu a 3ª
+    assert obj["complete_seen"] is False
+
+
+def test_read_page_guard_total_chars_regressive_partial():
+    # Caso FU7: totalChars regressivo entre páginas sem complete:true => partial + total_chars_inconsistent.
+    pages = [
+        {"cursor": "c1", "nextCursor": "c2", "complete": False, "content": "page-1-longer", "totalChars": 100},
+        {"cursor": "c2", "nextCursor": "c3", "complete": False, "content": "page-2", "totalChars": 50},
+        {"cursor": "c3", "nextCursor": None, "complete": True, "content": "page-3", "totalChars": 150},
+    ]
+    r = run("read-page-guard", "--pages-json", json.dumps(pages))
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["capture_status"] == "partial"
+    assert obj["stop_reason"] == "total_chars_inconsistent"
+    assert obj["complete_seen"] is False
+    assert obj["pages_read"] == 2  # parou na inconsistência, sem avançar
+    assert obj["retry_used"] is False
+
+
+def test_read_page_guard_complete_true_last_page_no_next_cursor():
+    # Caso FU7: última página legítima complete:true e nextCursor ausente => captured/complete (não missing_next_cursor).
+    pages = [
+        {"cursor": "c1", "nextCursor": "c2", "complete": False, "content": "part-1", "totalChars": 6},
+        {"cursor": "c2", "complete": True, "content": "part-2-final", "totalChars": 18},
+    ]
+    r = run("read-page-guard", "--pages-json", json.dumps(pages))
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["capture_status"] == "captured"
+    assert obj["stop_reason"] == "complete"
+    assert obj["complete_seen"] is True
+    assert obj["pages_read"] == 2
+    assert obj["next_cursor"] is None
+    assert obj["last_cursor"] == "c2"
+
+
+def test_read_page_guard_complete_true_next_cursor_null():
+    # Caso FU7: complete:true com nextCursor explicitamente null => captured/complete.
+    pages = [
+        {"cursor": "c1", "nextCursor": None, "complete": True, "content": "only-page", "totalChars": 9},
+    ]
+    r = run("read-page-guard", "--pages-json", json.dumps(pages))
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["capture_status"] == "captured"
+    assert obj["stop_reason"] == "complete"
+    assert obj["complete_seen"] is True
+    assert obj["next_cursor"] is None
+    assert obj["pages_read"] == 1
+
+
+def test_read_page_guard_empty_list_payload_deterministic():
+    # Caso FU7: payload lista vazia [] => retorno determinístico controlado (sem traceback).
+    # Escolha mínima/consistente: partial + stop_reason explícito (ausência de páginas/avanço).
+    r = run("read-page-guard", "--pages-json", "[]")
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["capture_status"] == "partial"
+    assert obj["stop_reason"] == "missing_next_cursor"
+    assert obj["pages_read"] == 0
+    assert obj["complete_seen"] is False
+    assert obj["retry_used"] is False
+    assert obj["unique_cursors"] == []
+    assert obj["last_cursor"] is None
+    assert obj["next_cursor"] is None
+
+
+def test_read_page_guard_invalid_json_cli_exit2_controlled():
+    # Caso FU7: JSON inválido => erro de entrada controlado (exit 2), sem traceback não tratado.
+    r = run("read-page-guard", "--pages-json", "{broken")
+    assert r.returncode == 2
+    assert "erro:" in r.stderr
+    assert "Traceback" not in r.stderr
+    assert "Traceback" not in r.stdout
+
+
+def test_read_page_guard_malformed_payload_items_exit2():
+    # Caso FU7: payload malformado/ambíguo (lista com item não-objeto) => exit 2 controlado.
+    r = run("read-page-guard", "--pages-json", "[1, 2]")
+    assert r.returncode == 2
+    assert "erro:" in r.stderr
+    assert "Traceback" not in r.stderr
+
+
+def test_read_page_guard_missing_fields_controlled():
+    # Caso FU7: campos ausentes => retorno controlado, sem traceback (página ambígua/incompleta).
+    r = run("read-page-guard", "--pages-json", '{"foo":"bar"}')
+    assert r.returncode == 0, r.stderr
+    obj = json.loads(r.stdout)
+    assert obj["capture_status"] == "partial"
+    assert obj["stop_reason"] == "missing_next_cursor"
+    assert obj["pages_read"] == 1
+    assert obj["complete_seen"] is False
+    assert isinstance(obj["retry_used"], bool)
+
+
+def test_read_page_guard_ambiguous_json_type_exit2():
+    # Caso FU7: payload ambíguo (tipo JSON não suportado) => exit 2 controlado, sem traceback.
+    r = run("read-page-guard", "--pages-json", "null")
+    assert r.returncode == 2
+    assert "erro:" in r.stderr
+    assert "Traceback" not in r.stderr

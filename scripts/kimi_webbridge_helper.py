@@ -1007,6 +1007,7 @@ def evaluate_read_pages(pages: list[dict], *, max_pages: int = 50) -> dict:
             _mark_cursor(cur_r)
         nxt_r = _rpg_page_next_cursor(page_r)
         next_cursor = nxt_r
+        nxt_r_was_seen = nxt_r is not None and nxt_r in seen_cursor_set
         if nxt_r is not None:
             _mark_cursor(nxt_r)
         page_complete_r = page_r.get("complete") is True
@@ -1017,7 +1018,7 @@ def evaluate_read_pages(pages: list[dict], *, max_pages: int = 50) -> dict:
         has_new_r = _has_new(sig_r, len_r, total_r, prev_sig, prev_len, prev_total, False)
         repeated_r = False
         if nxt_r is not None:
-            if (cur_r is not None and nxt_r == cur_r) or (nxt_r in seen_next_cursor_set) or (nxt_r in seen_cursor_set):
+            if (cur_r is not None and nxt_r == cur_r) or (nxt_r in seen_next_cursor_set) or nxt_r_was_seen:
                 repeated_r = True
             elif prev_nxt is not None and nxt_r == prev_nxt:
                 repeated_r = True
@@ -1054,6 +1055,7 @@ def evaluate_read_pages(pages: list[dict], *, max_pages: int = 50) -> dict:
             _mark_cursor(cur)
         nxt = _rpg_page_next_cursor(page)
         next_cursor = nxt
+        nxt_was_seen = nxt is not None and nxt in seen_cursor_set
         if nxt is not None:
             _mark_cursor(nxt)
 
@@ -1083,7 +1085,7 @@ def evaluate_read_pages(pages: list[dict], *, max_pages: int = 50) -> dict:
         if nxt is None:
             cursor_issue = "missing_next_cursor"
         else:
-            if (cur is not None and nxt == cur) or (nxt in seen_next_cursor_set):
+            if (cur is not None and nxt == cur) or (nxt in seen_next_cursor_set) or nxt_was_seen:
                 repeated_cursor = True
                 cursor_issue = "repeated_cursor"
             else:
@@ -1104,8 +1106,8 @@ def evaluate_read_pages(pages: list[dict], *, max_pages: int = 50) -> dict:
             return False
 
         if total_chars_inconsistent:
-            if _maybe_retry("total_chars_inconsistent"):
-                return _result()
+            stop_reason = "total_chars_inconsistent"
+            capture_status = "partial"
             return _result()
 
         if not page_complete:
