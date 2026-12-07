@@ -1,0 +1,91 @@
+{
+  "schema_version": "mission-contract.v1",
+  "mission_id": "<mission-id>",
+  "title": "<titulo-curto>",
+  "objective": "<objetivo-da-missao>",
+  "scope": {
+    "allowed_paths": [
+      "<path/allowed/**>"
+    ],
+    "forbidden_paths": [],
+    "notes": "Limitar mudanças ao escopo declarado; fora do escopo => parar e pedir decisão."
+  },
+  "preauthorized_steps": [
+    {
+      "id": "local-read-search",
+      "kind": "local",
+      "description": "Ler/buscar arquivos no repo e inspecionar estado local (read/grep/glob).",
+      "requires_human_gate": false
+    },
+    {
+      "id": "local-edit-in-scope",
+      "kind": "local",
+      "description": "Editar/criar arquivos apenas dentro do escopo permitido.",
+      "requires_human_gate": false
+    },
+    {
+      "id": "local-validation",
+      "kind": "local",
+      "description": "Executar validações locais determinísticas (py_compile, pytest, linters/validators do repo).",
+      "requires_human_gate": false
+    },
+    {
+      "id": "local-evidence-append",
+      "kind": "local",
+      "description": "Registrar evidência local append-only (JSONL/logs) sem sobrescrever histórico.",
+      "requires_human_gate": false
+    }
+  ],
+  "mandatory_gates": [
+    {
+      "id": "gate-human-1-submit-externo",
+      "trigger": "submit_externo",
+      "description": "Antes de qualquer submit/envio externo (postar prompt, clicar enviar, send_keys Enter em chat externo).",
+      "requires_human_gate": true,
+      "preauthorized": false,
+      "gate": "Gate Humano 1"
+    },
+    {
+      "id": "gate-human-2-continue-truncado",
+      "trigger": "continue_truncado",
+      "description": "Antes de continuar resposta truncada/\"continue\" em agente externo quando houver risco de perder contexto ou enviar conteúdo adicional.",
+      "requires_human_gate": true,
+      "preauthorized": false,
+      "gate": "Gate Humano 2"
+    },
+    {
+      "id": "gate-upgrade-instalacao",
+      "trigger": "upgrade_ou_instalacao",
+      "description": "Qualquer upgrade/instalação de pacote, extensão, binário, dependência ou ferramenta.",
+      "requires_human_gate": true,
+      "preauthorized": false,
+      "gate": "Gate Humano"
+    },
+    {
+      "id": "gate-permissao-browser",
+      "trigger": "mudanca_permissao_browser",
+      "description": "Mudança de permissões do browser/extensão (ex.: Allow access to file URLs, novas permissões de host).",
+      "requires_human_gate": true,
+      "preauthorized": false,
+      "gate": "Gate Humano"
+    },
+    {
+      "id": "gate-classe-c",
+      "trigger": "acao_classe_c",
+      "description": "Ações Classe C/destrutivas/irreversíveis fora do escopo local seguro (publicação, delete remoto, push, alterações de infra/prod).",
+      "requires_human_gate": true,
+      "preauthorized": false,
+      "gate": "Gate Humano"
+    }
+  ],
+  "constraints": {
+    "submit_externo_preautorizado": false,
+    "network_allowed": false,
+    "arbitrary_command_execution_allowed": false,
+    "notes": "Submit externo NÃO é pré-autorizado por padrão. Toda ação externa com efeito colateral exige confirmação explícita conforme mandatory_gates."
+  },
+  "evidence": {
+    "jsonl_path_template": "/tmp/opencode/<session>-evidence.jsonl",
+    "response_path_template": "/tmp/opencode/<session>-response.md"
+  }
+}
