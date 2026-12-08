@@ -43,6 +43,8 @@ recebendo → analisando → decidindo → emitindo → aguardando_aprovacao(C) 
 
 **3 strikes:** 3 falhas consecutivas na mesma tarefa/dispatch no mesmo escopo lógico → `blocked` + escalar, respeitando contadores D4 em `fsm-orchestrator.md §3.1` (ex.: flaky esgota em 4 tentativas totais; lógica aciona PSIO antes de novo ciclo cego). **1 crítico:** parada imediata. Efeitos já persistidos não são revertidos (R7).
 
+**Fechamento por orçamento de episódio (P9):** ao atingir `episode_budget_max` (`fechado_por_orcamento`, SoT: `fsm-orchestrator.md §3.4`), encerrar em `F_SYN` com `blocked|partial` + evidência; proibido continuar dispatch/retry/replan/skill/PSIO/arbitragem no mesmo `episode_id`. Continuar o mesmo `goal_key` só com **novo `episode_id`** + mudança material objetiva + evidência/ref verificável + **gate humano** (Classe C de continuidade). Sem evidência objetiva => `[LACUNA]` bloqueante. Contadores locais D4/R11/PSIO permanecem soberanos.
+
 **Mudança de abordagem obrigatória (`attempt_n >= 2`):** a partir da 2ª tentativa na mesma classe de falha, exigir `retry_hipotese`, `diferenca_vs_anterior` (vs. tentativa `N-1`) e evidência verificável (SoT: `fsm-orchestrator.md §3.1`). Ausência ou `[LACUNA]` nesse conjunto bloqueia retry cosmético e força reclassificação/PSIO/escalonamento.
 
 **Regressão semântica com lint verde:** mudança normativa ruim que passa no lint é falha `lógica` (ou `crítico` se violar gate Classe C/segurança). Exige reparo com hipótese distinta ou rollback rastreável por patch/diff (preservando efeitos persistidos, R7; SoT: `fsm-orchestrator.md §3.2`). Sem mascaramento textual; `git revert` e alterações de histórico exigem gate humano Classe C.

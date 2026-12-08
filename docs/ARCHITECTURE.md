@@ -185,7 +185,7 @@ O catálogo abaixo reflete os **18 prompts de agente versionados na raiz** (incl
 
 | Referência | Papel |
 |---|---|
-| [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) | Matriz de canonicidade, FSM `F_IN..F_SYN`, boot completo/leve (fast-path), guardas `G-H1..G-H10`, precedência `P0..P5`, contadores D4, template `F_SYN` |
+| [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) | Matriz de canonicidade, FSM `F_IN..F_SYN`, boot completo/leve (fast-path), guardas `G-H1..G-H10`, precedência `P0..P5`, contadores D4, teto agregado por episódio P9 (§3.4), template `F_SYN` |
 | [`../references/contrato-resumo-subagentes.md`](../references/contrato-resumo-subagentes.md) | Contrato R1-R11 do Resumo do Subagente; distinção `done/completed/approved` |
 | [`../references/delegacao-e-board.md`](../references/delegacao-e-board.md) | `delegation_plan`, `mission_contract`, `context_budget`, bridge de board condicional |
 | [`../references/autonomia-e-estados.md`](../references/autonomia-e-estados.md) | Classes A/B/C, anti-microconfirmação, estados do subagente, taxonomia de falhas |

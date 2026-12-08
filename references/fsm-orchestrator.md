@@ -24,7 +24,7 @@
 | Boot completo vs fast-path | `references/fsm-orchestrator.md` (§1.1) + elegibilidade em `orcamento-contexto-adaptativo.md §3.1` | Divergências em `orchestrator-agent.md` sem atualizar aqui |
 | Delegação, `delegation_plan`, WIP/lotes, `mission_contract` | `references/delegacao-e-board.md`, `references/contrato-missao-general.md` | Inventar campos no prompt do agente |
 | Resumo de subagente (R1–R11) | `references/contrato-resumo-subagentes.md` | Regras de `done/partial/blocked` em outros docs |
-| FSM, guardas G-H*, precedência P*, contadores D4 | `references/fsm-orchestrator.md` | “Resumos” em ARCHITECTURE como norma |
+| FSM, guardas G-H*, precedência P*, contadores D4, teto agregado por episódio P9 | `references/fsm-orchestrator.md` | “Resumos” em ARCHITECTURE como norma |
 | Loops guiados, `LoopGate v1`, P5 | `references/loop-spec-conventions.md` | Formato de gate em specs de loop sem atualizar convenções |
 | Política do executor Ralph | `references/ralph-executor-policy.md` | Duplicar guardas da FSM; apontar para SoTs |
 | Prompts de agentes (`*.md` raiz, exceto denylist) | Arquivo do agente + SoTs referenciados | Embutir regras de SoT como cópia longa |
@@ -35,12 +35,12 @@
 
 | Estado | Input | Output | Guard / Regra | SoT |
 |---|---|---|---|---|
-| `F_IN` | Pedido, ambiente, regras do projeto | `envelope {objetivo, classe_autonomia:A\|B\|C, restricoes[], trilha, bloqueio_classe_c?, skill_activation?, human_gate_required?, scope_key?}` | A/B executa sem microconfirmação; C para com opções/impacto/rollback/evidência | `autonomia-e-estados.md`, `orchestrator-agent.md §1,§3.0` |
+| `F_IN` | Pedido, ambiente, regras do projeto | `envelope {objetivo, classe_autonomia:A\|B\|C, restricoes[], trilha, bloqueio_classe_c?, skill_activation?, human_gate_required?, scope_key?, goal_key?, episode_id?}` | A/B executa sem microconfirmação; C para com opções/impacto/rollback/evidência; `goal_key` obrigatório no envelope/episódio quando P9 aplicável (normalizado de objetivo+scope_key) | `autonomia-e-estados.md`, `orchestrator-agent.md §1,§3.0`, `fsm-orchestrator.md §3.4` |
 | `F_CTX` | `envelope`, arquivos/IDs, telemetria | `context_pack {context_budget{class:C0-C6, max_input_tokens_est, max_output_tokens_est}, prioridade_p0_p2[], plano_truncamento, itens_omitidos[], lacunas[], decision_refs[], evidence_refs[], scope_key?}` | Nunca truncar P0-P2 silenciosamente; registrar omissões e refs de decisão/evidência | `orcamento-contexto-adaptativo.md` |
 | `F_PLAN` | `context_pack`, domínio, dependências | `task_graph {complexidade:trivial\|media\|alta, tarefas[], dependencias[], estrategia:serial\|paralelo, wip_por_agente=1, delegation_plan?, skill_episode?}` | `trivial`: execução direta/fast-path; `media`: plano 3–12 passos; `alta`: plano formal + aprovação explícita antes de `F_ROUTE`. WIP/lotes/paralelismo: SoT [`delegacao-e-board.md §4`](delegacao-e-board.md) (D3). Máx. 1 invocação/episódio para skill/PSIO (contadores §3.1). | `delegacao-e-board.md §4`, `orchestrator-agent.md §3.3-3.4` |
 | `F_ROUTE` | `task_graph`, catálogo, budget | `dispatch_plan {tarefa_id, agente, prompt_minimo, paths_ids[], timeout, evidencia_esperada[], skill_path?, episode_id?, context_budget?}` | Especialista antes de `@general`; quando `skill_path` conhecido, despachar direto para `@general` (`@skill-library-manager` apenas para descoberta) | `orchestrator-agent.md §2,§4`, `delegacao-e-board.md` |
 | `F_EXEC` | `dispatch_plan` | `exec_result {status_bruto, artefatos[], logs[], latencia_ms?, timeout:bool, domain_output?, resumo_subagente?}` | Timeouts: leitura `10s`, análise `60s`, testes/build `300s`; timeout → `partial`/`blocked` | `orchestrator-agent.md §2` |
-| `F_VAL` | `exec_result`, contrato R1–R11 | `validation_decision {decisao:aceitar\|redelegar_1x\|escalar\|continuar\|replanejar\|bloquear, motivo, classe_falha?, guardrail?, next_state?, acao_pendente?}` | Resumo inválido → re-delegar **1×**, persistindo → escalar; `done` exige evidência; aplicar guardas `G-H1..G-H10`; `work_status=reconciling` tratado aqui (sem `F_RECON`) | `contrato-resumo-subagentes.md`, `orchestrator-agent.md §3.1,§3.7` |
+| `F_VAL` | `exec_result`, contrato R1–R11 | `validation_decision {decisao:aceitar\|redelegar_1x\|escalar\|continuar\|replanejar\|bloquear, motivo, classe_falha?, guardrail?, next_state?, acao_pendente?, motivo_fechamento?, episode_budget_state?}` | Resumo inválido → re-delegar **1×**, persistindo → escalar; `done` exige evidência; aplicar guardas `G-H1..G-H10`; `work_status=reconciling` tratado aqui (sem `F_RECON`); orçamento agregado P9 atingido => `F_SYN` `blocked/partial` (`motivo_fechamento=fechado_por_orcamento`, §3.4) | `contrato-resumo-subagentes.md`, `orchestrator-agent.md §3.1,§3.7`, `fsm-orchestrator.md §3.4` |
 | `F_SYN` | `validation_decision`, evidências, pendências | `resposta_final {status, dimensoes, evidencia, riscos, proxima_acao, sua_acao?}` | `done` ≠ `completed` ≠ `approved`; `human_gate_status=recorded` ≠ `value_acceptance=accepted`; nunca inferir aprovação humana | `contrato-resumo-subagentes.md`, `autonomia-e-estados.md` |
 
 ### 1.1 Boot completo vs leve (fast-path) — matriz canônica
@@ -83,7 +83,7 @@ Entre `F_CTX → F_EXEC → F_VAL`, toda unidade de alteração (arquivo ou lote
 - `F_CTX → F_PLAN` (`context_pack` pronto) | `F_CTX → F_SYN` (`[LACUNA]` crítica bloqueante)
 - `F_PLAN → F_ROUTE` (delegável) | `F_PLAN → F_EXEC` (execução local permitida)
 - `F_ROUTE → F_EXEC` (`dispatch_plan` emitido) → `F_VAL` (resultado/timeout)
-- `F_VAL → F_ROUTE` (resumo inválido → `redelegar_1x`) | `F_VAL → F_PLAN` (`partial/blocked` replanejável) | `F_VAL → F_SYN` (evidência suficiente ou bloqueio escalado)
+- `F_VAL → F_ROUTE` (resumo inválido → `redelegar_1x`) | `F_VAL → F_PLAN` (`partial/blocked` replanejável) | `F_VAL → F_SYN` (evidência suficiente, bloqueio escalado ou `fechado_por_orcamento` P9 §3.4)
 
 ## 3. Taxonomia de Falhas (`F_VAL`)
 
@@ -103,6 +103,7 @@ Entre `F_CTX → F_EXEC → F_VAL`, toda unidade de alteração (arquivo ou lote
 | **Replanejamento** | Mudança de estratégia, decomposição, rota ou escopo técnico após `partial/blocked` replanejável ou decisão PSIO pivô. | Não consome contador de retry flaky nem R11; pode criar novo dispatch/tarefa. Mudança material de escopo/causa pode exigir novo `episode_id`. | `F_VAL → F_PLAN`; preservar rastreabilidade e refs de efeitos já persistidos. | Retry técnico (mesma estratégia), redelegação R11 (mesmo dispatch, contrato inválido). |
 | **Ativação de skill** | Invocação de skill via `F_ROUTE → @general` com gatilho verificável (ex.: PSIO, critica-construciva). | `psio_ativacao` e `skill_ativacao`: máx. 1 invocação/episódio por tipo. Independente de R11 e retry flaky. | `G-H7/G-H8`; novo episódio exige novo `episode_id`. Saída da skill é evidência persistida. | Retry técnico, chamada normal de agente, redelegação R11. |
 | **Redelegação por resumo inválido (R11)** | Reenvio do **mesmo dispatch** pedindo correção de resumo ausente/inválido R1-R10. | `redelegacao_resumo_invalido`: máx. 1 re-delegação; persistindo, escalar. Separada de retry flaky e ativação de skill. | `F_VAL → F_ROUTE`; não altera efeitos já persistidos (R7). | Retry técnico por falha de execução, replanejamento, ativação de skill. |
+| **Teto agregado por episódio (P9)** | Orçamento agregado de eventos efetivados por `episode_id` (soma controlada de dispatch/retry/redelegação/replan/ativações/arbitragem). | `episode_budget_max=12` [PREMISSA]; warning >=80%; fechamento >=100%. Coexiste com contadores locais; **não** os substitui/consome/reseta/amplia. | Ao atingir max: `F_VAL → F_SYN` com `motivo_fechamento=fechado_por_orcamento` (§3.4). | Contadores locais D4/R11/PSIO/skill (soberanos), retry técnico isolado, gate Classe C. |
 
 **Episódio e rastreabilidade:** `episode_id = "<scope_key>|<skill_or_flow>|<artifact_ref_or_hash>|<attempt_n>"` (§4.2). `attempt_n` é monotônico dentro do episódio. Novo `episode_id` é obrigatório para nova invocação de skill/PSIO no mesmo escopo lógico, nova submissão/gatilho verificável, ou mudança material de causa raiz/artefato. Retries técnicos flaky podem registrar `attempt_n` quando houver `episode_id`, mas não exigem novo episódio por si. Efeitos já persistidos (logs, artefatos, comandos, custos, decisões, evidências externas) nunca são revertidos implicitamente; R7 aplica-se a reentregas/redelegações.
 
@@ -110,7 +111,7 @@ Entre `F_CTX → F_EXEC → F_VAL`, toda unidade de alteração (arquivo ou lote
 
 ### 3.1 Tabela de contadores (D4)
 
-> Contadores são independentes salvo indicação explícita. "Tentativa inicial" conta como tentativa 1; "retry" é nova tentativa além da inicial.
+> Contadores são independentes salvo indicação explícita. "Tentativa inicial" conta como tentativa 1; "retry" é nova tentativa além da inicial. **Contadores locais abaixo permanecem intactos e soberanos** (precedência: local/G-H/Classe C > agregado). O teto agregado por episódio (P9, §3.4) **coexiste de forma aditiva** e **nunca** substitui, consome, reseta ou amplia estes contadores.
 
 | tipo_evento | contador | valor_inicial | máximo | reset/episode_id | efeitos_persistidos | ação em exaustão |
 |---|---|---:|---:|---|---|---|
@@ -130,6 +131,20 @@ Aplica-se quando uma mudança normativa ou técnica passa nos validadores estát
    - **(a) Reparo com hipótese distinta:** registrar `retry_hipotese`, `diferenca_vs_anterior` e evidência antes de nova edição (`§3.1`); ou
    - **(b) Rollback por patch/diff rastreável:** reverter alterações locais ainda não commitadas via patch/diff documentado com refs (`file:`/`cmd:`/`episode_id`).
 3. **Preservação de efeitos persistidos (R7) e gate Classe C:** efeitos já persistidos (logs, artefatos externos, commits, custos, decisões) nunca são revertidos implicitamente. **Não executar `git revert` automático:** commit, push ou reversão de histórico permanecem ações humanas / **Classe C** com gate explícito.
+
+### 3.4 Teto agregado por episódio (P9)
+
+> **Objetivo:** limitar custo agregado por episódio sem substituir controles locais. **Coexistência aditiva:** contadores locais D4/R11/PSIO permanecem intactos e soberanos (precedência: local/G-H/Classe C > agregado). P9 **nunca** substitui, consome, reseta ou amplia `retry_flaky_ambiente`, `retry_correcao_logica` (`falha_logica_correcao`), `redelegacao_resumo_invalido`, `psio_ativacao` ou `skill_ativacao`.
+
+- **Identidade:** `episode_id` canônico existente (§4.2). `goal_key = hash/slug normalizado(objetivo+scope_key)` é **obrigatório** no envelope/episódio (normalização determinística; sem `goal_key` estável => `[LACUNA]` bloqueante para continuidade controlada).
+- **Campos mínimos:** `episode_budget_events` (monotônico por `episode_id`), `episode_budget_max=12` [PREMISSA], `episode_budget_state` (`ok` <80% | `warning` >=80% e <100% | `fechado_por_orcamento` >=100%), `episode_budget_by_type` (opcional; quando ausente, mínimo obrigatório ainda é `events/max/state/motivo`).
+- **Soma (+1 por evento lógico efetivado):** `dispatch` (novo dispatch efetivo `F_ROUTE->F_EXEC`), `retry` (tentativa adicional D4, não inicial), `redelegacao_r11` (redelegação R11 efetivada), `replan` (`F_VAL->F_PLAN` efetivo), `psio_ativacao`, `skill_ativacao`, `arbitragem_gh4` (dispatch efetivo ao arbiter por `G-H4/P4`).
+- **Não soma:** leituras/análises `F_CTX`, `F_VAL` sem redispatch/replan/redelegação/ativação, `F_SYN`, perguntas socráticas/`question`/confirmações, boot checks, falha de pré-condição sem novo dispatch efetivo.
+- **Idempotência/contagem:** 1 evento efetivado = 1 tipo. `retry` inclui o redispatch técnico (não soma `+dispatch` separado). `replan` conta no momento do replan efetivo; o dispatch subsequente conta quando efetivado. `arbitragem_gh4` substitui dispatch genérico naquele evento.
+- **Efetivação (fail-closed):** conta somente quando transição/ação foi efetivada após gates/pré-condições; bloqueio prévio não soma. Replan conta somente em `F_VAL->F_PLAN` efetivo (não abortado/vetado). Em incerteza de persistência/contagem, tratar como potencialmente contabilizado e registrar `[LACUNA]` com evidência (fail-closed).
+- **Fechamento (>=100%):** proibido iniciar novo `dispatch`/`retry`/`redelegacao_r11`/`replan`/`psio_ativacao`/`skill_ativacao`/`arbitragem_gh4` no mesmo `episode_id`; transição obrigatória a `F_SYN` com `status=blocked|partial`, `motivo_fechamento=fechado_por_orcamento`, evidência (`episode_id`, `events/max`, `by_type` opcional, snapshot dos contadores locais, refs), `proxima_acao` (A: encerrar/aceitar parcial **ou** B: novo `episode_id`) e `human_gate_required=yes` para B.
+- **Anti-bypass (mesmo `goal_key` após fechamento):** continuar somente com **novo `episode_id`** + **mudança material objetiva** + evidência/ref + gate humano. Mudança material objetiva (ao menos uma): (a) causa raiz diferente com evidência nova; (b) artefato-base/alvo diferente; (c) escopo/tarefa diferente; (d) estratégia diferente com `retry_hipotese` + `diferenca_vs_anterior` + evidência objetiva + ref à falha anterior. Sem evidência objetiva verificável => `[LACUNA]` bloqueante (não abrir novo episódio para bypass).
+- **Persistência (nota de implementação):** contador append-only/atômico por `episode_id`; não recalcular por inferência opaca. Registrar refs de atualização quando disponíveis (`file:`/`cmd:`/`event:`/`mcp:`).
 
 ## 4. Dimensões Ortogonais, Chaves e Guardas (`F_VAL`)
 
