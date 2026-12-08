@@ -1,0 +1,23 @@
+{
+  "slug": "mapeamento-implementacao-real",
+  "iteracao_atual": 11,
+  "baseline": {
+    "origem": "volta 9 (ultima melhoria; baseline anterior = 10 na volta 8)",
+    "open_gaps": 0,
+    "checked_at": "2026-12-05T16:22:30+00:00"
+  },
+  "open_gaps": 0,
+  "ultimo_check_resumo": "python3 scripts/implementation-audit.py --json | exit 0 | open_gaps=0 (nao_classificados=0, evidencias_invalidas=0, conflitos_nao_resolvidos=0); canonical_items=118, entries=118 (reconciliação: +FM-V-19 kimi_webbridge_helper.py); missing_items=[], invalid_evidence=[], unresolved_conflicts=[]",
+  "sem_progresso_count": 0,
+  "decisoes_recentes": [
+    "volta 4: fatia gates (17 itens) classificada via verificacao independente determinista (evidencia/call/test/ausencia); 16 implementado_exercitado, 1 parciais (FM-GT-02 shellcheck sem teste), 1 implementado_nao_exercitado (FM-GT-04 gitleaks sem teste), 1 documentado_sem_codigo (FM-GT-17 branch protection doc); open_gaps 82 -> 65 (erro de evidencia FM-GT-17 corrigido: evita falsa lacuna); sem conflitos",
+    "volta 5: fatia comandos/install (FM-CMD-01..16 + FM-INS-01..06, 22 itens) classificada via verificacao independente determinista; 15 implementado_exercitado, 3 parcial, 5 implementado_nao_exercitado; 5 evidencias invalidas (@main ausente) corrigidas; open_gaps 65 -> 43; sem conflitos",
+    "volta 6: fatia tools (FM-T-01..10, 10 itens) classificada como runtime_only (runtime_provides; evidencia docs/FUNCTIONAL_MAP.md#L106..L115); open_gaps 43 -> 33; sem conflitos",
+    "volta 7: fatia workflows (FM-WF-01..03, 3 itens) classificada como parcial (yaml existente, sem teste unitario); open_gaps 33 -> 30; sem conflitos",
+    "volta 8: fatia subagentes (FM-SA-01..20, 20 itens) classificada; FM-SA-19/@explore e FM-SA-20/@general -> runtime_only; FM-SA-01..18 (prompts contratuais) -> documentado_sem_codigo; open_gaps 30 -> 10; sem conflitos; sem invalid_evidence",
+    "volta 9: fatia skills (FM-SK-01..10, 10 itens) classificada; FM-SK-01..10 -> documentado_sem_codigo (prompt contratual; ausencia grep registrada); open_gaps 10 -> 0; sem conflitos; LoopGate v1: OK",
+    "volta 10 (reconciliação pós-fechamento): FM-V-19 kimi_webbridge_helper.py adicionado ao FUNCTIONAL_MAP e classificado no IMPLEMENTATION_MAP como implementado_exercitado (evidencia scripts/kimi_webbridge_helper.py#L1310@main; call skills/external-agent-consultation/workflows/consultar-agente-externo.md#L103; test tests/test_kimi_webbridge_helper.py#L19; revisor orchestrator-reconcile). Rerun audits: functional exit 0, implementation exit 0, open_gaps=0.",
+    "volta 11 (revisao independente): quality-analyst revisou FM-V-19 (kimi_webbridge_helper.py) e confirmou status implementado_exercitado (evidencia/call/test coerentes; py_compile ok; pytest --collect-only 42 tests). revisor atualizado para quality-analyst no IMPLEMENTATION_MAP."
+  ],
+  "loopgate": "LoopGate v1: OK (G1–G4) — evidencia_minima_ref: loop-spec-conventions.md#5@1.0 — evidencia: implementation-audit.py --json exit 0 open_gaps=0 (volta 10); revisao independente quality-analyst FM-V-19 confirmada (volta 11; read-only, py_compile ok, pytest --collect-only 42 tests) — acao: n/a"
+}

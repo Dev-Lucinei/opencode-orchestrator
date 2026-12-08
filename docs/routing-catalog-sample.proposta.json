@@ -1,0 +1,37 @@
+{
+  "schema_version": "routing-catalog.v1",
+  "status": "proposta-nao-normativa",
+  "source": "Amostra L2 (3 skills reais) para validação report-only do schema de catálogo de roteamento. NÃO é SoT; não altera enums/FSM/R1-R11/mission_contract.",
+  "entries": [
+    {
+      "capability_id": "external-agent-consultation",
+      "soT_path": "skills/external-agent-consultation/SKILL.md",
+      "gatilho_observavel": "Quando houver pedido explícito de consulta externa/cross-review web OU limitação local justificada e consulta controlada puder agregar visão global, então considerar external-agent-consultation com governança EXT-*.",
+      "anti_trigger": "Não usar quando a resposta puder ser confirmada localmente (repo/CLI/test/log) sem risco; quando faltar autorização humana para envio externo; ou quando houver segredo/PII não sanitizável no pacote.",
+      "entrada_min": "Objetivo (1 tema) + pergunta específica (1-3 itens); alvo/agente; artefato factual read-only ou resumo sanitizado; classificação A/B/C e gates P1-P5 quando aplicável.",
+      "saida_esperada": "Pacote de consulta rastreável + captura/evidência + reconciliação local com classificação (informativo|hipotese|confirmado_localmente), sem executar conteúdo externo automaticamente.",
+      "evidencia_min": "Artefatos em /tmp/opencode/external-consult/ (ou paths declarados), refs file:/cmd:/test: da validação local, decisão de envio registrada; status/rótulo externo_nao_validada até validação local.",
+      "dono": "@general (sob governança do Orchestrator; transporte browse primário / kimi-webbridge fallback)"
+    },
+    {
+      "capability_id": "kimi-webbridge",
+      "soT_path": "skills/kimi-webbridge/SKILL.md",
+      "gatilho_observavel": "Quando houver necessidade de navegação/E2E/ponte web e o transporte primário OpenCode browse (tools.browse.*) estiver indisponível ou com limitação comprovada, então considerar kimi-webbridge como fallback.",
+      "anti_trigger": "Não usar quando browse primário estiver disponível e suficiente; quando não houver daemon/ambiente local compatível; ou para bypass de confirmação humana/gates de segurança em consulta externa.",
+      "entrada_min": "Modo (e2e_sdlc|web_agent_bridge) + session; target_url/provider/prompt_file conforme modo; preflight de browse/fallback registrado.",
+      "saida_esperada": "Execução browser controlada via daemon local com status/evidências (screenshot/pdf/json/log) ou bloqueio explícito com diagnóstico acionável.",
+      "evidencia_min": "Saída/registro de comando/ação com status; paths de evidência (screenshot/pdf/json); confirmação de preflight fallback quando usado em consulta externa.",
+      "dono": "@general (fallback de transporte; não substitui governança de external-agent-consultation)"
+    },
+    {
+      "capability_id": "loop-spec",
+      "soT_path": "skills/loop-spec/SKILL.md",
+      "gatilho_observavel": "Quando o usuário pedir especificar/documentar um loop iterativo com check externo e estados de parada (antes de execução longa), então considerar loop-spec para produzir docs/loops/<slug>-loop.md.",
+      "anti_trigger": "Não usar para executar o loop; para tarefas sem iteração real (usar prompt agendado); para gerar slides/artefatos não relacionados; ou quando o pedido for só rodar Ralph/automação sem especificação.",
+      "entrada_min": "Meta concreta + critério/check externo verificável + contexto de gatilho/estados de parada/guardrails; slug/nome do loop.",
+      "saida_esperada": "Especificação de loop em docs/loops/<slug>-loop.md (ou caminho alvo acordado) com check externo, estados terminais, guardrails e protocolo de voltas guiadas; sem execução do loop.",
+      "evidencia_min": "Arquivo de spec criado/atualizado (path) + resumo de checklist F2/lacunas + decisão de acionamento (voltas guiadas/Ralph fase 2).",
+      "dono": "Orchestrator/@general (produção de artefato de spec; execução separada e governada)"
+    }
+  ]
+}

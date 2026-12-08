@@ -170,6 +170,12 @@ Para scan leve de mudanças staged (pre-commit): `gitleaks protect --staged --re
 - Templates de configuração devem ser sanitizados (`templates/*.example`) antes de publicação.
 - Publicação remota (`git remote add`, `gh repo create`, `git push`) é ação **Classe C** e exige autorização explícita do mantenedor, gate de segredos e CI P0 verde. Checklist obrigatório: [`docs/PUBLISHING_CLASS_C.md`](docs/PUBLISHING_CLASS_C.md).
 
+### Branch protection (pré-requisito operacional, governança)
+
+- **Pré-requisito obrigatório antes de merge/publicação remota:** configurar branch protection no GitHub para a branch protegida (`master`) exigindo os checks obrigatórios **`p0-contracts`** e **`secret-scan`** (nomes reais dos jobs em [`.github/workflows/ci.yml`](.github/workflows/ci.yml)) como required status checks.
+- **Hook local não substitui proteção de branch/CI:** o pre-commit (`scripts/githooks/pre-commit`) e os gates locais são controles de apoio; a garantia de bloqueio de merge depende de CI remoto verde + branch protection configurada no GitHub.
+- **Evidência administrativa necessária:** a configuração de branch protection é externa a este repositório. Não assumir enforcement ativo no GitHub sem evidência administrativa verificável (captura/configuração/API/log do repositório remoto). Na ausência de evidência, registrar `[LACUNA operacional]` e tratar como bloqueio de Classe C (ver [`docs/PUBLISHING_CLASS_C.md`](docs/PUBLISHING_CLASS_C.md), gate G4).
+
 ## Licença
 
 Distribuído sob licença MIT. Veja [`LICENSE`](LICENSE).

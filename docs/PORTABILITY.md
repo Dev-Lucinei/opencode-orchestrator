@@ -186,3 +186,9 @@ Essas skills podem existir localmente em `$AGENTS_SKILLS_HOME` como entradas rea
 - Antes de qualquer push público: executar gate de segredos (padrões óbvios, arquivos sensíveis rastreados, histórico, revisão de templates sanitizados).
 - `templates/*.example` devem ser sanitizados: sem tokens, credenciais, IPs, DBs locais, paths pessoais ou dados sensíveis.
 - Publicação remota (`git remote add`, `gh repo create`, `git push`) é **Classe C**: exige autorização explícita do mantenedor.
+
+### 9.1 Branch protection (pré-requisito operacional)
+
+- **Controle operacional necessário (não automático neste repo):** a branch `master` deve ter branch protection no GitHub exigindo como required status checks os jobs **`p0-contracts`** e **`secret-scan`** (nomes reais definidos em `.github/workflows/ci.yml`) antes de merge.
+- **Hook local não substitui proteção de branch/CI:** pre-commit/gates locais reduzem risco local, mas não impedem bypass por push/merge remoto sem proteção configurada.
+- **Evidência administrativa necessária:** este repositório não prova a configuração ativa do GitHub. Exigir evidência administrativa verificável (print/config export/API/registro do mantenedor) antes de declarar enforcement ativo. Sem evidência: registrar `[LACUNA operacional]` e bloquear GO de publicação Classe C (gate G4 em `docs/PUBLISHING_CLASS_C.md`).

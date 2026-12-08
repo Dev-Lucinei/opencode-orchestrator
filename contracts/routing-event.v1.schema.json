@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/routing-event.v1.schema.json",
+  "title": "Routing Event v1 (PROPOSTA, não-normativa)",
+  "description": "[PROPOSTA][não-normativa][L5] Schema mínimo dedicado para evento de roteamento/seleção de capacidade. Report-only, fail-open, sem segredo/PII. NÃO é SoT; não altera enums/FSM/R1-R11/mission_contract. Calibração antes de qualquer gate. Rollback: desativar emissão/reverter PR.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "ts",
+    "etapa_fsm",
+    "capability_id",
+    "decisao",
+    "gatilho_avaliado",
+    "motivo",
+    "evidencia_ref"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "routing-event.v1",
+      "description": "Versão do schema de evento de roteamento (proposta)."
+    },
+    "ts": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Timestamp ISO-8601 do evento."
+    },
+    "episode_id": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "ID do episódio/turno (opcional)."
+    },
+    "scope_key": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "description": "Chave de escopo/domínio (opcional)."
+    },
+    "etapa_fsm": {
+      "type": "string",
+      "enum": ["F_IN", "F_CTX", "F_PLAN", "F_ROUTE", "F_EXEC", "F_VAL", "F_SYN"],
+      "description": "Etapa FSM canônica onde a seleção foi registrada."
+    },
+    "capability_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ID canônico da capacidade avaliada/selecionada."
+    },
+    "decisao": {
+      "type": "string",
+      "enum": ["usou", "nao_usou"],
+      "description": "Decisão de uso da capacidade."
+    },
+    "gatilho_avaliado": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Resumo objetivo do gatilho/condição avaliada."
+    },
+    "motivo": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Motivo objetivo da decisão (por que usou/não usou)."
+    },
+    "evidencia_ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Referência verificável local (path/cmd/test/log/ref) ou marcador [LACUNA]. Sem segredo/PII."
+    },
+    "budget_classe": {
+      "type": ["string", "null"],
+      "enum": ["C0", "C1", "C2", "C3", "C4", "C5", "C6", null],
+      "description": "Classe de budget C0-C6 (opcional)."
+    },
+    "truncamento": {
+      "type": ["string", "null"],
+      "description": "Sinal de truncamento/omissão (opcional; ex.: aplicado/nao_aplicado/[LACUNA])."
+    }
+  }
+}
