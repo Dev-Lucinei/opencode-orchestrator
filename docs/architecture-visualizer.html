@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OpenCode Orchestrator — Visualizador de Arquitetura</title>
+  <title>OpenCode Orchestrator — Presentation Deck & Visualizador Dinâmico</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,19 +46,18 @@
     }
     .grid-pattern {
       background-size: 32px 32px;
-      background-image: 
-        radial-gradient(circle, rgba(51, 65, 85, 0.35) 1px, transparent 1px);
+      background-image: radial-gradient(circle, rgba(51, 65, 85, 0.3) 1px, transparent 1px);
     }
     .glass-panel {
-      background: rgba(15, 23, 42, 0.85);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(255, 255, 255, 0.08);
     }
     .glass-card {
-      background: rgba(30, 41, 59, 0.5);
+      background: rgba(30, 41, 59, 0.55);
       backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.06);
     }
     #svg-container {
       cursor: grab;
@@ -67,96 +66,222 @@
     #svg-container:active {
       cursor: grabbing;
     }
-    .node-hover {
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    
+    /* Dynamic Sidebar Collapse Transition */
+    #slide-sidebar {
+      transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.35s cubic-bezier(0.4, 0, 0.2, 1), width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
     }
-    .node-hover:hover {
-      filter: drop-shadow(0 0 12px rgba(59, 130, 246, 0.65));
+    #slide-sidebar.collapsed {
+      margin-left: -500px;
+      transform: translateX(-100%);
+      pointer-events: none;
+      position: absolute;
+    }
+    
+    /* Dynamic Reveal CSS Styles */
+    .arch-node {
+      transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s ease, filter 0.4s ease;
+      opacity: 0.12;
+      filter: grayscale(80%);
+    }
+    .arch-node.revealed {
+      opacity: 0.85;
+      filter: grayscale(0%);
+    }
+    .arch-node.active-step {
+      opacity: 1 !important;
+      filter: drop-shadow(0 0 16px rgba(59, 130, 246, 0.9)) grayscale(0%) !important;
+    }
+    .arch-node.clickable {
       cursor: pointer;
     }
-    @keyframes dash {
+    .arch-node.clickable:hover {
+      filter: drop-shadow(0 0 12px rgba(168, 85, 247, 0.8));
+    }
+
+    .arch-edge {
+      transition: opacity 0.5s ease, stroke 0.4s ease;
+      opacity: 0.08;
+    }
+    .arch-edge.revealed {
+      opacity: 0.7;
+    }
+    .arch-edge.active-step {
+      opacity: 1 !important;
+      stroke-dasharray: 6, 6;
+      animation: flowDash 1.5s linear infinite;
+    }
+
+    @keyframes flowDash {
       to {
-        stroke-dashoffset: -40;
+        stroke-dashoffset: -36;
       }
     }
-    .flow-animated {
-      stroke-dasharray: 8, 8;
-      animation: dash 2s linear infinite;
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.9; }
+      50% { opacity: 0.4; }
+    }
+    .pulse-glow {
+      animation: pulseGlow 2s ease-in-out infinite;
     }
   </style>
 </head>
 <body class="h-screen w-screen flex flex-col antialiased select-none">
 
-  <!-- TOP EXECUTIVE HEADER -->
+  <!-- TOP HEADER & PRESENTATION CONTROLS -->
   <header class="glass-panel h-16 px-5 flex items-center justify-between border-b border-slate-800/80 z-20 flex-shrink-0">
-    <div class="flex items-center gap-4">
-      <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 shadow-lg shadow-blue-500/20 text-white font-black text-lg">
-        <i class="fa-solid fa-network-wired"></i>
+    <div class="flex items-center gap-3.5">
+      <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 shadow-lg shadow-blue-500/25 text-white font-black text-lg">
+        <i class="fa-solid fa-play text-sm"></i>
       </div>
       <div>
         <div class="flex items-center gap-2">
           <h1 class="text-base font-bold text-white tracking-wide">OpenCode Orchestrator</h1>
-          <span class="px-2 py-0.5 text-[10px] font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-full">v1.0 Canon</span>
-          <span class="hidden sm:inline-flex px-2 py-0.5 text-[10px] font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> mode: primary
-          </span>
-          <span class="hidden md:inline-flex px-2 py-0.5 text-[10px] font-mono font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded-full">
-            17 Subagentes + 2 Destinos Runtime
+          <span class="px-2 py-0.5 text-[10px] font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-full">Interactive Deck</span>
+          <span id="active-step-badge" class="px-2 py-0.5 text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Step <span id="badge-step-num">1</span>/8
           </span>
         </div>
-        <p class="text-xs text-slate-400">Coordenador & Auditor de Conformidade • Governança FSM (F_IN..F_SYN) • Gates P0</p>
+        <p class="text-xs text-slate-400">Construção Dinâmica de Arquitetura &amp; FSM F_IN..F_SYN</p>
       </div>
     </div>
 
-    <!-- VIEW MODES (TABS) -->
-    <div class="hidden lg:flex items-center p-1 bg-slate-900/90 rounded-xl border border-slate-800 text-xs">
-      <button data-view="all" class="view-btn px-3 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white bg-slate-800 text-white shadow transition-all">
-        <i class="fa-solid fa-diagram-project me-1.5 text-blue-400"></i> Visão Geral
-      </button>
-      <button data-view="fsm" class="view-btn px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all">
-        <i class="fa-solid fa-arrows-spin me-1.5 text-amber-400"></i> FSM F_IN..F_SYN
-      </button>
-      <button data-view="agents" class="view-btn px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all">
-        <i class="fa-solid fa-users-gear me-1.5 text-purple-400"></i> Catálogo de Agentes
-      </button>
-      <button data-view="gates" class="view-btn px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all">
-        <i class="fa-solid fa-shield-halved me-1.5 text-emerald-400"></i> Governança & Gates P0
-      </button>
-      <button data-view="budget" class="view-btn px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all">
-        <i class="fa-solid fa-coins me-1.5 text-cyan-400"></i> Orçamento C0-C6 / P0-P2
-      </button>
+    <!-- PRESENTATION SLIDE STEP INDICATOR BAR -->
+    <div class="hidden xl:flex items-center gap-1 bg-slate-900/90 rounded-xl p-1.5 border border-slate-800">
+      <template id="step-btn-template">
+        <button class="step-nav-btn px-2.5 py-1 rounded-lg text-xs font-mono transition-all flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800">
+          <span class="step-num font-bold">1</span>
+          <span class="step-label hidden 2xl:inline">Boot</span>
+        </button>
+      </template>
+      <div id="steps-bar-container" class="flex items-center gap-1"></div>
     </div>
 
-    <!-- ACTION BUTTONS -->
+    <!-- SLIDE PLAYBACK CONTROLS -->
     <div class="flex items-center gap-2">
+      <!-- Toggle Sidebar Button in Header -->
+      <button id="btn-toggle-sidebar" title="Ocultar/Mostrar Painel (T)" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl font-semibold text-xs transition-all flex items-center gap-1.5">
+        <i id="icon-toggle-sidebar" class="fa-solid fa-sidebar text-blue-400"></i>
+        <span id="label-toggle-sidebar" class="hidden md:inline">Painel</span>
+      </button>
+
+      <div class="h-5 w-px bg-slate-800"></div>
+
       <div class="flex items-center bg-slate-900/90 rounded-xl border border-slate-800 p-1 text-xs">
-        <button id="btn-zoom-in" title="Zoom In" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
-          <i class="fa-solid fa-plus w-4 h-4 flex items-center justify-center"></i>
+        <button id="btn-prev-slide" title="Slide Anterior (←)" class="px-3 py-1.5 text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg font-semibold transition-all flex items-center gap-1">
+          <i class="fa-solid fa-chevron-left text-xs"></i> <span class="hidden sm:inline">Anterior</span>
         </button>
-        <button id="btn-zoom-out" title="Zoom Out" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
-          <i class="fa-solid fa-minus w-4 h-4 flex items-center justify-center"></i>
+        <button id="btn-autoplay" title="Auto-Play (Espaço)" class="px-3 py-1.5 text-blue-400 hover:text-blue-300 hover:bg-slate-800 rounded-lg font-semibold transition-all flex items-center gap-1">
+          <i id="icon-autoplay" class="fa-solid fa-play text-xs"></i> <span id="text-autoplay" class="hidden sm:inline">Auto-Play</span>
         </button>
-        <button id="btn-reset" title="Reset Zoom" class="px-2 py-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg font-mono text-[11px] transition-colors">
-          100%
-        </button>
-        <button id="btn-fit" title="Centralizar" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
-          <i class="fa-solid fa-compress w-4 h-4 flex items-center justify-center"></i>
+        <button id="btn-next-slide" title="Próximo Slide (→)" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold shadow-lg shadow-blue-600/20 transition-all flex items-center gap-1">
+          <span class="hidden sm:inline">Próximo</span> <i class="fa-solid fa-chevron-right text-xs"></i>
         </button>
       </div>
 
       <div class="h-5 w-px bg-slate-800"></div>
 
-      <button id="btn-download-svg" class="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all flex items-center gap-1.5">
-        <i class="fa-solid fa-download"></i> Exportar SVG
-      </button>
+      <!-- CANVAS UTILS -->
+      <div class="flex items-center bg-slate-900/90 rounded-xl border border-slate-800 p-1 text-xs">
+        <button id="btn-zoom-in" title="Zoom In" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg">
+          <i class="fa-solid fa-plus w-4 h-4 flex items-center justify-center"></i>
+        </button>
+        <button id="btn-zoom-out" title="Zoom Out" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg">
+          <i class="fa-solid fa-minus w-4 h-4 flex items-center justify-center"></i>
+        </button>
+        <button id="btn-reset" title="Resetar Visão" class="px-2 py-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg font-mono text-[11px]">
+          100%
+        </button>
+        <button id="btn-download-svg" title="Exportar SVG Compilado" class="p-1.5 text-emerald-400 hover:text-emerald-300 hover:bg-slate-800 rounded-lg">
+          <i class="fa-solid fa-download w-4 h-4 flex items-center justify-center"></i>
+        </button>
+      </div>
     </div>
   </header>
 
-  <!-- MAIN CANVAS AREA -->
-  <main class="flex-1 relative overflow-hidden grid-pattern flex items-center justify-center">
+  <!-- MAIN PRESENTATION CONTAINER -->
+  <main class="flex-1 relative overflow-hidden grid-pattern flex">
     
-    <!-- SVG VIEWPORT -->
-    <div id="svg-container" class="w-full h-full flex items-center justify-center">
+    <!-- FLOATING RE-OPEN SIDEBAR BUTTON (Shown when sidebar is collapsed) -->
+    <button id="btn-float-open-sidebar" title="Mostrar Painel de Slides (T)" class="hidden absolute top-3 left-3 z-30 px-3 py-1.5 bg-slate-900/90 hover:bg-blue-600 text-white border border-blue-500/40 rounded-xl shadow-2xl backdrop-blur-md transition-all flex items-center gap-2 text-xs font-bold">
+      <i class="fa-solid fa-sidebar text-blue-400"></i>
+      <span>Mostrar Detalhes</span>
+      <span id="float-step-badge" class="px-1.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 font-mono text-[10px]">1/8</span>
+    </button>
+
+    <!-- LEFT PANEL: PRESENTATION SLIDE CARD -->
+    <aside id="slide-sidebar" class="w-full lg:w-[460px] xl:w-[500px] h-full glass-panel border-r border-slate-800/80 p-6 flex flex-col justify-between z-10 flex-shrink-0 overflow-y-auto relative">
+      
+      <div class="space-y-5">
+        <!-- SLIDE HEADER BADGE & COLLAPSE BUTTON -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="slide-fsm-tag" class="px-3 py-1 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 font-mono text-xs font-bold">
+              FASE 0: BOOT &amp; SETUP
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="slide-counter" class="text-xs font-mono text-slate-400">
+              Slide 01 de 08
+            </span>
+            <button id="btn-close-sidebar" title="Ocultar Painel" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-all">
+              <i class="fa-solid fa-angles-left text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- SLIDE TITLE & SUBTITLE -->
+        <div>
+          <h2 id="slide-title" class="text-2xl font-black text-white tracking-tight leading-tight mb-2">
+            Boot &amp; Verificação de Ambiente
+          </h2>
+          <p id="slide-subtitle" class="text-sm text-slate-300 leading-relaxed">
+            Inicialização inviolável antes de aceitar demandas operacionais.
+          </p>
+        </div>
+
+        <!-- SLIDE MAIN CONTENT BODY -->
+        <div id="slide-body" class="glass-card p-4 rounded-xl border border-slate-800 space-y-3 text-xs leading-relaxed text-slate-300">
+          <!-- Content injected dynamically -->
+        </div>
+
+        <!-- HIGHLIGHTED RULES / INVARIANTS -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-cat text-blue-400"></i> Guardas &amp; Invariantes da Etapa
+          </h4>
+          <ul id="slide-rules" class="space-y-1.5 text-xs text-slate-300 list-disc list-inside bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80">
+            <!-- Rules injected dynamically -->
+          </ul>
+        </div>
+
+        <!-- CANONICAL CLI / COMMAND EXAMPLE -->
+        <div class="space-y-1.5">
+          <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-terminal"></i> Evidência CLI Canônica
+          </h4>
+          <pre id="slide-cli" class="font-mono text-[11px] text-emerald-300 bg-slate-950 p-3 rounded-xl border border-emerald-900/40 overflow-x-auto"># Command output</pre>
+        </div>
+      </div>
+
+      <!-- PROGRESS & SLIDE FOOTER -->
+      <div class="pt-4 border-t border-slate-800/80 mt-4 space-y-3">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>Progresso da FSM</span>
+          <span id="slide-progress-pct" class="font-mono font-bold text-blue-400">12%</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="slide-progress-bar" class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 transition-all duration-300" style="width: 12.5%;"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-slate-500 font-mono">
+          <span>Navegue com ← → ou Espaço</span>
+          <span>ARCHITECTURE.md</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT/CENTER AREA: INTERACTIVE SVG CANVAS WITH DYNAMIC REVEAL -->
+    <div id="svg-container" class="flex-1 h-full relative flex items-center justify-center overflow-hidden">
       <div id="svg-wrapper" class="transition-transform duration-100 ease-out inline-block">
         
         <svg id="main-svg" width="1280" height="860" viewBox="0 0 1280 860" xmlns="http://www.w3.org/2000/svg" class="select-none">
@@ -181,7 +306,7 @@
               <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.6" />
             </filter>
 
-            <!-- Markers -->
+            <!-- Arrow Markers -->
             <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
               <polygon points="0 0, 8 3, 0 6" fill="#3b82f6" />
             </marker>
@@ -223,8 +348,8 @@
           <!-- ==================== LEFT COLUMN: USER & BOOT & SOT ==================== -->
           <g id="group-left" transform="translate(24, 96)">
             
-            <!-- USER ACTOR NODE -->
-            <g class="node-hover" data-node="user-entry">
+            <!-- USER ACTOR NODE (Step 1) -->
+            <g id="node-user-entry" class="arch-node clickable" data-step="1">
               <rect width="280" height="64" rx="12" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5" />
               <rect x="12" y="12" width="40" height="40" rx="8" fill="#1d4ed8" fill-opacity="0.3" />
               <text x="32" y="37" font-family="'Plus Jakarta Sans', sans-serif" font-size="18" fill="#60a5fa" text-anchor="middle">👤</text>
@@ -232,11 +357,11 @@
               <text x="64" y="48" font-family="'JetBrains Mono', monospace" font-size="10" fill="#94a3b8">Entrada de comandos &amp; demandas</text>
             </g>
 
-            <!-- ORCHESTRATOR PRIMARY AGENT NODE -->
-            <g transform="translate(0, 84)" class="node-hover" data-node="orchestrator-core">
+            <!-- ORCHESTRATOR PRIMARY AGENT NODE (Step 1) -->
+            <g id="node-orchestrator-core" transform="translate(0, 84)" class="arch-node clickable" data-step="1">
               <rect width="280" height="110" rx="14" fill="url(#grad-orch)" stroke="#60a5fa" stroke-width="2" filter="url(#shadow-card)" />
               <text x="18" y="28" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="800" fill="#ffffff">Orchestrator Agent</text>
-              <rect x="175" y="12" width="92" height="22" rx="6" fill="#1e1b4b" border="1" />
+              <rect x="175" y="12" width="92" height="22" rx="6" fill="#1e1b4b" />
               <text x="221" y="27" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" fill="#c084fc" text-anchor="middle">PRIMARY AGENT</text>
               
               <text x="18" y="52" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" fill="#e0e7ff">• Coordenador e Auditor de Conformidade</text>
@@ -245,8 +370,8 @@
               <text x="18" y="98" font-family="'JetBrains Mono', monospace" font-size="9" fill="#93c5fd">done != completed != approved</text>
             </g>
 
-            <!-- MANDATORY BOOT NODE -->
-            <g transform="translate(0, 214)" class="node-hover" data-node="boot-sequence">
+            <!-- MANDATORY BOOT NODE (Step 1) -->
+            <g id="node-boot-sequence" transform="translate(0, 214)" class="arch-node clickable" data-step="1">
               <rect width="280" height="154" rx="14" fill="#0f172a" stroke="#10b981" stroke-width="1.5" />
               <text x="16" y="24" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" fill="#34d399">BOOT OBRIGATÓRIO (FASE 0)</text>
               
@@ -260,8 +385,8 @@
               <text x="20" y="130" font-family="'JetBrains Mono', monospace" font-size="10" fill="#e2e8f0">3. Projeto-alvo (Makefile lint check)</text>
             </g>
 
-            <!-- SOT REFERENCES BOX -->
-            <g transform="translate(0, 388)" class="node-hover" data-node="sot-references">
+            <!-- SOT REFERENCES BOX (Step 1) -->
+            <g id="node-sot-references" transform="translate(0, 388)" class="arch-node clickable" data-step="1">
               <rect width="280" height="150" rx="14" fill="#0f172a" stroke="#06b6d4" stroke-width="1.5" />
               <text x="16" y="24" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" fill="#22d3ee">REFERÊNCIAS SoT (references/)</text>
               
@@ -274,8 +399,8 @@
               <text x="16" y="138" font-family="'JetBrains Mono', monospace" font-size="9" fill="#06b6d4">Boot completo vs Boot Leve (Fast-path)</text>
             </g>
 
-            <!-- SCRIPTS DE GOVERNANÇA -->
-            <g transform="translate(0, 550)" class="node-hover" data-node="scripts-p0">
+            <!-- SCRIPTS DE GOVERNANÇA (Step 7) -->
+            <g id="node-scripts-p0" transform="translate(0, 550)" class="arch-node clickable" data-step="7">
               <rect width="280" height="160" rx="14" fill="#0f172a" stroke="#6366f1" stroke-width="1.5" />
               <text x="16" y="24" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" fill="#818cf8">SCRIPTS DE VALIDAÇÃO (scripts/)</text>
 
@@ -298,62 +423,62 @@
               FSM DE ORQUESTRAÇÃO (F_IN..F_SYN)
             </text>
 
-            <!-- F_IN -->
-            <g transform="translate(24, 54)" class="node-hover" data-node="fsm-fin">
+            <!-- F_IN (Step 2) -->
+            <g id="node-fsm-fin" transform="translate(24, 54)" class="arch-node clickable" data-step="2">
               <rect width="312" height="56" rx="10" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5" />
               <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#60a5fa">F_IN (Ingestão &amp; Triagem)</text>
               <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Classificação A/B/C, escopo e socrático curto</text>
             </g>
 
-            <line x1="180" y1="110" x2="180" y2="128" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" />
+            <line id="edge-fin-fctx" x1="180" y1="110" x2="180" y2="128" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" class="arch-edge" data-step="3" />
 
-            <!-- F_CTX -->
-            <g transform="translate(24, 130)" class="node-hover" data-node="fsm-fctx">
+            <!-- F_CTX (Step 3) -->
+            <g id="node-fsm-fctx" transform="translate(24, 130)" class="arch-node clickable" data-step="3">
               <rect width="312" height="56" rx="10" fill="#1e293b" stroke="#06b6d4" stroke-width="1.5" />
               <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#22d3ee">F_CTX (Contextualização &amp; Orçamento)</text>
               <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Orçamento C0-C6, prioridade P0-P2 intocável</text>
             </g>
 
-            <line x1="180" y1="186" x2="180" y2="204" stroke="#06b6d4" stroke-width="2" marker-end="url(#arrow-cyan)" />
+            <line id="edge-fctx-fplan" x1="180" y1="186" x2="180" y2="204" stroke="#06b6d4" stroke-width="2" marker-end="url(#arrow-cyan)" class="arch-edge" data-step="4" />
 
-            <!-- F_PLAN -->
-            <g transform="translate(24, 206)" class="node-hover" data-node="fsm-fplan">
+            <!-- F_PLAN (Step 4) -->
+            <g id="node-fsm-fplan" transform="translate(24, 206)" class="arch-node clickable" data-step="4">
               <rect width="312" height="60" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5" />
               <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#fbbf24">F_PLAN (Planejamento &amp; WIP)</text>
               <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Task graph, WIP=1, D3: 1-2 serial / 3-5 paralelo / >5 lotes</text>
             </g>
 
-            <line x1="180" y1="266" x2="180" y2="284" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
+            <line id="edge-fplan-froute" x1="180" y1="266" x2="180" y2="284" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" class="arch-edge" data-step="5" />
 
-            <!-- F_ROUTE -->
-            <g transform="translate(24, 286)" class="node-hover" data-node="fsm-froute">
+            <!-- F_ROUTE (Step 5) -->
+            <g id="node-fsm-froute" transform="translate(24, 286)" class="arch-node clickable" data-step="5">
               <rect width="312" height="56" rx="10" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5" />
               <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#c084fc">F_ROUTE (Roteamento Especialista)</text>
               <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Especialista antes de @general • Prompt mínimo</text>
             </g>
 
-            <line x1="180" y1="342" x2="180" y2="360" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)" />
+            <line id="edge-froute-fexec" x1="180" y1="342" x2="180" y2="360" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)" class="arch-edge" data-step="6" />
 
-            <!-- F_EXEC -->
-            <g transform="translate(24, 362)" class="node-hover" data-node="fsm-fexec">
+            <!-- F_EXEC (Step 6) -->
+            <g id="node-fsm-fexec" transform="translate(24, 362)" class="arch-node clickable" data-step="6">
               <rect width="312" height="56" rx="10" fill="#1e293b" stroke="#6366f1" stroke-width="1.5" />
               <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#a5b4fc">F_EXEC (Execução Delegada)</text>
               <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Execução por subagentes + Timeouts (10s/60s/300s)</text>
             </g>
 
-            <line x1="180" y1="418" x2="180" y2="436" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow-purple)" />
+            <line id="edge-fexec-fval" x1="180" y1="418" x2="180" y2="436" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow-purple)" class="arch-edge" data-step="7" />
 
-            <!-- F_VAL -->
-            <g transform="translate(24, 438)" class="node-hover" data-node="fsm-fval">
+            <!-- F_VAL (Step 7) -->
+            <g id="node-fsm-fval" transform="translate(24, 438)" class="arch-node clickable" data-step="7">
               <rect width="312" height="60" rx="10" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5" />
               <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#fda4af">F_VAL (Validação &amp; Auditoria R1-R11)</text>
               <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Valida Resumo R1-R11, G-H1..G-H10, PSIO &amp; falhas</text>
             </g>
 
-            <line x1="180" y1="498" x2="180" y2="516" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)" />
+            <line id="edge-fval-fsyn" x1="180" y1="498" x2="180" y2="516" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)" class="arch-edge" data-step="8" />
 
-            <!-- F_SYN -->
-            <g transform="translate(24, 518)" class="node-hover" data-node="fsm-fsyn">
+            <!-- F_SYN (Step 8) -->
+            <g id="node-fsm-fsyn" transform="translate(24, 518)" class="arch-node clickable" data-step="8">
               <rect width="312" height="64" rx="10" fill="#064e3b" stroke="#10b981" stroke-width="2" />
               <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="800" fill="#34d399">F_SYN (Síntese Ortogonal Final)</text>
               <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#a7f3d0">Separa: Decidido | Executado | Evidência | Aceite</text>
@@ -362,36 +487,36 @@
 
             <!-- SHORTCUT LOOPS IN FSM -->
             <!-- F_IN/F_CTX -> F_SYN (Classe C / Lacuna) -->
-            <path d="M 336 82 C 355 82, 355 550, 336 550" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-rose)" />
+            <path id="edge-loop-class-c" d="M 336 82 C 355 82, 355 550, 336 550" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-rose)" class="arch-edge" data-step="8" />
             <text x="342" y="300" font-family="'JetBrains Mono', monospace" font-size="8" fill="#fca5a5" transform="rotate(90 342 300)">Classe C / Lacuna Crítica</text>
 
             <!-- F_VAL -> F_ROUTE (R11 Redelegar 1x) -->
-            <path d="M 24 468 C -8 468, -8 314, 24 314" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-amber)" />
+            <path id="edge-loop-redelegate" d="M 24 468 C -8 468, -8 314, 24 314" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-amber)" class="arch-edge" data-step="7" />
             <text x="0" y="390" font-family="'JetBrains Mono', monospace" font-size="8" fill="#fbbf24" transform="rotate(-90 0 390)">R11 Redelegar 1x</text>
 
             <!-- F_VAL -> F_PLAN (Replanejar) -->
-            <path d="M 24 485 C -20 485, -20 236, 24 236" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-purple)" />
+            <path id="edge-loop-replan" d="M 24 485 C -20 485, -20 236, 24 236" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-purple)" class="arch-edge" data-step="7" />
           </g>
 
           <!-- ==================== RIGHT COLUMN: DESTINIES, GATES & SKILLS ==================== -->
           <g id="group-right" transform="translate(712, 96)">
             
-            <!-- DESTINOS DE ROTEAMENTO (3 DESTINOS) -->
-            <g class="node-hover" data-node="destinations">
+            <!-- DESTINOS DE ROTEAMENTO (Step 5) -->
+            <g id="node-destinations" class="arch-node clickable" data-step="5">
               <rect width="544" height="240" rx="16" fill="#0f172a" stroke="#8b5cf6" stroke-width="1.5" />
               <text x="20" y="26" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="800" fill="#c084fc">
                 3 DESTINOS DE ROTEAMENTO (F_ROUTE)
               </text>
 
               <!-- @explore -->
-              <g transform="translate(16, 40)" class="node-hover" data-node="dest-explore">
+              <g transform="translate(16, 40)">
                 <rect width="512" height="48" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="1" />
                 <text x="16" y="22" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#60a5fa">1. @explore (Runtime de Leitura Pura)</text>
                 <text x="16" y="38" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#cbd5e1">Varreduras de código, inspeção de workspace, busca de specs (Strict Read-Only)</text>
               </g>
 
               <!-- Especialistas de Repositório (17 Agentes) -->
-              <g transform="translate(16, 96)" class="node-hover" data-node="dest-specialists">
+              <g transform="translate(16, 96)">
                 <rect width="512" height="74" rx="8" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="1" />
                 <text x="16" y="20" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#c084fc">2. Especialistas de Repositório (17 Agentes)</text>
                 <text x="16" y="36" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#e2e8f0">code-implementer, arch-analyst, quality-analyst, arbiter, core-analyst, data-analyst, planner,</text>
@@ -400,15 +525,15 @@
               </g>
 
               <!-- @general -->
-              <g transform="translate(16, 178)" class="node-hover" data-node="dest-general">
+              <g transform="translate(16, 178)">
                 <rect width="512" height="50" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1" />
                 <text x="16" y="22" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#fbbf24">3. @general (Fallback Geral)</text>
-                <text x="16" y="38" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#cbd5e1">Último recurso; escrita+bash restrito; <tspan font-weight="700" fill="#f59e0b">mission_contract</tspan> obrigatório em não-trivial</text>
+                <text x="16" y="38" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#cbd5e1">Último recurso; escrita+bash restrito; mission_contract obrigatório em não-trivial</text>
               </g>
             </g>
 
-            <!-- GATES & CONTRATOS CARD -->
-            <g transform="translate(0, 256)" class="node-hover" data-node="gates-contracts">
+            <!-- GATES & CONTRATOS CARD (Step 7) -->
+            <g id="node-gates-contracts" transform="translate(0, 256)" class="arch-node clickable" data-step="7">
               <rect width="544" height="190" rx="16" fill="#0f172a" stroke="#10b981" stroke-width="1.5" />
               <text x="20" y="26" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="800" fill="#34d399">
                 GATES, CONTRATOS &amp; TAXONOMIA DE FALHAS (F_VAL)
@@ -433,8 +558,8 @@
               </g>
             </g>
 
-            <!-- SKILLS & NAVEGAÇÃO EXTERNA -->
-            <g transform="translate(0, 460)" class="node-hover" data-node="skills-external">
+            <!-- SKILLS & NAVEGAÇÃO EXTERNA (Step 6) -->
+            <g id="node-skills-external" transform="translate(0, 460)" class="arch-node clickable" data-step="6">
               <rect width="544" height="154" rx="16" fill="#0f172a" stroke="#06b6d4" stroke-width="1.5" />
               <text x="20" y="26" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="800" fill="#22d3ee">
                 SKILLS AS PAYLOAD &amp; NAVEGAÇÃO EXTERNA
@@ -461,23 +586,23 @@
           </g>
 
           <!-- CONNECTING ARROWS BETWEEN PANELS -->
-          <!-- User to Orchestrator -->
-          <line x1="164" y1="160" x2="164" y2="178" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" />
+          <!-- User to Orchestrator (Step 1) -->
+          <line id="edge-user-orch" x1="164" y1="160" x2="164" y2="178" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" class="arch-edge" data-step="1" />
 
-          <!-- Orchestrator to FSM F_IN -->
-          <line x1="304" y1="150" x2="350" y2="150" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" />
+          <!-- Orchestrator to FSM F_IN (Step 2) -->
+          <line id="edge-orch-fin" x1="304" y1="150" x2="350" y2="150" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" class="arch-edge" data-step="2" />
 
-          <!-- F_ROUTE to Destinations -->
-          <line x1="664" y1="412" x2="728" y2="216" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)" />
+          <!-- F_ROUTE to Destinations (Step 5) -->
+          <line id="edge-froute-dest" x1="664" y1="412" x2="728" y2="216" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)" class="arch-edge" data-step="5" />
 
-          <!-- Destinations to Gates F_VAL -->
-          <line x1="984" y1="336" x2="664" y2="564" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)" />
+          <!-- Destinations to Gates F_VAL (Step 7) -->
+          <line id="edge-dest-fval" x1="984" y1="336" x2="664" y2="564" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)" class="arch-edge" data-step="7" />
 
-          <!-- Skills to Destinations -->
-          <line x1="840" y1="558" x2="840" y2="336" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-cyan)" />
+          <!-- Skills to Destinations (Step 6) -->
+          <line id="edge-skills-dest" x1="840" y1="558" x2="840" y2="336" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-cyan)" class="arch-edge" data-step="6" />
 
-          <!-- ==================== FOOTER PANEL INSIDE SVG ==================== -->
-          <g transform="translate(24, 730)">
+          <!-- ==================== FOOTER PANEL INSIDE SVG (Step 3) ==================== -->
+          <g id="node-footer-budget" transform="translate(24, 730)" class="arch-node clickable" data-step="3">
             <rect width="1232" height="110" rx="14" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
             <text x="24" y="26" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" fill="#38bdf8">
               MATRIZ DE ORÇAMENTO DE CONTEXTO (C0-C6) &amp; REGRAS DE PRIORIDADE (P0-P2)
@@ -513,376 +638,387 @@
       </div>
     </div>
 
-    <!-- FLOATING INSPECTOR DRAWER (RIGHT PANEL) -->
-    <aside id="inspector-panel" class="absolute right-6 top-6 bottom-6 w-[420px] glass-panel rounded-2xl shadow-2xl p-5 border border-slate-700/80 transform translate-x-[460px] transition-transform duration-300 ease-in-out flex flex-col z-30">
-      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
-        <div class="flex items-center gap-2.5">
-          <span id="inspector-icon" class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-sm">
-            <i class="fa-solid fa-cube"></i>
-          </span>
-          <div>
-            <h3 id="inspector-title" class="text-sm font-bold text-white">Elemento Orchestrator</h3>
-            <span id="inspector-subtitle" class="text-[10px] font-mono text-slate-400">Especificação ARCHITECTURE.md</span>
-          </div>
-        </div>
-        <button id="btn-close-inspector" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
-          <i class="fa-solid fa-xmark text-base"></i>
-        </button>
-      </div>
-
-      <div class="flex-1 overflow-y-auto py-4 space-y-4 text-xs">
-        <div>
-          <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Descrição Arquitetural</h4>
-          <p id="inspector-desc" class="text-slate-300 leading-relaxed">Clique em qualquer elemento ou bloco do diagrama para inspecionar os detalhes canônicos do OpenCode Orchestrator.</p>
-        </div>
-
-        <div id="inspector-rules-box" class="glass-card p-3 rounded-xl border border-slate-800">
-          <h4 class="text-[11px] font-bold text-blue-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <i class="fa-solid fa-shield-cat"></i> Regras & Invariantes
-          </h4>
-          <ul id="inspector-rules" class="space-y-1.5 text-slate-300 list-disc list-inside text-[11px]">
-            <li>Selecione um elemento para visualizar.</li>
-          </ul>
-        </div>
-
-        <div id="inspector-cli-box" class="glass-card p-3 rounded-xl border border-slate-800">
-          <h4 class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <i class="fa-solid fa-terminal"></i> Comando / Evidência CLI
-          </h4>
-          <pre id="inspector-cli" class="font-mono text-[10px] text-emerald-300 bg-slate-950 p-2.5 rounded-lg border border-emerald-900/40 overflow-x-auto"># Exemplo de comando canônico</pre>
-        </div>
-
-        <div id="inspector-spec-box" class="glass-card p-3 rounded-xl border border-slate-800">
-          <h4 class="text-[11px] font-bold text-purple-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <i class="fa-solid fa-file-code"></i> Matriz / Referência SoT
-          </h4>
-          <pre id="inspector-spec" class="font-mono text-[10px] text-purple-200 bg-slate-950 p-2.5 rounded-lg border border-purple-900/40 overflow-x-auto"># Referência documental</pre>
-        </div>
-      </div>
-    </aside>
-
-    <!-- BOTTOM HINT BADGE -->
-    <div class="absolute bottom-5 left-6 glass-panel px-4 py-2 rounded-xl border border-slate-800 text-xs text-slate-400 flex items-center gap-4 z-10 shadow-lg">
-      <span class="flex items-center gap-1.5"><i class="fa-solid fa-mouse-pointer text-blue-400"></i> Clique para inspecionar</span>
-      <span class="flex items-center gap-1.5"><i class="fa-solid fa-hand-drag text-emerald-400"></i> Arraste para mover</span>
-      <span class="flex items-center gap-1.5"><i class="fa-solid fa-up-down-left-right text-purple-400"></i> Scroll zoom</span>
-    </div>
-
   </main>
 
-  <!-- JAVASCRIPT LOGIC -->
+  <!-- JAVASCRIPT LOGIC: SLIDES & DYNAMIC SVG REVEAL -->
   <script>
-    // ARCHITECTURAL NODE KNOWLEDGE BASE
-    const nodeData = {
-      'user-entry': {
-        title: 'Usuário / Solicitante',
-        subtitle: 'Ponto de Ingestão de Demandas',
-        icon: 'fa-user',
-        color: 'text-blue-400',
-        bg: 'bg-blue-500/20',
-        desc: 'Origem das demandas operacionais e comandos para o ecossistema OpenCode. O usuário interage exclusivamente com o Orchestrator Agent (Primary).',
+    // CANONICAL SLIDES DATA (8 STEPS)
+    const slidesData = [
+      {
+        id: 1,
+        fsmTag: 'FASE 0: BOOT & SETUP',
+        title: 'Boot & Verificação de Ambiente',
+        subtitle: 'Inicialização inviolável antes de aceitar qualquer demanda operacional.',
+        body: `
+          <p>O Orchestrator Agent atua como <strong>coordenador e auditor primário</strong> (<code>mode: primary</code>). Ele nunca edita arquivos do workspace se houver um subagente especialista disponível.</p>
+          <div class="space-y-1.5 pt-1">
+            <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Validação de <code>AGENTS.md</code> e inventário em <code>$AGENTS_SKILLS_HOME</code>.</div>
+            <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Validação SHA-256 de <code>sot-manifest.json</code> no boot completo.</div>
+            <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Verificação de integridade do projeto-alvo com <code>make lint</code>.</div>
+          </div>
+        `,
         rules: [
-          'Submete requisitos, tarefas e feedback para o sistema.',
-          'Decisões de Classe C exigem confirmação explícita do usuário.',
-          'Nunca assume aprovação implícita humano-no-loop (No inferral of approval).'
-        ],
-        cli: 'opencode "Refatorar camada de dados conforme ADR-002"',
-        spec: 'ARCHITECTURE.md §1 & §3.2 (Autonomia A/B/C)'
-      },
-      'orchestrator-core': {
-        title: 'Orchestrator Agent (primary)',
-        subtitle: 'Coordenador & Auditor de Conformidade',
-        icon: 'fa-network-wired',
-        color: 'text-blue-400',
-        bg: 'bg-blue-500/20',
-        desc: 'Agente primário do sistema (mode: primary). Atua estritamente na coordenação e auditoria, sem editar código diretamente se houver especialista disponível.',
-        rules: [
-          'Nunca implementa código ou altera workspace diretamente quando houver subagente adequado.',
-          'Aplica a FSM de orquestração F_IN..F_SYN em todos os ciclos.',
-          'Executa o boot obrigatório antes de aceitar qualquer demanda.',
-          'Garante a separação ortogonal: done != completed != approved.'
-        ],
-        cli: 'cat ~/.config/opencode/AGENTS.md\necho $AGENTS_SKILLS_HOME',
-        spec: 'orchestrator-agent.md & ARCHITECTURE.md §1'
-      },
-      'boot-sequence': {
-        title: 'Boot e Verificação de Ambiente (FASE 0)',
-        subtitle: 'Pré-requisito Inviolável',
-        icon: 'fa-power-off',
-        color: 'text-emerald-400',
-        bg: 'bg-emerald-500/20',
-        desc: 'Procedimento obrigatório executado antes de aceitar demandas operacionais.',
-        rules: [
-          '1. Confirmar ~/.config/opencode/AGENTS.md e listar skills em $AGENTS_SKILLS_HOME.',
-          '2. Validar sot-manifest.json com SHA-256 no Boot Completo (validate-sot-manifest.py).',
-          '3. Executar Makefile lint no projeto-alvo; se falhar, parar antes de alterar arquivos.',
-          '4. Fast-path (Boot Leve) só permitido sob ausência de drift e critérios de orcamento-contexto-adaptativo.md §3.1.'
+          'Boot completo por padrão; Boot Leve (Fast-path) só sob ausência de drift.',
+          'Ausência de manifesto => estado blocked com [LACUNA].',
+          'NUNCA aceita demandas operacionais antes de concluir o boot.'
         ],
         cli: 'python3 $HOME/.opencode/scripts/validate-sot-manifest.py --manifest $HOME/.opencode/references/sot-manifest.json',
-        spec: 'ARCHITECTURE.md §3.1 & references/fsm-orchestrator.md §1.1'
+        activeNodes: ['node-user-entry', 'node-orchestrator-core', 'node-boot-sequence', 'node-sot-references'],
+        activeEdges: ['edge-user-orch']
       },
-      'sot-references': {
-        title: 'Referências SoT (Source of Truth)',
-        subtitle: 'Normas e Contratos Versionados',
-        icon: 'fa-book-bookmark',
-        color: 'text-cyan-400',
-        bg: 'bg-cyan-500/20',
-        desc: 'Conjunto de documentos canônicos em references/ que definem o comportamento determinístico da orquestração.',
+      {
+        id: 2,
+        fsmTag: 'FSM ESTADO: F_IN',
+        title: 'F_IN — Ingestão & Autonomia A/B/C',
+        subtitle: 'Triagem da solicitação, envelope de escopo e classificação de risco.',
+        body: `
+          <p>Recebe o pedido do usuário, define a <code>classe_autonomia</code> e valida restrições prévias.</p>
+          <div class="grid grid-cols-3 gap-2 text-center pt-1 font-mono">
+            <div class="p-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-300">
+              <div class="font-bold">CLASSE A</div>
+              <div class="text-[10px]">Executa direto</div>
+            </div>
+            <div class="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+              <div class="font-bold">CLASSE B</div>
+              <div class="text-[10px]">Executa c/ evidencia</div>
+            </div>
+            <div class="p-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-300">
+              <div class="font-bold">CLASSE C</div>
+              <div class="text-[10px]">Para no Gate (Humano)</div>
+            </div>
+          </div>
+        `,
         rules: [
-          'fsm-orchestrator.md: Matriz canônica principal de estados e guardas G-H1..G-H10.',
-          'contrato-resumo-subagentes.md: Especificação R1-R11 do resumo do subagente.',
-          'delegacao-e-board.md: Especificação de delegation_plan, mission_contract e WIP.',
-          'autonomia-e-estados.md: Definições de Classe A/B/C e taxonomia de falhas.',
-          'orcamento-contexto-adaptativo.md: Regras de classes C0-C6 e prioridades P0-P5.'
+          'Regra anti-microconfirmação: não pedir confirmação para passos A/B cobertos.',
+          'Em dúvida, classificar pela classe mais restritiva com [LACUNA].',
+          'Bloqueio Classe C permite atalho direto F_IN -> F_SYN.'
         ],
-        cli: 'ls -l $OPENCODE_HOME/references/',
-        spec: 'ARCHITECTURE.md §5.1'
+        cli: '# Ingestão do envelope\nfsm_state: "F_IN"\nclasse_autonomia: "B"\nscope_key: "auth-module"',
+        activeNodes: ['node-fsm-fin'],
+        activeEdges: ['edge-orch-fin']
       },
-      'scripts-p0': {
-        title: 'Scripts & Gates de Validação P0',
-        subtitle: 'Automações CI / Pre-commit / Makefile',
-        icon: 'fa-code-check',
-        color: 'text-indigo-400',
-        bg: 'bg-indigo-500/20',
-        desc: 'Suíte de scripts determinísticos para validação estática e governança do repositório.',
+      {
+        id: 3,
+        fsmTag: 'FSM ESTADO: F_CTX',
+        title: 'F_CTX — Orçamento de Contexto & Prioridade',
+        subtitle: 'Montagem do context_pack (C0-C6) e isolamento das prioridades P0-P2.',
+        body: `
+          <p>Garante que o orçamento de contexto seja otimizado sem comprometer regras cruciais de segurança e políticas do sistema.</p>
+          <p class="pt-1"><strong>Classes de Contexto:</strong> C0 (≤1.5k), C1 (≤3k), C2 (≤6k), C3/C4 (≤8k), C5 (≤2.5k por pacote).</p>
+        `,
         rules: [
-          'validate-architecture-contract.py (R12): Consome contracts/architecture-anchors.v1.json.',
-          'validate-skills.py (R13): Valida integridade e frontmatter das skills empacotadas.',
-          'validate-sot-manifest.py: Valida os hashes SHA-256 dos documentos SoT.',
-          'secret-scan (gitleaks): Varredura rigorosa contra vazamento de segredos.'
+          'Prioridades P0-P2 são INTOCÁVEIS (políticas, segurança, pedido e evidências).',
+          'Truncamento atua reduzindo P5 -> P4 primeiro.',
+          'Registra evento truncamento:aplicado com itens omitidos.'
         ],
-        cli: 'make validate\npython3 scripts/validate-architecture-contract.py --root . --verbose',
-        spec: 'ARCHITECTURE.md §5.2 & §5.3'
+        cli: '# Análise de orcamento adaptativo\ncontext_pack:\n  budget_class: "C2"\n  max_input_tokens: 6000\n  p0_p2_integrity: true',
+        activeNodes: ['node-fsm-fctx', 'node-footer-budget'],
+        activeEdges: ['edge-fin-fctx']
       },
-      'fsm-fin': {
-        title: 'FSM Estado: F_IN (Ingestão & Triagem)',
-        subtitle: 'Fase Inicial de Entrada',
-        icon: 'fa-arrow-right-to-bracket',
-        color: 'text-blue-400',
-        bg: 'bg-blue-500/20',
-        desc: 'Ingestão da demanda, validação de escopo, aplicação do socrático curto e classificação da classe de autonomia (A/B/C).',
+      {
+        id: 4,
+        fsmTag: 'FSM ESTADO: F_PLAN',
+        title: 'F_PLAN — Task Graph & Paralelismo D3',
+        subtitle: 'Construção do grafo de tarefas, limites de WIP e estratégia de lotes.',
+        body: `
+          <p>Define a estratégia de execução determinística para prevenir conflitos em arquivos e estouro de contexto.</p>
+          <div class="space-y-1 pt-1 font-mono text-[11px]">
+            <div class="text-amber-300">• WIP = 1 por subagente.</div>
+            <div class="text-slate-300">• 1-2 tarefas independentes => Serial por padrão.</div>
+            <div class="text-slate-300">• 3-5 tarefas independentes => Paralelo (sem arquivos em comum).</div>
+            <div class="text-slate-300">• > 5 tarefas => Lotes de 3 a 5.</div>
+          </div>
+        `,
         rules: [
-          'Classe A: Execução direta sem confirmação.',
-          'Classe B: Execução com evidência auditável.',
-          'Classe C: Bloqueio no gate e interrupção imediata até autorização humana.',
-          'Se houver lacuna crítica ou Classe C bloqueante, transiciona direto para F_SYN.'
+          'Plano formal de alta complexidade exige aprovação antes de executar.',
+          'Garante ordem de dependência rigorosa entre subtarefas.',
+          'expected_evidence é obrigatório para cada nó do grafo.'
         ],
-        yaml: `fsm_state: "F_IN"\nclasse_autonomia: "B"\nscope_key: "auth-module"`,
-        cli: '# Ingestão do envelope de tarefa',
-        spec: 'references/fsm-orchestrator.md §2.1'
+        cli: 'task_graph:\n  wip_limit: 1\n  d3_strategy: "serial"\n  tasks_count: 2',
+        activeNodes: ['node-fsm-fplan'],
+        activeEdges: ['edge-fctx-fplan']
       },
-      'fsm-fctx': {
-        title: 'FSM Estado: F_CTX (Contextualização)',
-        subtitle: 'Montagem do Orçamento de Contexto',
-        icon: 'fa-layer-group',
-        color: 'text-cyan-400',
-        bg: 'bg-cyan-500/20',
-        desc: 'Estruturação do context_pack definindo o orçamento C0-C6 e isolando as prioridades P0-P2 intocáveis.',
+      {
+        id: 5,
+        fsmTag: 'FSM ESTADO: F_ROUTE',
+        title: 'F_ROUTE — Roteamento de Subagentes',
+        subtitle: 'Seleção do subagente ideal entre os 3 tipos de destinos disponíveis.',
+        body: `
+          <p>Matriz determinística de seleção. <strong>Especialistas de Repositório sempre precedem <code>@general</code></strong>.</p>
+          <div class="space-y-1.5 pt-1">
+            <div class="p-1.5 rounded bg-blue-500/10 text-blue-300 font-mono">1. @explore: Leitura pura / inspeção</div>
+            <div class="p-1.5 rounded bg-purple-500/10 text-purple-300 font-mono">2. Especialistas (17 prompts): code, arch, quality, arbiter, etc.</div>
+            <div class="p-1.5 rounded bg-amber-500/10 text-amber-300 font-mono">3. @general: Fallback geral c/ mission_contract</div>
+          </div>
+        `,
         rules: [
-          'Prioridades P0-P2 NUNCA são truncadas silenciosamente.',
-          'Truncamento atua primeiramente reduzindo P5 -> P4.',
-          'Emite evento de truncamento:aplicado registrando itens omitidos.',
-          'Lacuna crítica de contexto interrompe o fluxo para F_SYN.'
+          'Agente especialista de repositório precede @general.',
+          'Skill conhecida despacha direto com caminho resolvido.',
+          'mission_contract é OBRIGATÓRIO quando agent == "@general".'
         ],
-        yaml: `context_pack:\n  budget_class: "C2"\n  max_input_tokens: 6000\n  p0_p2_integrity: true`,
-        cli: '# Análise de tamanho de contexto',
-        spec: 'references/orcamento-contexto-adaptativo.md'
+        cli: 'dispatch_plan:\n  target_agent: "code-implementer"\n  prompt_minimum: true\n  expected_evidence: "pytest exit code 0"',
+        activeNodes: ['node-fsm-froute', 'node-destinations'],
+        activeEdges: ['edge-fplan-froute', 'edge-froute-dest']
       },
-      'fsm-fplan': {
-        title: 'FSM Estado: F_PLAN (Planejamento & Task Graph)',
-        subtitle: 'Estratégia de Execução & Paralelismo',
-        icon: 'fa-sitemap',
-        color: 'text-amber-400',
-        bg: 'bg-amber-500/20',
-        desc: 'Construção do grafo de tarefas, determinação da complexidade e aplicação das regras de paralelismo D3.',
+      {
+        id: 6,
+        fsmTag: 'FSM ESTADO: F_EXEC',
+        title: 'F_EXEC — Execução Delegada & Skills',
+        subtitle: 'Execução por subagentes, monitoramento e enforcement de timeouts.',
+        body: `
+          <p>Subagente executa a missão com apoio de <strong>Skills sob demanda</strong> (payloads em <code>$AGENTS_SKILLS_HOME</code>).</p>
+          <div class="grid grid-cols-3 gap-1.5 text-center font-mono pt-1">
+            <div class="p-1.5 rounded bg-slate-800 text-slate-300">10s<br/><span class="text-[9px]">Leitura</span></div>
+            <div class="p-1.5 rounded bg-slate-800 text-slate-300">60s<br/><span class="text-[9px]">Análise</span></div>
+            <div class="p-1.5 rounded bg-slate-800 text-slate-300">300s<br/><span class="text-[9px]">Build/Test</span></div>
+          </div>
+        `,
         rules: [
-          'WIP = 1 por subagente.',
-          'Regra D3 (Paralelismo):',
-          ' - 1-2 tarefas independentes => Serial por padrão.',
-          ' - 3-5 tarefas independentes sem arquivos em comum => Paralelo.',
-          ' - > 5 tarefas => Particionar em lotes de 3 a 5.'
+          'Skills são payloads de apoio, NÃO são destinos de delegação.',
+          'Navegação Web: tools.browse.* (primário) -> kimi-webbridge (fallback).',
+          'Dados externos iniciam com rótulo externa_nao_validada.'
         ],
-        yaml: `task_graph:\n  wip_limit: 1\n  d3_strategy: "serial"\n  tasks_count: 2`,
-        cli: '# Grafo de tarefas e loteamento',
-        spec: 'references/delegacao-e-board.md §3'
+        cli: '# Execução e captura de logs\nexec_result:\n  status: "done"\n  duration_sec: 14.2\n  exit_code: 0',
+        activeNodes: ['node-fsm-fexec', 'node-skills-external'],
+        activeEdges: ['edge-froute-fexec', 'edge-skills-dest']
       },
-      'fsm-froute': {
-        title: 'FSM Estado: F_ROUTE (Roteamento de Subagentes)',
-        subtitle: 'Seleção Determinística de Especialista',
-        icon: 'fa-route',
-        color: 'text-purple-400',
-        bg: 'bg-purple-500/20',
-        desc: 'Seleção do subagente ideal a partir da matriz de domínios. Especialista de repositório SEMPRE precede @general.',
+      {
+        id: 7,
+        fsmTag: 'FSM ESTADO: F_VAL',
+        title: 'F_VAL — Validação R1-R11 & Gates P0',
+        subtitle: 'Auditoria rigorosa do Resumo do Subagente e taxonomia de falhas.',
+        body: `
+          <p>Auditagem do Resumo R1-R11, verificação de guardas <code>G-H1..G-H10</code> e aplicação de diagnósticos <strong>PSIO</strong> em falhas de lógica.</p>
+          <p class="pt-1"><strong>Taxonomia D4:</strong> Flaky (até 3 retries), Lógica (1ª correção, 2ª PSIO), Degradado ou Crítico.</p>
+        `,
         rules: [
-          'Preferir agente especializado antes do fallback geral @general.',
-          'Roteamento direto para @explore se for varredura de leitura pura.',
-          'Elaborar dispatch_plan com prompt mínimo e expected_evidence por subtarefa.',
-          'Se agent == "@general", mission_contract é OBRIGATÓRIO.'
+          'Resumo inválido => Redelegar 1x (R11); se persistir, escalar.',
+          'Na 2ª falha de lógica: PSIO obrigatório antes de consulta externa.',
+          'G0..G5 aplicados quando houver alteração de código.'
         ],
-        yaml: `dispatch_plan:\n  target_agent: "code-implementer"\n  expected_evidence: "pytest exit code 0"`,
-        cli: '# Dispatcher de subagentes',
-        spec: 'ARCHITECTURE.md §4'
+        cli: 'python3 scripts/validate-subagent-summary.py --input /tmp/subagent-summary.json',
+        activeNodes: ['node-fsm-fval', 'node-gates-contracts', 'node-scripts-p0'],
+        activeEdges: ['edge-fexec-fval', 'edge-dest-fval', 'edge-loop-redelegate', 'edge-loop-replan']
       },
-      'fsm-fexec': {
-        title: 'FSM Estado: F_EXEC (Execução Delegada)',
-        subtitle: 'Monitoramento & Timeouts',
-        icon: 'fa-cogs',
-        color: 'text-indigo-400',
-        bg: 'bg-indigo-500/20',
-        desc: 'Monitoramento da execução dos subagentes delegados com enforcement de timeouts estritos.',
+      {
+        id: 8,
+        fsmTag: 'FSM ESTADO: F_SYN',
+        title: 'F_SYN — Síntese Ortogonal Final',
+        subtitle: 'Consolidação das 4 dimensões ortogonais e emissão do relatório final.',
+        body: `
+          <p>Emissão do relatório definitivo garantindo transparência e separação de status.</p>
+          <div class="space-y-1 font-mono text-[11px] pt-1">
+            <div class="text-emerald-400">• Decidido: Decisões formais registradas.</div>
+            <div class="text-blue-400">• Executado: Alterações técnicas realizadas.</div>
+            <div class="text-purple-400">• Evidência: Logs/testes verificáveis.</div>
+            <div class="text-amber-400">• Aceite-Gate: Aceite humano (se Classe C).</div>
+          </div>
+        `,
         rules: [
-          'Timeout para Leitura: 10 segundos.',
-          'Timeout para Análise/Inspeção: 60 segundos.',
-          'Timeout para Testes / Build / Compilação: 300 segundos.',
-          'Captura status bruto, logs e artefatos gerados.'
-        ],
-        yaml: `exec_result:\n  status: "done"\n  duration_sec: 14.2\n  exit_code: 0`,
-        cli: '# Monitor de execução com timeout',
-        spec: 'references/fsm-orchestrator.md §2.5'
-      },
-      'fsm-fval': {
-        title: 'FSM Estado: F_VAL (Validação & Auditoria)',
-        subtitle: 'Auditoria de Resumo R1-R11 & Guardas G-H',
-        icon: 'fa-clipboard-check',
-        color: 'text-rose-400',
-        bg: 'bg-rose-500/20',
-        desc: 'Auditoria minuciosa do Resumo do Subagente (R1-R11), verificação de evidências e taxonomia de falhas D4.',
-        rules: [
-          'Resumo ausente/inválido => Redelegar 1x (R11); se persistir, escalar.',
-          'G-H1..G-H10: Validação de guardas de integridade e orçamento.',
-          'Na 2ª falha de lógica => PSIO (Post-Step Inspection Operator) antes de consulta externa.',
-          'Falhas Flaky/Ambiente: até 3 retries (total 4 tentativas).'
-        ],
-        yaml: `validation_decision:\n  status: "accepted"\n  r1_r11_check: "passed"\n  psio_required: false`,
-        cli: 'python3 scripts/validate-subagent-summary.py --input /tmp/summary.json',
-        spec: 'references/contrato-resumo-subagentes.md'
-      },
-      'fsm-fsyn': {
-        title: 'FSM Estado: F_SYN (Síntese Ortogonal Final)',
-        subtitle: 'Emissão de Resposta Estruturada',
-        icon: 'fa-flag-checkered',
-        color: 'text-emerald-400',
-        bg: 'bg-emerald-500/20',
-        desc: 'Estado final do ciclo de orquestração. Consolida as 4 dimensões ortogonais e emite o relatório definitivo.',
-        rules: [
-          'Separar estritamente: Decidido | Executado | Evidência | Aceite-Gate.',
           'done (agente) != completed (board) != approved (PO/Humano).',
-          'Campos obrigatórios: status, evidencia, riscos, proxima_acao, Sua ação?.',
-          'Garante ausência de inferência de aprovação humana.'
+          'NUNCA infere aprovação humana silenciosa.',
+          'Campos obrigatórios: status, evidencia, riscos, proxima_acao, Sua ação?.'
         ],
-        yaml: `F_SYN_output:\n  status: "done"\n  evidencia: "File line 42 changed"\n  human_gate_status: "recorded"`,
-        cli: '# Formatação do relatório F_SYN',
-        spec: 'references/fsm-orchestrator.md §4'
-      },
-      'destinations': {
-        title: '3 Destinos de Roteamento',
-        subtitle: 'Catalogo de Destinos F_ROUTE',
-        icon: 'fa-directions',
-        color: 'text-purple-400',
-        bg: 'bg-purple-500/20',
-        desc: 'Toda tarefa no F_ROUTE é obrigatoriamente despachada para um dos 3 tipos de destino.',
-        rules: [
-          '1. @explore: Somente varredura de leitura pura.',
-          '2. Especialistas de Repositório: 17 agentes altamente especializados.',
-          '3. @general: Fallback geral quando nenhum especialista se aplica.'
-        ],
-        cli: '# Matriz de Roteamento F_ROUTE',
-        spec: 'ARCHITECTURE.md §4'
-      },
-      'dest-explore': {
-        title: 'Destino: @explore',
-        subtitle: 'Runtime de Leitura Pura',
-        icon: 'fa-magnifying-glass',
-        color: 'text-blue-400',
-        bg: 'bg-blue-500/20',
-        desc: 'Destino runtime especializado em buscas, varreduras e inspeção sem efeitos colaterais.',
-        rules: [
-          'Estritamente Read-Only.',
-          'Não edita arquivos nem executa comandos mutáveis.',
-          'Utilizado para exploração de codebase e localização de referências.'
-        ],
-        cli: 'opencode @explore "Buscar ocorrências da função process_order"',
-        spec: 'ARCHITECTURE.md §4'
-      },
-      'dest-specialists': {
-        title: 'Especialistas de Repositório (17 Agentes)',
-        subtitle: 'Prompts de Agente Versionados',
-        icon: 'fa-user-gear',
-        color: 'text-purple-400',
-        bg: 'bg-purple-500/20',
-        desc: 'Subagentes especialistas versionados na raiz do repositório.',
-        rules: [
-          'code-implementer: Implementação de código e correções.',
-          'arch-analyst: Análise de arquitetura e dependências.',
-          'quality-analyst: Testes, audit e validação UI/E2E (usa browse/kimi-webbridge).',
-          'arbiter: Reconciliação G-H4/P4 e decisões de trade-off.',
-          'prompt-architect: Engenharia de prompts e contextos determinísticos.',
-          'sdlc-systems-analyst: Diagnóstico e evolução do SDLC agêntico.',
-          'tech-lead / gerente-produto / gerente-projeto: Liderança técnica e gestão.'
-        ],
-        cli: 'ls *.md | grep -v README',
-        spec: 'ARCHITECTURE.md §4'
-      },
-      'dest-general': {
-        title: 'Destino: @general',
-        subtitle: 'Fallback Geral com Mission Contract',
-        icon: 'fa-microchip',
-        color: 'text-amber-400',
-        bg: 'bg-amber-500/20',
-        desc: 'Destino runtime de fallback de último recurso para tarefas que não possuem subagente dedicado.',
-        rules: [
-          'Exige mission_contract obrigatório para tarefas não-triviais.',
-          'Sujeito à Deny List (proibido rm -rf em massa, sudo, chmod 777, git push --force).',
-          'Executa skills por caminho direto se necessário.'
-        ],
-        cli: 'opencode @general "Executar script de migração avulso"',
-        spec: 'references/contrato-missao-general.md'
-      },
-      'gates-contracts': {
-        title: 'Governança, Contratos & Gates P0',
-        subtitle: 'Mecanismos de Segurança F_VAL',
-        icon: 'fa-shield-halved',
-        color: 'text-emerald-400',
-        bg: 'bg-emerald-500/20',
-        desc: 'Conjunto de regras de validação que garantem a integridade das entregas.',
-        rules: [
-          'R1-R11: Contrato do Resumo do Subagente (status, evidencia, pendencias, proxima_acao).',
-          'G0..G5: Gates de alteração de código (lint, testes, typecheck).',
-          'G-H1..G-H10: Guardas de orçamento, refinamento e segurança da FSM.',
-          'Taxonomia D4: Separação de erros flaky, lógicos, degradados e críticos.'
-        ],
-        cli: 'python3 scripts/validate-architecture-contract.py',
-        spec: 'ARCHITECTURE.md §5.3 (Matriz Canônica P0)'
-      },
-      'skills-external': {
-        title: 'Skills sob Demanda & Navegação Web',
-        subtitle: 'Payloads em $AGENTS_SKILLS_HOME',
-        icon: 'fa-puzzle-piece',
-        color: 'text-cyan-400',
-        bg: 'bg-cyan-500/20',
-        desc: 'Skills são payloads de apoio sob demanda e não destinos diretos de delegação.',
-        rules: [
-          'Empacotamento em $AGENTS_SKILLS_HOME/.',
-          'Skills de apoio: challenger-premortem, clarify-requirements, debugger-debate, external-agent-consultation.',
-          'Navegação Web: tools.browse.* (Primário) -> kimi-webbridge (Fallback).',
-          'Output externo é rotulado como externa_nao_validada até verificação local (confirmada_localmente).'
-        ],
-        cli: 'python3 scripts/validate-skills.py --root . --verbose',
-        spec: 'ARCHITECTURE.md §6 & §7'
+        cli: '# Relatório final F_SYN\nF_SYN_output:\n  status: "done"\n  evidencia: "File line 42 changed"\n  human_gate_status: "recorded"',
+        activeNodes: ['node-fsm-fsyn'],
+        activeEdges: ['edge-fval-fsyn', 'edge-loop-class-c']
       }
-    };
+    ];
 
-    // CANVAS PAN & ZOOM STATE
-    const container = document.getElementById('svg-container');
+    // STATE VARIABLES
+    let currentSlide = 1;
+    let autoPlayInterval = null;
+    let isAutoPlaying = false;
+
+    // DOM ELEMENTS
+    const slideFsmTag = document.getElementById('slide-fsm-tag');
+    const slideCounter = document.getElementById('slide-counter');
+    const slideTitle = document.getElementById('slide-title');
+    const slideSubtitle = document.getElementById('slide-subtitle');
+    const slideBody = document.getElementById('slide-body');
+    const slideRules = document.getElementById('slide-rules');
+    const slideCli = document.getElementById('slide-cli');
+    const slideProgressPct = document.getElementById('slide-progress-pct');
+    const slideProgressBar = document.getElementById('slide-progress-bar');
+    const badgeStepNum = document.getElementById('badge-step-num');
+
+    const btnPrev = document.getElementById('btn-prev-slide');
+    const btnNext = document.getElementById('btn-next-slide');
+    const btnAutoPlay = document.getElementById('btn-autoplay');
+    const iconAutoPlay = document.getElementById('icon-autoplay');
+    const textAutoPlay = document.getElementById('text-autoplay');
+
+    const stepsContainer = document.getElementById('steps-bar-container');
+    const stepTemplate = document.getElementById('step-btn-template');
+
+    // RENDER STEPS BAR BUTTONS
+    function initStepsBar() {
+      stepsContainer.innerHTML = '';
+      slidesData.forEach((slide) => {
+        const clone = stepTemplate.content.cloneNode(true);
+        const btn = clone.querySelector('.step-nav-btn');
+        btn.querySelector('.step-num').textContent = slide.id;
+        btn.querySelector('.step-label').textContent = slide.fsmTag.split(':')[0].trim();
+        btn.setAttribute('data-step-target', slide.id);
+        btn.addEventListener('click', () => goToSlide(slide.id));
+        stepsContainer.appendChild(btn);
+      });
+    }
+
+    // UPDATE PRESENTATION SLIDE & REVEAL SVG ELEMENTS
+    function goToSlide(stepNum) {
+      if (stepNum < 1) stepNum = 1;
+      if (stepNum > 8) stepNum = 8;
+      
+      currentSlide = stepNum;
+      const data = slidesData[currentSlide - 1];
+
+      // Update Panel Text Content
+      slideFsmTag.textContent = data.fsmTag;
+      slideCounter.textContent = `Slide 0${currentSlide} de 08`;
+      slideTitle.textContent = data.title;
+      slideSubtitle.textContent = data.subtitle;
+      slideBody.innerHTML = data.body;
+      slideCli.textContent = data.cli;
+      badgeStepNum.textContent = currentSlide;
+
+      slideRules.innerHTML = data.rules.map(r => `<li class="leading-snug">${r}</li>`).join('');
+
+      // Update Progress Bar
+      const pct = Math.round((currentSlide / 8) * 100);
+      slideProgressPct.textContent = `${pct}%`;
+      slideProgressBar.style.width = `${pct}%`;
+
+      // Update Steps Bar Active State
+      document.querySelectorAll('.step-nav-btn').forEach((btn, idx) => {
+        if (idx + 1 === currentSlide) {
+          btn.className = 'step-nav-btn px-2.5 py-1 rounded-lg text-xs font-mono transition-all flex items-center gap-1.5 bg-blue-600 text-white font-bold shadow-lg shadow-blue-600/20';
+        } else if (idx + 1 < currentSlide) {
+          btn.className = 'step-nav-btn px-2.5 py-1 rounded-lg text-xs font-mono transition-all flex items-center gap-1.5 bg-slate-800 text-emerald-400 font-semibold';
+        } else {
+          btn.className = 'step-nav-btn px-2.5 py-1 rounded-lg text-xs font-mono transition-all flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-slate-800';
+        }
+      });
+
+      // Update SVG Dynamic Reveal
+      updateSVGReveal();
+    }
+
+    // DYNAMIC SVG REVEAL LOGIC
+    function updateSVGReveal() {
+      // Collect revealed nodes up to currentSlide
+      let revealedNodeIds = new Set();
+      let activeNodeIds = new Set(slidesData[currentSlide - 1].activeNodes || []);
+
+      let revealedEdgeIds = new Set();
+      let activeEdgeIds = new Set(slidesData[currentSlide - 1].activeEdges || []);
+
+      for (let i = 0; i < currentSlide; i++) {
+        (slidesData[i].activeNodes || []).forEach(id => revealedNodeIds.add(id));
+        (slidesData[i].activeEdges || []).forEach(id => revealedEdgeIds.add(id));
+      }
+
+      // Update all SVG nodes
+      document.querySelectorAll('.arch-node').forEach(node => {
+        const id = node.id;
+        node.classList.remove('revealed', 'active-step');
+
+        if (activeNodeIds.has(id)) {
+          node.classList.add('revealed', 'active-step');
+        } else if (revealedNodeIds.has(id)) {
+          node.classList.add('revealed');
+        }
+      });
+
+      // Update all SVG edges
+      document.querySelectorAll('.arch-edge').forEach(edge => {
+        const id = edge.id;
+        edge.classList.remove('revealed', 'active-step');
+
+        if (activeEdgeIds.has(id)) {
+          edge.classList.add('revealed', 'active-step');
+        } else if (revealedEdgeIds.has(id)) {
+          edge.classList.add('revealed');
+        }
+      });
+
+      // Note: Auto-centering removed from slide navigation so your manual pan & zoom position stays intact!
+    }
+
+    // AUTO PAN CANVAS TO AVOID SIDEBAR OVERLAP (Initial setup / sidebar toggle only)
+    function autoCenterActiveNodes() {
+      const isCollapsed = sidebar.classList.contains('collapsed');
+      // If sidebar is visible, shift canvas to the right so active cards are centered in the visible viewport
+      if (!isCollapsed && window.innerWidth > 1024) {
+        translateX = 180;
+      } else {
+        translateX = 0;
+      }
+      translateY = 0;
+      applyTransform();
+    }
+
+    // AUTO-PLAY LOGIC
+    function toggleAutoPlay() {
+      if (isAutoPlaying) {
+        clearInterval(autoPlayInterval);
+        isAutoPlaying = false;
+        iconAutoPlay.className = 'fa-solid fa-play text-xs';
+        textAutoPlay.textContent = 'Auto-Play';
+        btnAutoPlay.classList.remove('bg-blue-600', 'text-white');
+        btnAutoPlay.classList.add('text-blue-400');
+      } else {
+        isAutoPlaying = true;
+        iconAutoPlay.className = 'fa-solid fa-pause text-xs';
+        textAutoPlay.textContent = 'Pausar';
+        btnAutoPlay.classList.add('bg-blue-600', 'text-white');
+        btnAutoPlay.classList.remove('text-blue-400');
+
+        autoPlayInterval = setInterval(() => {
+          if (currentSlide < 8) {
+            goToSlide(currentSlide + 1);
+          } else {
+            goToSlide(1);
+          }
+        }, 4500);
+      }
+    }
+
+    // EVENT LISTENERS & NAVIGATION
+    btnPrev.addEventListener('click', () => goToSlide(currentSlide - 1));
+    btnNext.addEventListener('click', () => goToSlide(currentSlide + 1));
+    btnAutoPlay.addEventListener('click', toggleAutoPlay);
+
+    // KEYBOARD SHORTCUTS (←, →, SPACE)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        goToSlide(currentSlide + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        goToSlide(currentSlide - 1);
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        toggleAutoPlay();
+      }
+    });
+
+    // CLICK ON SVG NODE TO JUMP TO STEP
+    document.querySelectorAll('.arch-node.clickable').forEach(node => {
+      node.addEventListener('click', () => {
+        const step = parseInt(node.getAttribute('data-step'), 10);
+        if (step) goToSlide(step);
+      });
+    });
+
+    // CANVAS ZOOM & PAN LOGIC
     const wrapper = document.getElementById('svg-wrapper');
+    const container = document.getElementById('svg-container');
     const btnReset = document.getElementById('btn-reset');
     
     let scale = 1;
     let translateX = 0;
     let translateY = 0;
     let isDragging = false;
-    let startX = 0;
-    let startY = 0;
+    let startX = 0, startY = 0;
 
     function applyTransform() {
       wrapper.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
@@ -890,25 +1026,14 @@
     }
 
     function setZoom(newScale) {
-      scale = Math.min(Math.max(0.35, newScale), 3.0);
+      scale = Math.min(Math.max(0.4, newScale), 2.5);
       applyTransform();
     }
 
     document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(scale + 0.15));
     document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(scale - 0.15));
-    
     btnReset.addEventListener('click', () => {
-      scale = 1;
-      translateX = 0;
-      translateY = 0;
-      applyTransform();
-    });
-
-    document.getElementById('btn-fit').addEventListener('click', () => {
-      scale = 0.9;
-      translateX = 0;
-      translateY = 0;
-      applyTransform();
+      scale = 1; translateX = 0; translateY = 0; applyTransform();
     });
 
     container.addEventListener('wheel', (e) => {
@@ -918,7 +1043,7 @@
     }, { passive: false });
 
     container.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('#inspector-panel')) return;
+      if (e.target.closest('.arch-node.clickable')) return;
       isDragging = true;
       startX = e.clientX - translateX;
       startY = e.clientY - translateY;
@@ -931,90 +1056,9 @@
       applyTransform();
     });
 
-    window.addEventListener('pointerup', () => {
-      isDragging = false;
-    });
+    window.addEventListener('pointerup', () => { isDragging = false; });
 
-    // INSPECTOR DRAWER LOGIC
-    const inspector = document.getElementById('inspector-panel');
-    const inspectorTitle = document.getElementById('inspector-title');
-    const inspectorSubtitle = document.getElementById('inspector-subtitle');
-    const inspectorDesc = document.getElementById('inspector-desc');
-    const inspectorRules = document.getElementById('inspector-rules');
-    const inspectorCli = document.getElementById('inspector-cli');
-    const inspectorSpec = document.getElementById('inspector-spec');
-    const inspectorIcon = document.getElementById('inspector-icon');
-    const btnCloseInspector = document.getElementById('btn-close-inspector');
-
-    function openInspector(key) {
-      const data = nodeData[key];
-      if (!data) return;
-
-      inspectorTitle.textContent = data.title;
-      inspectorSubtitle.textContent = data.subtitle;
-      inspectorDesc.textContent = data.desc;
-      inspectorCli.textContent = data.cli || '# N/A';
-      inspectorSpec.textContent = data.spec || data.yaml || '# Ref N/A';
-      
-      inspectorIcon.className = `w-8 h-8 rounded-lg ${data.bg} ${data.color} flex items-center justify-center font-bold text-sm`;
-      inspectorIcon.innerHTML = `<i class="fa-solid ${data.icon}"></i>`;
-
-      inspectorRules.innerHTML = data.rules.map(r => `<li class="leading-snug">${r}</li>`).join('');
-
-      inspector.classList.remove('translate-x-[460px]');
-    }
-
-    btnCloseInspector.addEventListener('click', () => {
-      inspector.classList.add('translate-x-[460px]');
-    });
-
-    document.querySelectorAll('.node-hover').forEach(node => {
-      node.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const nodeKey = node.getAttribute('data-node');
-        openInspector(nodeKey);
-      });
-    });
-
-    // TAB FILTERING LOGIC
-    const viewButtons = document.querySelectorAll('.view-btn');
-    const groupLeft = document.getElementById('group-left');
-    const groupCenter = document.getElementById('group-center');
-    const groupRight = document.getElementById('group-right');
-
-    viewButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        viewButtons.forEach(b => {
-          b.classList.remove('bg-slate-800', 'text-white', 'shadow');
-          b.classList.add('text-slate-400');
-        });
-        btn.classList.add('bg-slate-800', 'text-white', 'shadow');
-        btn.classList.remove('text-slate-400');
-
-        const mode = btn.getAttribute('data-view');
-        
-        groupLeft.style.opacity = '1';
-        groupCenter.style.opacity = '1';
-        groupRight.style.opacity = '1';
-
-        if (mode === 'fsm') {
-          groupLeft.style.opacity = '0.2';
-          groupRight.style.opacity = '0.2';
-        } else if (mode === 'agents') {
-          groupLeft.style.opacity = '0.2';
-          groupCenter.style.opacity = '0.2';
-        } else if (mode === 'gates') {
-          groupLeft.style.opacity = '0.3';
-          groupCenter.style.opacity = '0.3';
-        } else if (mode === 'budget') {
-          groupLeft.style.opacity = '0.2';
-          groupCenter.style.opacity = '0.2';
-          groupRight.style.opacity = '0.2';
-        }
-      });
-    });
-
-    // SVG DOWNLOAD HANDLER
+    // DOWNLOAD SVG
     document.getElementById('btn-download-svg').addEventListener('click', () => {
       const svgElement = document.getElementById('main-svg');
       const svgData = new XMLSerializer().serializeToString(svgElement);
@@ -1022,12 +1066,59 @@
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'opencode-orchestrator-architecture.svg';
+      link.download = `opencode-orchestrator-slide-0${currentSlide}.svg`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
     });
+
+    // INITIALIZATION
+    window.addEventListener('DOMContentLoaded', () => {
+      initStepsBar();
+      goToSlide(1);
+      autoCenterActiveNodes();
+    });
+
+    // TOGGLE SIDEBAR LOGIC
+    const sidebar = document.getElementById('slide-sidebar');
+    const btnToggleSidebar = document.getElementById('btn-toggle-sidebar');
+    const btnCloseSidebar = document.getElementById('btn-close-sidebar');
+    const btnFloatOpenSidebar = document.getElementById('btn-float-open-sidebar');
+    const floatStepBadge = document.getElementById('float-step-badge');
+
+    function toggleSidebar() {
+      const isCollapsed = sidebar.classList.toggle('collapsed');
+      if (isCollapsed) {
+        btnFloatOpenSidebar.classList.remove('hidden');
+        floatStepBadge.textContent = `${currentSlide}/8`;
+      } else {
+        btnFloatOpenSidebar.classList.add('hidden');
+      }
+      autoCenterActiveNodes();
+    }
+
+    btnToggleSidebar.addEventListener('click', toggleSidebar);
+    btnCloseSidebar.addEventListener('click', toggleSidebar);
+    btnFloatOpenSidebar.addEventListener('click', toggleSidebar);
+
+    // Keyboard shortcut 'T' to toggle sidebar
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 't' || e.key === 'T') {
+        if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          toggleSidebar();
+        }
+      }
+    });
+
+    // Update float badge when slide changes
+    const originalGoToSlide = goToSlide;
+    goToSlide = function(stepNum) {
+      originalGoToSlide(stepNum);
+      if (floatStepBadge) {
+        floatStepBadge.textContent = `${currentSlide}/8`;
+      }
+    };
   </script>
 </body>
 </html>
