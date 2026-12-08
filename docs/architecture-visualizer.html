@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenCode Orchestrator — Visualizador de Arquitetura</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            opencode: {
+              bg: '#080c14',
+              card: '#0f172a',
+              border: '#1e293b',
+              blue: '#3b82f6',
+              purple: '#8b5cf6',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              rose: '#f43f5e',
+              cyan: '#06b6d4',
+              indigo: '#6366f1'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #080c14;
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow: hidden;
+    }
+    .grid-pattern {
+      background-size: 32px 32px;
+      background-image: 
+        radial-gradient(circle, rgba(51, 65, 85, 0.35) 1px, transparent 1px);
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.5);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    #svg-container {
+      cursor: grab;
+      touch-action: none;
+    }
+    #svg-container:active {
+      cursor: grabbing;
+    }
+    .node-hover {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .node-hover:hover {
+      filter: drop-shadow(0 0 12px rgba(59, 130, 246, 0.65));
+      cursor: pointer;
+    }
+    @keyframes dash {
+      to {
+        stroke-dashoffset: -40;
+      }
+    }
+    .flow-animated {
+      stroke-dasharray: 8, 8;
+      animation: dash 2s linear infinite;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col antialiased select-none">
+
+  <!-- TOP EXECUTIVE HEADER -->
+  <header class="glass-panel h-16 px-5 flex items-center justify-between border-b border-slate-800/80 z-20 flex-shrink-0">
+    <div class="flex items-center gap-4">
+      <div class="relative flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 shadow-lg shadow-blue-500/20 text-white font-black text-lg">
+        <i class="fa-solid fa-network-wired"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-bold text-white tracking-wide">OpenCode Orchestrator</h1>
+          <span class="px-2 py-0.5 text-[10px] font-mono font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 rounded-full">v1.0 Canon</span>
+          <span class="hidden sm:inline-flex px-2 py-0.5 text-[10px] font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> mode: primary
+          </span>
+          <span class="hidden md:inline-flex px-2 py-0.5 text-[10px] font-mono font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20 rounded-full">
+            17 Subagentes + 2 Destinos Runtime
+          </span>
+        </div>
+        <p class="text-xs text-slate-400">Coordenador & Auditor de Conformidade • Governança FSM (F_IN..F_SYN) • Gates P0</p>
+      </div>
+    </div>
+
+    <!-- VIEW MODES (TABS) -->
+    <div class="hidden lg:flex items-center p-1 bg-slate-900/90 rounded-xl border border-slate-800 text-xs">
+      <button data-view="all" class="view-btn px-3 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white bg-slate-800 text-white shadow transition-all">
+        <i class="fa-solid fa-diagram-project me-1.5 text-blue-400"></i> Visão Geral
+      </button>
+      <button data-view="fsm" class="view-btn px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all">
+        <i class="fa-solid fa-arrows-spin me-1.5 text-amber-400"></i> FSM F_IN..F_SYN
+      </button>
+      <button data-view="agents" class="view-btn px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all">
+        <i class="fa-solid fa-users-gear me-1.5 text-purple-400"></i> Catálogo de Agentes
+      </button>
+      <button data-view="gates" class="view-btn px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all">
+        <i class="fa-solid fa-shield-halved me-1.5 text-emerald-400"></i> Governança & Gates P0
+      </button>
+      <button data-view="budget" class="view-btn px-3 py-1.5 rounded-lg font-medium text-slate-400 hover:text-white transition-all">
+        <i class="fa-solid fa-coins me-1.5 text-cyan-400"></i> Orçamento C0-C6 / P0-P2
+      </button>
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div class="flex items-center gap-2">
+      <div class="flex items-center bg-slate-900/90 rounded-xl border border-slate-800 p-1 text-xs">
+        <button id="btn-zoom-in" title="Zoom In" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+          <i class="fa-solid fa-plus w-4 h-4 flex items-center justify-center"></i>
+        </button>
+        <button id="btn-zoom-out" title="Zoom Out" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+          <i class="fa-solid fa-minus w-4 h-4 flex items-center justify-center"></i>
+        </button>
+        <button id="btn-reset" title="Reset Zoom" class="px-2 py-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg font-mono text-[11px] transition-colors">
+          100%
+        </button>
+        <button id="btn-fit" title="Centralizar" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+          <i class="fa-solid fa-compress w-4 h-4 flex items-center justify-center"></i>
+        </button>
+      </div>
+
+      <div class="h-5 w-px bg-slate-800"></div>
+
+      <button id="btn-download-svg" class="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-lg shadow-blue-600/20 transition-all flex items-center gap-1.5">
+        <i class="fa-solid fa-download"></i> Exportar SVG
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CANVAS AREA -->
+  <main class="flex-1 relative overflow-hidden grid-pattern flex items-center justify-center">
+    
+    <!-- SVG VIEWPORT -->
+    <div id="svg-container" class="w-full h-full flex items-center justify-center">
+      <div id="svg-wrapper" class="transition-transform duration-100 ease-out inline-block">
+        
+        <svg id="main-svg" width="1280" height="860" viewBox="0 0 1280 860" xmlns="http://www.w3.org/2000/svg" class="select-none">
+          <defs>
+            <linearGradient id="grad-header" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1e1b4b" />
+              <stop offset="50%" stop-color="#0f172a" />
+              <stop offset="100%" stop-color="#020617" />
+            </linearGradient>
+
+            <linearGradient id="grad-orch" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#1d4ed8" />
+              <stop offset="100%" stop-color="#4338ca" />
+            </linearGradient>
+
+            <linearGradient id="grad-fsm" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#1e1b4b" stop-opacity="0.6" />
+              <stop offset="100%" stop-color="#0f172a" stop-opacity="0.9" />
+            </linearGradient>
+
+            <filter id="shadow-card" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.6" />
+            </filter>
+
+            <!-- Markers -->
+            <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#3b82f6" />
+            </marker>
+            <marker id="arrow-amber" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#f59e0b" />
+            </marker>
+            <marker id="arrow-purple" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#8b5cf6" />
+            </marker>
+            <marker id="arrow-emerald" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#10b981" />
+            </marker>
+            <marker id="arrow-rose" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#f43f5e" />
+            </marker>
+            <marker id="arrow-cyan" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+              <polygon points="0 0, 8 3, 0 6" fill="#06b6d4" />
+            </marker>
+          </defs>
+
+          <!-- SVG CANVAS BACKGROUND -->
+          <rect width="1280" height="860" rx="20" fill="#0b1329" stroke="#1e293b" stroke-width="2" filter="url(#shadow-card)" />
+
+          <!-- HEADER INSIDE SVG -->
+          <g transform="translate(24, 20)">
+            <rect width="1232" height="60" rx="14" fill="url(#grad-header)" stroke="#334155" stroke-width="1.5" />
+            <text x="30" y="35" font-family="'Plus Jakarta Sans', sans-serif" font-size="17" font-weight="800" fill="#ffffff" letter-spacing="0.5">
+              ARQUITETURA OPERACIONAL — OPENCODE ORCHESTRATOR
+            </text>
+            <text x="30" y="50" font-family="'JetBrains Mono', monospace" font-size="11" fill="#94a3b8">
+              Governança Agêntica • FSM F_IN..F_SYN • Autonomia A/B/C • R1-R11 &amp; G-H1..G-H10 • Gates P0
+            </text>
+            <rect x="1040" y="16" width="168" height="28" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1" />
+            <text x="1124" y="34" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="700" fill="#34d399" text-anchor="middle">
+              MODE: PRIMARY
+            </text>
+          </g>
+
+          <!-- ==================== LEFT COLUMN: USER & BOOT & SOT ==================== -->
+          <g id="group-left" transform="translate(24, 96)">
+            
+            <!-- USER ACTOR NODE -->
+            <g class="node-hover" data-node="user-entry">
+              <rect width="280" height="64" rx="12" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5" />
+              <rect x="12" y="12" width="40" height="40" rx="8" fill="#1d4ed8" fill-opacity="0.3" />
+              <text x="32" y="37" font-family="'Plus Jakarta Sans', sans-serif" font-size="18" fill="#60a5fa" text-anchor="middle">👤</text>
+              <text x="64" y="32" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="800" fill="#f8fafc">Usuário / Solicitação</text>
+              <text x="64" y="48" font-family="'JetBrains Mono', monospace" font-size="10" fill="#94a3b8">Entrada de comandos &amp; demandas</text>
+            </g>
+
+            <!-- ORCHESTRATOR PRIMARY AGENT NODE -->
+            <g transform="translate(0, 84)" class="node-hover" data-node="orchestrator-core">
+              <rect width="280" height="110" rx="14" fill="url(#grad-orch)" stroke="#60a5fa" stroke-width="2" filter="url(#shadow-card)" />
+              <text x="18" y="28" font-family="'Plus Jakarta Sans', sans-serif" font-size="14" font-weight="800" fill="#ffffff">Orchestrator Agent</text>
+              <rect x="175" y="12" width="92" height="22" rx="6" fill="#1e1b4b" border="1" />
+              <text x="221" y="27" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" fill="#c084fc" text-anchor="middle">PRIMARY AGENT</text>
+              
+              <text x="18" y="52" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" fill="#e0e7ff">• Coordenador e Auditor de Conformidade</text>
+              <text x="18" y="68" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" fill="#e0e7ff">• NUNCA edita código se houver subagente</text>
+              <text x="18" y="84" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" fill="#e0e7ff">• Autonomia A/B/C &amp; Orçamento C0-C6</text>
+              <text x="18" y="98" font-family="'JetBrains Mono', monospace" font-size="9" fill="#93c5fd">done != completed != approved</text>
+            </g>
+
+            <!-- MANDATORY BOOT NODE -->
+            <g transform="translate(0, 214)" class="node-hover" data-node="boot-sequence">
+              <rect width="280" height="154" rx="14" fill="#0f172a" stroke="#10b981" stroke-width="1.5" />
+              <text x="16" y="24" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" fill="#34d399">BOOT OBRIGATÓRIO (FASE 0)</text>
+              
+              <rect x="12" y="34" width="256" height="32" rx="6" fill="#1e293b" />
+              <text x="20" y="54" font-family="'JetBrains Mono', monospace" font-size="10" fill="#e2e8f0">1. AGENTS.md + $AGENTS_SKILLS_HOME</text>
+
+              <rect x="12" y="72" width="256" height="32" rx="6" fill="#1e293b" />
+              <text x="20" y="92" font-family="'JetBrains Mono', monospace" font-size="10" fill="#e2e8f0">2. sot-manifest.json (SHA-256)</text>
+
+              <rect x="12" y="110" width="256" height="32" rx="6" fill="#1e293b" />
+              <text x="20" y="130" font-family="'JetBrains Mono', monospace" font-size="10" fill="#e2e8f0">3. Projeto-alvo (Makefile lint check)</text>
+            </g>
+
+            <!-- SOT REFERENCES BOX -->
+            <g transform="translate(0, 388)" class="node-hover" data-node="sot-references">
+              <rect width="280" height="150" rx="14" fill="#0f172a" stroke="#06b6d4" stroke-width="1.5" />
+              <text x="16" y="24" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" fill="#22d3ee">REFERÊNCIAS SoT (references/)</text>
+              
+              <text x="16" y="44" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• fsm-orchestrator.md (Canônico)</text>
+              <text x="16" y="60" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• contrato-resumo-subagentes.md</text>
+              <text x="16" y="76" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• delegacao-e-board.md</text>
+              <text x="16" y="92" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• autonomia-e-estados.md</text>
+              <text x="16" y="108" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• orcamento-contexto-adaptativo.md</text>
+              <text x="16" y="124" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• sot-manifest.json (Validador R12/13)</text>
+              <text x="16" y="138" font-family="'JetBrains Mono', monospace" font-size="9" fill="#06b6d4">Boot completo vs Boot Leve (Fast-path)</text>
+            </g>
+
+            <!-- SCRIPTS DE GOVERNANÇA -->
+            <g transform="translate(0, 550)" class="node-hover" data-node="scripts-p0">
+              <rect width="280" height="160" rx="14" fill="#0f172a" stroke="#6366f1" stroke-width="1.5" />
+              <text x="16" y="24" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" fill="#818cf8">SCRIPTS DE VALIDAÇÃO (scripts/)</text>
+
+              <text x="16" y="44" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• validate-architecture-contract (R12)</text>
+              <text x="16" y="60" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• validate-skills.py (R13)</text>
+              <text x="16" y="76" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• validate-sot-manifest.py</text>
+              <text x="16" y="92" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• validate-contract-schemas.py</text>
+              <text x="16" y="108" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• validate-subagent-summary.py</text>
+              <text x="16" y="124" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1">• lint_prompts.py &amp; githooks</text>
+              <text x="16" y="146" font-family="'JetBrains Mono', monospace" font-size="9" fill="#818cf8">CI / pre-commit / Makefile Integration</text>
+            </g>
+          </g>
+
+          <!-- ==================== CENTER COLUMN: FSM F_IN..F_SYN ==================== -->
+          <g id="group-center" transform="translate(328, 96)">
+            <rect width="360" height="614" rx="16" fill="url(#grad-fsm)" stroke="#334155" stroke-width="1.5" />
+            
+            <rect x="16" y="14" width="328" height="28" rx="8" fill="#1e293b" />
+            <text x="180" y="33" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" fill="#f8fafc" text-anchor="middle">
+              FSM DE ORQUESTRAÇÃO (F_IN..F_SYN)
+            </text>
+
+            <!-- F_IN -->
+            <g transform="translate(24, 54)" class="node-hover" data-node="fsm-fin">
+              <rect width="312" height="56" rx="10" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5" />
+              <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#60a5fa">F_IN (Ingestão &amp; Triagem)</text>
+              <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Classificação A/B/C, escopo e socrático curto</text>
+            </g>
+
+            <line x1="180" y1="110" x2="180" y2="128" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" />
+
+            <!-- F_CTX -->
+            <g transform="translate(24, 130)" class="node-hover" data-node="fsm-fctx">
+              <rect width="312" height="56" rx="10" fill="#1e293b" stroke="#06b6d4" stroke-width="1.5" />
+              <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#22d3ee">F_CTX (Contextualização &amp; Orçamento)</text>
+              <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Orçamento C0-C6, prioridade P0-P2 intocável</text>
+            </g>
+
+            <line x1="180" y1="186" x2="180" y2="204" stroke="#06b6d4" stroke-width="2" marker-end="url(#arrow-cyan)" />
+
+            <!-- F_PLAN -->
+            <g transform="translate(24, 206)" class="node-hover" data-node="fsm-fplan">
+              <rect width="312" height="60" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5" />
+              <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#fbbf24">F_PLAN (Planejamento &amp; WIP)</text>
+              <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Task graph, WIP=1, D3: 1-2 serial / 3-5 paralelo / >5 lotes</text>
+            </g>
+
+            <line x1="180" y1="266" x2="180" y2="284" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)" />
+
+            <!-- F_ROUTE -->
+            <g transform="translate(24, 286)" class="node-hover" data-node="fsm-froute">
+              <rect width="312" height="56" rx="10" fill="#1e293b" stroke="#8b5cf6" stroke-width="1.5" />
+              <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#c084fc">F_ROUTE (Roteamento Especialista)</text>
+              <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Especialista antes de @general • Prompt mínimo</text>
+            </g>
+
+            <line x1="180" y1="342" x2="180" y2="360" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)" />
+
+            <!-- F_EXEC -->
+            <g transform="translate(24, 362)" class="node-hover" data-node="fsm-fexec">
+              <rect width="312" height="56" rx="10" fill="#1e293b" stroke="#6366f1" stroke-width="1.5" />
+              <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#a5b4fc">F_EXEC (Execução Delegada)</text>
+              <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Execução por subagentes + Timeouts (10s/60s/300s)</text>
+            </g>
+
+            <line x1="180" y1="418" x2="180" y2="436" stroke="#6366f1" stroke-width="2" marker-end="url(#arrow-purple)" />
+
+            <!-- F_VAL -->
+            <g transform="translate(24, 438)" class="node-hover" data-node="fsm-fval">
+              <rect width="312" height="60" rx="10" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5" />
+              <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#fda4af">F_VAL (Validação &amp; Auditoria R1-R11)</text>
+              <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">Valida Resumo R1-R11, G-H1..G-H10, PSIO &amp; falhas</text>
+            </g>
+
+            <line x1="180" y1="498" x2="180" y2="516" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)" />
+
+            <!-- F_SYN -->
+            <g transform="translate(24, 518)" class="node-hover" data-node="fsm-fsyn">
+              <rect width="312" height="64" rx="10" fill="#064e3b" stroke="#10b981" stroke-width="2" />
+              <text x="16" y="24" font-family="'JetBrains Mono', monospace" font-size="13" font-weight="800" fill="#34d399">F_SYN (Síntese Ortogonal Final)</text>
+              <text x="16" y="42" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#a7f3d0">Separa: Decidido | Executado | Evidência | Aceite</text>
+              <text x="16" y="56" font-family="'JetBrains Mono', monospace" font-size="9" fill="#6ee7b7">status | evidencia | riscos | proxima_acao | Sua ação?</text>
+            </g>
+
+            <!-- SHORTCUT LOOPS IN FSM -->
+            <!-- F_IN/F_CTX -> F_SYN (Classe C / Lacuna) -->
+            <path d="M 336 82 C 355 82, 355 550, 336 550" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-rose)" />
+            <text x="342" y="300" font-family="'JetBrains Mono', monospace" font-size="8" fill="#fca5a5" transform="rotate(90 342 300)">Classe C / Lacuna Crítica</text>
+
+            <!-- F_VAL -> F_ROUTE (R11 Redelegar 1x) -->
+            <path d="M 24 468 C -8 468, -8 314, 24 314" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-amber)" />
+            <text x="0" y="390" font-family="'JetBrains Mono', monospace" font-size="8" fill="#fbbf24" transform="rotate(-90 0 390)">R11 Redelegar 1x</text>
+
+            <!-- F_VAL -> F_PLAN (Replanejar) -->
+            <path d="M 24 485 C -20 485, -20 236, 24 236" fill="none" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-purple)" />
+          </g>
+
+          <!-- ==================== RIGHT COLUMN: DESTINIES, GATES & SKILLS ==================== -->
+          <g id="group-right" transform="translate(712, 96)">
+            
+            <!-- DESTINOS DE ROTEAMENTO (3 DESTINOS) -->
+            <g class="node-hover" data-node="destinations">
+              <rect width="544" height="240" rx="16" fill="#0f172a" stroke="#8b5cf6" stroke-width="1.5" />
+              <text x="20" y="26" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="800" fill="#c084fc">
+                3 DESTINOS DE ROTEAMENTO (F_ROUTE)
+              </text>
+
+              <!-- @explore -->
+              <g transform="translate(16, 40)" class="node-hover" data-node="dest-explore">
+                <rect width="512" height="48" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="1" />
+                <text x="16" y="22" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#60a5fa">1. @explore (Runtime de Leitura Pura)</text>
+                <text x="16" y="38" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#cbd5e1">Varreduras de código, inspeção de workspace, busca de specs (Strict Read-Only)</text>
+              </g>
+
+              <!-- Especialistas de Repositório (17 Agentes) -->
+              <g transform="translate(16, 96)" class="node-hover" data-node="dest-specialists">
+                <rect width="512" height="74" rx="8" fill="#1e1b4b" stroke="#8b5cf6" stroke-width="1" />
+                <text x="16" y="20" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#c084fc">2. Especialistas de Repositório (17 Agentes)</text>
+                <text x="16" y="36" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#e2e8f0">code-implementer, arch-analyst, quality-analyst, arbiter, core-analyst, data-analyst, planner,</text>
+                <text x="16" y="50" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#e2e8f0">prompt-architect, sdlc-systems-analyst, governance-analyst, session-commit, quality-gate-scaffold,</text>
+                <text x="16" y="64" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#e2e8f0">skill-library-manager, skillhub-invoker, gerente-projeto, gerente-produto, tech-lead</text>
+              </g>
+
+              <!-- @general -->
+              <g transform="translate(16, 178)" class="node-hover" data-node="dest-general">
+                <rect width="512" height="50" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1" />
+                <text x="16" y="22" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#fbbf24">3. @general (Fallback Geral)</text>
+                <text x="16" y="38" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#cbd5e1">Último recurso; escrita+bash restrito; <tspan font-weight="700" fill="#f59e0b">mission_contract</tspan> obrigatório em não-trivial</text>
+              </g>
+            </g>
+
+            <!-- GATES & CONTRATOS CARD -->
+            <g transform="translate(0, 256)" class="node-hover" data-node="gates-contracts">
+              <rect width="544" height="190" rx="16" fill="#0f172a" stroke="#10b981" stroke-width="1.5" />
+              <text x="20" y="26" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="800" fill="#34d399">
+                GATES, CONTRATOS &amp; TAXONOMIA DE FALHAS (F_VAL)
+              </text>
+
+              <g transform="translate(16, 38)">
+                <rect width="512" height="42" rx="8" fill="#1e293b" />
+                <text x="14" y="18" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="700" fill="#6ee7b7">Contrato de Resumo (R1-R11) + Gates G-H1..G-H10</text>
+                <text x="14" y="32" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#cbd5e1">Resumo obrigatório por subtarefa • G0..G5 quando altera código • No inferral of approval</text>
+              </g>
+
+              <g transform="translate(16, 88)">
+                <rect width="512" height="42" rx="8" fill="#1e293b" />
+                <text x="14" y="18" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="700" fill="#fca5a5">Taxonomia de Falhas &amp; Escalonamento (D4)</text>
+                <text x="14" y="32" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#cbd5e1">Flaky/Ambiente (até 3 retries) • Lógica (1ª correção, 2ª PSIO) • Degradado • Crítico (Parar)</text>
+              </g>
+
+              <g transform="translate(16, 138)">
+                <rect width="512" height="40" rx="8" fill="#1e293b" />
+                <text x="14" y="18" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="700" fill="#93c5fd">PSIO (Post-Step Inspection Operator)</text>
+                <text x="14" y="30" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#cbd5e1">Diagnóstico obrigatório na 2ª falha de lógica antes de qualquer consulta externa</text>
+              </g>
+            </g>
+
+            <!-- SKILLS & NAVEGAÇÃO EXTERNA -->
+            <g transform="translate(0, 460)" class="node-hover" data-node="skills-external">
+              <rect width="544" height="154" rx="16" fill="#0f172a" stroke="#06b6d4" stroke-width="1.5" />
+              <text x="20" y="26" font-family="'Plus Jakarta Sans', sans-serif" font-size="13" font-weight="800" fill="#22d3ee">
+                SKILLS AS PAYLOAD &amp; NAVEGAÇÃO EXTERNA
+              </text>
+
+              <g transform="translate(16, 38)">
+                <rect width="248" height="100" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1" />
+                <text x="12" y="20" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="700" fill="#38bdf8">Skills em $AGENTS_SKILLS_HOME</text>
+                <text x="12" y="36" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">• Payload sob demanda</text>
+                <text x="12" y="50" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">• NÃO são destino direto de delegação</text>
+                <text x="12" y="64" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">• challenger-premortem, clarify-requirements,</text>
+                <text x="12" y="78" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">  debugger-debate, external-agent-consultation</text>
+              </g>
+
+              <g transform="translate(280, 38)">
+                <rect width="248" height="100" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1" />
+                <text x="12" y="20" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="700" fill="#38bdf8">Navegação &amp; Web Bridge</text>
+                <text x="12" y="36" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">• <tspan font-weight="700" fill="#e2e8f0">tools.browse.*</tspan> (Primário)</text>
+                <text x="12" y="50" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">• <tspan font-weight="700" fill="#e2e8f0">kimi-webbridge</tspan> (Fallback)</text>
+                <text x="12" y="64" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">• Rótulo: <tspan fill="#f59e0b">externa_nao_validada</tspan></text>
+                <text x="12" y="78" font-family="'Plus Jakarta Sans', sans-serif" font-size="10" fill="#94a3b8">• Validação local: <tspan fill="#10b981">confirmada_localmente</tspan></text>
+              </g>
+            </g>
+          </g>
+
+          <!-- CONNECTING ARROWS BETWEEN PANELS -->
+          <!-- User to Orchestrator -->
+          <line x1="164" y1="160" x2="164" y2="178" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" />
+
+          <!-- Orchestrator to FSM F_IN -->
+          <line x1="304" y1="150" x2="350" y2="150" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow-blue)" />
+
+          <!-- F_ROUTE to Destinations -->
+          <line x1="664" y1="412" x2="728" y2="216" stroke="#8b5cf6" stroke-width="2" marker-end="url(#arrow-purple)" />
+
+          <!-- Destinations to Gates F_VAL -->
+          <line x1="984" y1="336" x2="664" y2="564" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)" />
+
+          <!-- Skills to Destinations -->
+          <line x1="840" y1="558" x2="840" y2="336" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="4,4" marker-end="url(#arrow-cyan)" />
+
+          <!-- ==================== FOOTER PANEL INSIDE SVG ==================== -->
+          <g transform="translate(24, 730)">
+            <rect width="1232" height="110" rx="14" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
+            <text x="24" y="26" font-family="'Plus Jakarta Sans', sans-serif" font-size="12" font-weight="800" fill="#38bdf8">
+              MATRIZ DE ORÇAMENTO DE CONTEXTO (C0-C6) &amp; REGRAS DE PRIORIDADE (P0-P2)
+            </text>
+
+            <g transform="translate(24, 38)">
+              <text x="0" y="16" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1"><tspan font-weight="700" fill="#60a5fa">C0 (Trivial/Coord):</tspan> &lt;= 1.500 tok</text>
+              <text x="0" y="32" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1"><tspan font-weight="700" fill="#60a5fa">C1 (Leitura Focal):</tspan> &lt;= 3.000 tok</text>
+              <text x="0" y="48" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1"><tspan font-weight="700" fill="#60a5fa">C2 (Implementação):</tspan> &lt;= 6.000 tok</text>
+            </g>
+
+            <g transform="translate(260, 38)">
+              <text x="0" y="16" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1"><tspan font-weight="700" fill="#22d3ee">C3 (Auditoria/Análise):</tspan> &lt;= 8.000 tok</text>
+              <text x="0" y="32" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1"><tspan font-weight="700" fill="#22d3ee">C4 (Design/Planner):</tspan> &lt;= 8.000 tok</text>
+              <text x="0" y="48" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1"><tspan font-weight="700" fill="#22d3ee">C5 (Delegação Pacote):</tspan> &lt;= 2.500 tok</text>
+            </g>
+
+            <g transform="translate(540, 38)">
+              <text x="0" y="16" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1"><tspan font-weight="700" fill="#fbbf24">C6 (Externa/Classe C):</tspan> &lt;= 3.000 tok (Sanitizado)</text>
+              <text x="0" y="32" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1"><tspan font-weight="700" fill="#f43f5e">P0-P2 (Prioridade Intocável):</tspan> Políticas, Gates, Pedido/Aceite, Evidências</text>
+              <text x="0" y="48" font-family="'JetBrains Mono', monospace" font-size="10" fill="#cbd5e1"><tspan font-weight="700" fill="#a7f3d0">Truncamento Adaptativo:</tspan> Trunca P5-&gt;P4 primeiro; preserva P0-P2 sem truncamento silencioso</text>
+            </g>
+
+            <g transform="translate(1000, 38)">
+              <rect width="208" height="52" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="1" />
+              <text x="104" y="24" font-family="'JetBrains Mono', monospace" font-size="9" font-weight="700" fill="#60a5fa" text-anchor="middle">TETO OPERACIONAL</text>
+              <text x="104" y="38" font-family="'JetBrains Mono', monospace" font-size="10" fill="#ffffff" text-anchor="middle">min(teto_classe, 8192, runtime)</text>
+            </g>
+          </g>
+
+        </svg>
+
+      </div>
+    </div>
+
+    <!-- FLOATING INSPECTOR DRAWER (RIGHT PANEL) -->
+    <aside id="inspector-panel" class="absolute right-6 top-6 bottom-6 w-[420px] glass-panel rounded-2xl shadow-2xl p-5 border border-slate-700/80 transform translate-x-[460px] transition-transform duration-300 ease-in-out flex flex-col z-30">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <span id="inspector-icon" class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-sm">
+            <i class="fa-solid fa-cube"></i>
+          </span>
+          <div>
+            <h3 id="inspector-title" class="text-sm font-bold text-white">Elemento Orchestrator</h3>
+            <span id="inspector-subtitle" class="text-[10px] font-mono text-slate-400">Especificação ARCHITECTURE.md</span>
+          </div>
+        </div>
+        <button id="btn-close-inspector" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto py-4 space-y-4 text-xs">
+        <div>
+          <h4 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">Descrição Arquitetural</h4>
+          <p id="inspector-desc" class="text-slate-300 leading-relaxed">Clique em qualquer elemento ou bloco do diagrama para inspecionar os detalhes canônicos do OpenCode Orchestrator.</p>
+        </div>
+
+        <div id="inspector-rules-box" class="glass-card p-3 rounded-xl border border-slate-800">
+          <h4 class="text-[11px] font-bold text-blue-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <i class="fa-solid fa-shield-cat"></i> Regras & Invariantes
+          </h4>
+          <ul id="inspector-rules" class="space-y-1.5 text-slate-300 list-disc list-inside text-[11px]">
+            <li>Selecione um elemento para visualizar.</li>
+          </ul>
+        </div>
+
+        <div id="inspector-cli-box" class="glass-card p-3 rounded-xl border border-slate-800">
+          <h4 class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <i class="fa-solid fa-terminal"></i> Comando / Evidência CLI
+          </h4>
+          <pre id="inspector-cli" class="font-mono text-[10px] text-emerald-300 bg-slate-950 p-2.5 rounded-lg border border-emerald-900/40 overflow-x-auto"># Exemplo de comando canônico</pre>
+        </div>
+
+        <div id="inspector-spec-box" class="glass-card p-3 rounded-xl border border-slate-800">
+          <h4 class="text-[11px] font-bold text-purple-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <i class="fa-solid fa-file-code"></i> Matriz / Referência SoT
+          </h4>
+          <pre id="inspector-spec" class="font-mono text-[10px] text-purple-200 bg-slate-950 p-2.5 rounded-lg border border-purple-900/40 overflow-x-auto"># Referência documental</pre>
+        </div>
+      </div>
+    </aside>
+
+    <!-- BOTTOM HINT BADGE -->
+    <div class="absolute bottom-5 left-6 glass-panel px-4 py-2 rounded-xl border border-slate-800 text-xs text-slate-400 flex items-center gap-4 z-10 shadow-lg">
+      <span class="flex items-center gap-1.5"><i class="fa-solid fa-mouse-pointer text-blue-400"></i> Clique para inspecionar</span>
+      <span class="flex items-center gap-1.5"><i class="fa-solid fa-hand-drag text-emerald-400"></i> Arraste para mover</span>
+      <span class="flex items-center gap-1.5"><i class="fa-solid fa-up-down-left-right text-purple-400"></i> Scroll zoom</span>
+    </div>
+
+  </main>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // ARCHITECTURAL NODE KNOWLEDGE BASE
+    const nodeData = {
+      'user-entry': {
+        title: 'Usuário / Solicitante',
+        subtitle: 'Ponto de Ingestão de Demandas',
+        icon: 'fa-user',
+        color: 'text-blue-400',
+        bg: 'bg-blue-500/20',
+        desc: 'Origem das demandas operacionais e comandos para o ecossistema OpenCode. O usuário interage exclusivamente com o Orchestrator Agent (Primary).',
+        rules: [
+          'Submete requisitos, tarefas e feedback para o sistema.',
+          'Decisões de Classe C exigem confirmação explícita do usuário.',
+          'Nunca assume aprovação implícita humano-no-loop (No inferral of approval).'
+        ],
+        cli: 'opencode "Refatorar camada de dados conforme ADR-002"',
+        spec: 'ARCHITECTURE.md §1 & §3.2 (Autonomia A/B/C)'
+      },
+      'orchestrator-core': {
+        title: 'Orchestrator Agent (primary)',
+        subtitle: 'Coordenador & Auditor de Conformidade',
+        icon: 'fa-network-wired',
+        color: 'text-blue-400',
+        bg: 'bg-blue-500/20',
+        desc: 'Agente primário do sistema (mode: primary). Atua estritamente na coordenação e auditoria, sem editar código diretamente se houver especialista disponível.',
+        rules: [
+          'Nunca implementa código ou altera workspace diretamente quando houver subagente adequado.',
+          'Aplica a FSM de orquestração F_IN..F_SYN em todos os ciclos.',
+          'Executa o boot obrigatório antes de aceitar qualquer demanda.',
+          'Garante a separação ortogonal: done != completed != approved.'
+        ],
+        cli: 'cat ~/.config/opencode/AGENTS.md\necho $AGENTS_SKILLS_HOME',
+        spec: 'orchestrator-agent.md & ARCHITECTURE.md §1'
+      },
+      'boot-sequence': {
+        title: 'Boot e Verificação de Ambiente (FASE 0)',
+        subtitle: 'Pré-requisito Inviolável',
+        icon: 'fa-power-off',
+        color: 'text-emerald-400',
+        bg: 'bg-emerald-500/20',
+        desc: 'Procedimento obrigatório executado antes de aceitar demandas operacionais.',
+        rules: [
+          '1. Confirmar ~/.config/opencode/AGENTS.md e listar skills em $AGENTS_SKILLS_HOME.',
+          '2. Validar sot-manifest.json com SHA-256 no Boot Completo (validate-sot-manifest.py).',
+          '3. Executar Makefile lint no projeto-alvo; se falhar, parar antes de alterar arquivos.',
+          '4. Fast-path (Boot Leve) só permitido sob ausência de drift e critérios de orcamento-contexto-adaptativo.md §3.1.'
+        ],
+        cli: 'python3 $HOME/.opencode/scripts/validate-sot-manifest.py --manifest $HOME/.opencode/references/sot-manifest.json',
+        spec: 'ARCHITECTURE.md §3.1 & references/fsm-orchestrator.md §1.1'
+      },
+      'sot-references': {
+        title: 'Referências SoT (Source of Truth)',
+        subtitle: 'Normas e Contratos Versionados',
+        icon: 'fa-book-bookmark',
+        color: 'text-cyan-400',
+        bg: 'bg-cyan-500/20',
+        desc: 'Conjunto de documentos canônicos em references/ que definem o comportamento determinístico da orquestração.',
+        rules: [
+          'fsm-orchestrator.md: Matriz canônica principal de estados e guardas G-H1..G-H10.',
+          'contrato-resumo-subagentes.md: Especificação R1-R11 do resumo do subagente.',
+          'delegacao-e-board.md: Especificação de delegation_plan, mission_contract e WIP.',
+          'autonomia-e-estados.md: Definições de Classe A/B/C e taxonomia de falhas.',
+          'orcamento-contexto-adaptativo.md: Regras de classes C0-C6 e prioridades P0-P5.'
+        ],
+        cli: 'ls -l $OPENCODE_HOME/references/',
+        spec: 'ARCHITECTURE.md §5.1'
+      },
+      'scripts-p0': {
+        title: 'Scripts & Gates de Validação P0',
+        subtitle: 'Automações CI / Pre-commit / Makefile',
+        icon: 'fa-code-check',
+        color: 'text-indigo-400',
+        bg: 'bg-indigo-500/20',
+        desc: 'Suíte de scripts determinísticos para validação estática e governança do repositório.',
+        rules: [
+          'validate-architecture-contract.py (R12): Consome contracts/architecture-anchors.v1.json.',
+          'validate-skills.py (R13): Valida integridade e frontmatter das skills empacotadas.',
+          'validate-sot-manifest.py: Valida os hashes SHA-256 dos documentos SoT.',
+          'secret-scan (gitleaks): Varredura rigorosa contra vazamento de segredos.'
+        ],
+        cli: 'make validate\npython3 scripts/validate-architecture-contract.py --root . --verbose',
+        spec: 'ARCHITECTURE.md §5.2 & §5.3'
+      },
+      'fsm-fin': {
+        title: 'FSM Estado: F_IN (Ingestão & Triagem)',
+        subtitle: 'Fase Inicial de Entrada',
+        icon: 'fa-arrow-right-to-bracket',
+        color: 'text-blue-400',
+        bg: 'bg-blue-500/20',
+        desc: 'Ingestão da demanda, validação de escopo, aplicação do socrático curto e classificação da classe de autonomia (A/B/C).',
+        rules: [
+          'Classe A: Execução direta sem confirmação.',
+          'Classe B: Execução com evidência auditável.',
+          'Classe C: Bloqueio no gate e interrupção imediata até autorização humana.',
+          'Se houver lacuna crítica ou Classe C bloqueante, transiciona direto para F_SYN.'
+        ],
+        yaml: `fsm_state: "F_IN"\nclasse_autonomia: "B"\nscope_key: "auth-module"`,
+        cli: '# Ingestão do envelope de tarefa',
+        spec: 'references/fsm-orchestrator.md §2.1'
+      },
+      'fsm-fctx': {
+        title: 'FSM Estado: F_CTX (Contextualização)',
+        subtitle: 'Montagem do Orçamento de Contexto',
+        icon: 'fa-layer-group',
+        color: 'text-cyan-400',
+        bg: 'bg-cyan-500/20',
+        desc: 'Estruturação do context_pack definindo o orçamento C0-C6 e isolando as prioridades P0-P2 intocáveis.',
+        rules: [
+          'Prioridades P0-P2 NUNCA são truncadas silenciosamente.',
+          'Truncamento atua primeiramente reduzindo P5 -> P4.',
+          'Emite evento de truncamento:aplicado registrando itens omitidos.',
+          'Lacuna crítica de contexto interrompe o fluxo para F_SYN.'
+        ],
+        yaml: `context_pack:\n  budget_class: "C2"\n  max_input_tokens: 6000\n  p0_p2_integrity: true`,
+        cli: '# Análise de tamanho de contexto',
+        spec: 'references/orcamento-contexto-adaptativo.md'
+      },
+      'fsm-fplan': {
+        title: 'FSM Estado: F_PLAN (Planejamento & Task Graph)',
+        subtitle: 'Estratégia de Execução & Paralelismo',
+        icon: 'fa-sitemap',
+        color: 'text-amber-400',
+        bg: 'bg-amber-500/20',
+        desc: 'Construção do grafo de tarefas, determinação da complexidade e aplicação das regras de paralelismo D3.',
+        rules: [
+          'WIP = 1 por subagente.',
+          'Regra D3 (Paralelismo):',
+          ' - 1-2 tarefas independentes => Serial por padrão.',
+          ' - 3-5 tarefas independentes sem arquivos em comum => Paralelo.',
+          ' - > 5 tarefas => Particionar em lotes de 3 a 5.'
+        ],
+        yaml: `task_graph:\n  wip_limit: 1\n  d3_strategy: "serial"\n  tasks_count: 2`,
+        cli: '# Grafo de tarefas e loteamento',
+        spec: 'references/delegacao-e-board.md §3'
+      },
+      'fsm-froute': {
+        title: 'FSM Estado: F_ROUTE (Roteamento de Subagentes)',
+        subtitle: 'Seleção Determinística de Especialista',
+        icon: 'fa-route',
+        color: 'text-purple-400',
+        bg: 'bg-purple-500/20',
+        desc: 'Seleção do subagente ideal a partir da matriz de domínios. Especialista de repositório SEMPRE precede @general.',
+        rules: [
+          'Preferir agente especializado antes do fallback geral @general.',
+          'Roteamento direto para @explore se for varredura de leitura pura.',
+          'Elaborar dispatch_plan com prompt mínimo e expected_evidence por subtarefa.',
+          'Se agent == "@general", mission_contract é OBRIGATÓRIO.'
+        ],
+        yaml: `dispatch_plan:\n  target_agent: "code-implementer"\n  expected_evidence: "pytest exit code 0"`,
+        cli: '# Dispatcher de subagentes',
+        spec: 'ARCHITECTURE.md §4'
+      },
+      'fsm-fexec': {
+        title: 'FSM Estado: F_EXEC (Execução Delegada)',
+        subtitle: 'Monitoramento & Timeouts',
+        icon: 'fa-cogs',
+        color: 'text-indigo-400',
+        bg: 'bg-indigo-500/20',
+        desc: 'Monitoramento da execução dos subagentes delegados com enforcement de timeouts estritos.',
+        rules: [
+          'Timeout para Leitura: 10 segundos.',
+          'Timeout para Análise/Inspeção: 60 segundos.',
+          'Timeout para Testes / Build / Compilação: 300 segundos.',
+          'Captura status bruto, logs e artefatos gerados.'
+        ],
+        yaml: `exec_result:\n  status: "done"\n  duration_sec: 14.2\n  exit_code: 0`,
+        cli: '# Monitor de execução com timeout',
+        spec: 'references/fsm-orchestrator.md §2.5'
+      },
+      'fsm-fval': {
+        title: 'FSM Estado: F_VAL (Validação & Auditoria)',
+        subtitle: 'Auditoria de Resumo R1-R11 & Guardas G-H',
+        icon: 'fa-clipboard-check',
+        color: 'text-rose-400',
+        bg: 'bg-rose-500/20',
+        desc: 'Auditoria minuciosa do Resumo do Subagente (R1-R11), verificação de evidências e taxonomia de falhas D4.',
+        rules: [
+          'Resumo ausente/inválido => Redelegar 1x (R11); se persistir, escalar.',
+          'G-H1..G-H10: Validação de guardas de integridade e orçamento.',
+          'Na 2ª falha de lógica => PSIO (Post-Step Inspection Operator) antes de consulta externa.',
+          'Falhas Flaky/Ambiente: até 3 retries (total 4 tentativas).'
+        ],
+        yaml: `validation_decision:\n  status: "accepted"\n  r1_r11_check: "passed"\n  psio_required: false`,
+        cli: 'python3 scripts/validate-subagent-summary.py --input /tmp/summary.json',
+        spec: 'references/contrato-resumo-subagentes.md'
+      },
+      'fsm-fsyn': {
+        title: 'FSM Estado: F_SYN (Síntese Ortogonal Final)',
+        subtitle: 'Emissão de Resposta Estruturada',
+        icon: 'fa-flag-checkered',
+        color: 'text-emerald-400',
+        bg: 'bg-emerald-500/20',
+        desc: 'Estado final do ciclo de orquestração. Consolida as 4 dimensões ortogonais e emite o relatório definitivo.',
+        rules: [
+          'Separar estritamente: Decidido | Executado | Evidência | Aceite-Gate.',
+          'done (agente) != completed (board) != approved (PO/Humano).',
+          'Campos obrigatórios: status, evidencia, riscos, proxima_acao, Sua ação?.',
+          'Garante ausência de inferência de aprovação humana.'
+        ],
+        yaml: `F_SYN_output:\n  status: "done"\n  evidencia: "File line 42 changed"\n  human_gate_status: "recorded"`,
+        cli: '# Formatação do relatório F_SYN',
+        spec: 'references/fsm-orchestrator.md §4'
+      },
+      'destinations': {
+        title: '3 Destinos de Roteamento',
+        subtitle: 'Catalogo de Destinos F_ROUTE',
+        icon: 'fa-directions',
+        color: 'text-purple-400',
+        bg: 'bg-purple-500/20',
+        desc: 'Toda tarefa no F_ROUTE é obrigatoriamente despachada para um dos 3 tipos de destino.',
+        rules: [
+          '1. @explore: Somente varredura de leitura pura.',
+          '2. Especialistas de Repositório: 17 agentes altamente especializados.',
+          '3. @general: Fallback geral quando nenhum especialista se aplica.'
+        ],
+        cli: '# Matriz de Roteamento F_ROUTE',
+        spec: 'ARCHITECTURE.md §4'
+      },
+      'dest-explore': {
+        title: 'Destino: @explore',
+        subtitle: 'Runtime de Leitura Pura',
+        icon: 'fa-magnifying-glass',
+        color: 'text-blue-400',
+        bg: 'bg-blue-500/20',
+        desc: 'Destino runtime especializado em buscas, varreduras e inspeção sem efeitos colaterais.',
+        rules: [
+          'Estritamente Read-Only.',
+          'Não edita arquivos nem executa comandos mutáveis.',
+          'Utilizado para exploração de codebase e localização de referências.'
+        ],
+        cli: 'opencode @explore "Buscar ocorrências da função process_order"',
+        spec: 'ARCHITECTURE.md §4'
+      },
+      'dest-specialists': {
+        title: 'Especialistas de Repositório (17 Agentes)',
+        subtitle: 'Prompts de Agente Versionados',
+        icon: 'fa-user-gear',
+        color: 'text-purple-400',
+        bg: 'bg-purple-500/20',
+        desc: 'Subagentes especialistas versionados na raiz do repositório.',
+        rules: [
+          'code-implementer: Implementação de código e correções.',
+          'arch-analyst: Análise de arquitetura e dependências.',
+          'quality-analyst: Testes, audit e validação UI/E2E (usa browse/kimi-webbridge).',
+          'arbiter: Reconciliação G-H4/P4 e decisões de trade-off.',
+          'prompt-architect: Engenharia de prompts e contextos determinísticos.',
+          'sdlc-systems-analyst: Diagnóstico e evolução do SDLC agêntico.',
+          'tech-lead / gerente-produto / gerente-projeto: Liderança técnica e gestão.'
+        ],
+        cli: 'ls *.md | grep -v README',
+        spec: 'ARCHITECTURE.md §4'
+      },
+      'dest-general': {
+        title: 'Destino: @general',
+        subtitle: 'Fallback Geral com Mission Contract',
+        icon: 'fa-microchip',
+        color: 'text-amber-400',
+        bg: 'bg-amber-500/20',
+        desc: 'Destino runtime de fallback de último recurso para tarefas que não possuem subagente dedicado.',
+        rules: [
+          'Exige mission_contract obrigatório para tarefas não-triviais.',
+          'Sujeito à Deny List (proibido rm -rf em massa, sudo, chmod 777, git push --force).',
+          'Executa skills por caminho direto se necessário.'
+        ],
+        cli: 'opencode @general "Executar script de migração avulso"',
+        spec: 'references/contrato-missao-general.md'
+      },
+      'gates-contracts': {
+        title: 'Governança, Contratos & Gates P0',
+        subtitle: 'Mecanismos de Segurança F_VAL',
+        icon: 'fa-shield-halved',
+        color: 'text-emerald-400',
+        bg: 'bg-emerald-500/20',
+        desc: 'Conjunto de regras de validação que garantem a integridade das entregas.',
+        rules: [
+          'R1-R11: Contrato do Resumo do Subagente (status, evidencia, pendencias, proxima_acao).',
+          'G0..G5: Gates de alteração de código (lint, testes, typecheck).',
+          'G-H1..G-H10: Guardas de orçamento, refinamento e segurança da FSM.',
+          'Taxonomia D4: Separação de erros flaky, lógicos, degradados e críticos.'
+        ],
+        cli: 'python3 scripts/validate-architecture-contract.py',
+        spec: 'ARCHITECTURE.md §5.3 (Matriz Canônica P0)'
+      },
+      'skills-external': {
+        title: 'Skills sob Demanda & Navegação Web',
+        subtitle: 'Payloads em $AGENTS_SKILLS_HOME',
+        icon: 'fa-puzzle-piece',
+        color: 'text-cyan-400',
+        bg: 'bg-cyan-500/20',
+        desc: 'Skills são payloads de apoio sob demanda e não destinos diretos de delegação.',
+        rules: [
+          'Empacotamento em $AGENTS_SKILLS_HOME/.',
+          'Skills de apoio: challenger-premortem, clarify-requirements, debugger-debate, external-agent-consultation.',
+          'Navegação Web: tools.browse.* (Primário) -> kimi-webbridge (Fallback).',
+          'Output externo é rotulado como externa_nao_validada até verificação local (confirmada_localmente).'
+        ],
+        cli: 'python3 scripts/validate-skills.py --root . --verbose',
+        spec: 'ARCHITECTURE.md §6 & §7'
+      }
+    };
+
+    // CANVAS PAN & ZOOM STATE
+    const container = document.getElementById('svg-container');
+    const wrapper = document.getElementById('svg-wrapper');
+    const btnReset = document.getElementById('btn-reset');
+    
+    let scale = 1;
+    let translateX = 0;
+    let translateY = 0;
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+
+    function applyTransform() {
+      wrapper.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scale})`;
+      btnReset.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function setZoom(newScale) {
+      scale = Math.min(Math.max(0.35, newScale), 3.0);
+      applyTransform();
+    }
+
+    document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(scale + 0.15));
+    document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(scale - 0.15));
+    
+    btnReset.addEventListener('click', () => {
+      scale = 1;
+      translateX = 0;
+      translateY = 0;
+      applyTransform();
+    });
+
+    document.getElementById('btn-fit').addEventListener('click', () => {
+      scale = 0.9;
+      translateX = 0;
+      translateY = 0;
+      applyTransform();
+    });
+
+    container.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
+      setZoom(scale * zoomFactor);
+    }, { passive: false });
+
+    container.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('#inspector-panel')) return;
+      isDragging = true;
+      startX = e.clientX - translateX;
+      startY = e.clientY - translateY;
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      translateX = e.clientX - startX;
+      translateY = e.clientY - startY;
+      applyTransform();
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
+    // INSPECTOR DRAWER LOGIC
+    const inspector = document.getElementById('inspector-panel');
+    const inspectorTitle = document.getElementById('inspector-title');
+    const inspectorSubtitle = document.getElementById('inspector-subtitle');
+    const inspectorDesc = document.getElementById('inspector-desc');
+    const inspectorRules = document.getElementById('inspector-rules');
+    const inspectorCli = document.getElementById('inspector-cli');
+    const inspectorSpec = document.getElementById('inspector-spec');
+    const inspectorIcon = document.getElementById('inspector-icon');
+    const btnCloseInspector = document.getElementById('btn-close-inspector');
+
+    function openInspector(key) {
+      const data = nodeData[key];
+      if (!data) return;
+
+      inspectorTitle.textContent = data.title;
+      inspectorSubtitle.textContent = data.subtitle;
+      inspectorDesc.textContent = data.desc;
+      inspectorCli.textContent = data.cli || '# N/A';
+      inspectorSpec.textContent = data.spec || data.yaml || '# Ref N/A';
+      
+      inspectorIcon.className = `w-8 h-8 rounded-lg ${data.bg} ${data.color} flex items-center justify-center font-bold text-sm`;
+      inspectorIcon.innerHTML = `<i class="fa-solid ${data.icon}"></i>`;
+
+      inspectorRules.innerHTML = data.rules.map(r => `<li class="leading-snug">${r}</li>`).join('');
+
+      inspector.classList.remove('translate-x-[460px]');
+    }
+
+    btnCloseInspector.addEventListener('click', () => {
+      inspector.classList.add('translate-x-[460px]');
+    });
+
+    document.querySelectorAll('.node-hover').forEach(node => {
+      node.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const nodeKey = node.getAttribute('data-node');
+        openInspector(nodeKey);
+      });
+    });
+
+    // TAB FILTERING LOGIC
+    const viewButtons = document.querySelectorAll('.view-btn');
+    const groupLeft = document.getElementById('group-left');
+    const groupCenter = document.getElementById('group-center');
+    const groupRight = document.getElementById('group-right');
+
+    viewButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        viewButtons.forEach(b => {
+          b.classList.remove('bg-slate-800', 'text-white', 'shadow');
+          b.classList.add('text-slate-400');
+        });
+        btn.classList.add('bg-slate-800', 'text-white', 'shadow');
+        btn.classList.remove('text-slate-400');
+
+        const mode = btn.getAttribute('data-view');
+        
+        groupLeft.style.opacity = '1';
+        groupCenter.style.opacity = '1';
+        groupRight.style.opacity = '1';
+
+        if (mode === 'fsm') {
+          groupLeft.style.opacity = '0.2';
+          groupRight.style.opacity = '0.2';
+        } else if (mode === 'agents') {
+          groupLeft.style.opacity = '0.2';
+          groupCenter.style.opacity = '0.2';
+        } else if (mode === 'gates') {
+          groupLeft.style.opacity = '0.3';
+          groupCenter.style.opacity = '0.3';
+        } else if (mode === 'budget') {
+          groupLeft.style.opacity = '0.2';
+          groupCenter.style.opacity = '0.2';
+          groupRight.style.opacity = '0.2';
+        }
+      });
+    });
+
+    // SVG DOWNLOAD HANDLER
+    document.getElementById('btn-download-svg').addEventListener('click', () => {
+      const svgElement = document.getElementById('main-svg');
+      const svgData = new XMLSerializer().serializeToString(svgElement);
+      const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'opencode-orchestrator-architecture.svg';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
