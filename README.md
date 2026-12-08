@@ -18,6 +18,7 @@ Este repositório organiza o sistema em componentes portáveis:
 
 > O contrato detalhado de layout, symlinks, instalação e troubleshooting está em [`docs/PORTABILITY.md`](docs/PORTABILITY.md).
 > A arquitetura operacional do sistema (Orchestrator, FSM, delegação, contratos e mapa de subagentes) está em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+> Visualização interativa (HTML): [`docs/architecture-visualizer.html`](docs/architecture-visualizer.html) • GitHub Pages (após merge + Pages ativo em `master`/`docs`): https://dev-lucinei.github.io/opencode-orchestrator/
 
 ## Agentes (raiz)
 
