@@ -1,4 +1,4 @@
-.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report s3-baseline validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run
+.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report s3-baseline validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run validate-routing-catalog validate-routing-event
 
 PYTHON ?= python3
 LINT_SCRIPT := scripts/lint_prompts.py
@@ -48,6 +48,12 @@ validate-event-log: ## Valida Event Log Geral contra fixture válida (report-onl
 
 validate-ext-registry: ## Valida EXT registry contra fixture válida (report-only)
 	$(PYTHON) scripts/validate-ext-registry.py --input tests/fixtures/ext-registry/valid.jsonl
+
+validate-routing-catalog: ## Valida amostra de catálogo de roteamento (PROPOSTA L2, report-only, não bloqueante)
+	$(PYTHON) scripts/validate-routing-catalog.py --input docs/routing-catalog-sample.proposta.json --json
+
+validate-routing-event: ## Valida eventos de roteamento (PROPOSTA L5, report-only, não bloqueante; stdin por padrão)
+	@echo '{"schema_version":"routing-event.v1","ts":"2026-12-08T00:00:00Z","etapa_fsm":"F_ROUTE","capability_id":"sample","decisao":"usou","gatilho_avaliado":"amostra","motivo":"smoke report-only","evidencia_ref":"[LACUNA]"}' | $(PYTHON) scripts/validate-routing-event.py --input - --json
 
 event-append-dry-run: ## Append de evento em dry-run (não escreve log real; report-only)
 	$(PYTHON) scripts/append-event-log.py --event tests/fixtures/event-log/append-event.json --log /tmp/opencode/event-log-dryrun.jsonl --dry-run

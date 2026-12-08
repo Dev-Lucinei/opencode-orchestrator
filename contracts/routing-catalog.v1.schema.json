@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/routing-catalog.v1.schema.json",
+  "title": "Routing Catalog v1 (PROPOSTA, não-normativa)",
+  "description": "[PROPOSTA][não-normativa][L2] Contrato mínimo para catálogo/índice de roteamento (gatilho/anti-trigger). NÃO é SoT; não altera enums/FSM/R1-R11/mission_contract. Promoção exige decisão do mantenedor + atualização de SoT/validador. Uso pretendido: report-only/fail-open.",
+  "type": "object",
+  "required": ["schema_version", "status", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "routing-catalog.v1",
+      "description": "Versão do schema (proposta)."
+    },
+    "status": {
+      "const": "proposta-nao-normativa",
+      "description": "Marcador explícito de status não-normativo."
+    },
+    "source": {
+      "type": "string",
+      "description": "Origem/propósito do catálogo (opcional)."
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "capability_id",
+        "soT_path",
+        "gatilho_observavel",
+        "anti_trigger",
+        "entrada_min",
+        "saida_esperada",
+        "evidencia_min",
+        "dono"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "capability_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "ID canônico da capacidade/skill (alias resolve para este ID)."
+        },
+        "soT_path": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path relativo para a SoT canônica (ex.: skills/<name>/SKILL.md ou references/*). Não copia norma."
+        },
+        "gatilho_observavel": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Quando X observável, então considerar Y (gatilho)."
+        },
+        "anti_trigger": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Não usar quando Z (anti-trigger). Em dúvida, anti-trigger vence."
+        },
+        "entrada_min": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Entrada mínima necessária para acionar a capacidade."
+        },
+        "saida_esperada": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Saída/efeito esperado da capacidade."
+        },
+        "evidencia_min": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Evidência mínima verificável (file/cmd/test/path) esperada."
+        },
+        "dono": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Dono/agente/subagente responsável (roteamento)."
+        }
+      }
+    }
+  }
+}
