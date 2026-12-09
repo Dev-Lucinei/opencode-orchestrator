@@ -82,10 +82,10 @@ Fonte primária de normas: [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3 (matriz ca
 
 1. **B2 — payload real do corpus S3** `[LACUNA]`: ≥24 entradas `real` com revisão humana; hoje 0 `real` (ver protocolo B2).
 2. **Calibração e eventual promoção do L2** `[LACUNA]`: validador existe report-only; sem janela/baseline nem decisão de SoT.
-3. **Baseline L6** `[LACUNA]`: sem histórico de subuso/falsos positivos/latência; template de medição previsto em `docs/observability/roteamento-mensal.md` (owner `[LACUNA]`; não materializado na base 77a519d deste PR).
-4. **Materialização do índice L1** `[DECISÃO REGISTRADA]` ainda não materializada: ponteiro previsto em `docs/README.md`/`docs/ARCHITECTURE.md`; **`docs/README.md` não existe hoje** (criar/alterar estrutura = Classe C).
+3. **Baseline L6** `[LACUNA]`: sem histórico de subuso/falsos positivos/latência; template de medição previsto em `docs/observability/roteamento-mensal.md` (owner `[LACUNA]`). Não existe em `origin/master`: `docs/observability/` só aparece em branch local não mesclada (`docs/improve-architecture-visualizer`); materializar no `master` cria diretório novo = Classe C (ver §1.3 item 2).
+4. **Materialização do índice L1** `[DECISÃO REGISTRADA]` (2026-12-08, opção A): índice ponteiro (ponteiro, não SoT) em `docs/README.md` **ou** `docs/ARCHITECTURE.md`; cada `SKILL.md`/`references/*` permanece SoT (spec §2/§4). A decisão **não fixou** qual dos dois arquivos: escolher o alvo é `[DECISÃO NECESSÁRIA]` (Classe C) antes de materializar. `docs/README.md` não existe hoje.
 5. **Rótulo por linha nos Golden paths** `[PROPOSTA]`: falta `[POLÍTICA ATUAL]`/`[PROPOSTA]` por linha na coluna "Controle mínimo" dos 5 fluxos (spec §10).
-6. **Alinhamento opcional de `scripts/README.md`**: a lista descritiva do `validate-contract-schemas.py` ainda omite `work-item-trace`; a norma vigente está em [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3.
+6. **Alinhamento opcional de `scripts/README.md`**: a lista descritiva do `validate-contract-schemas.py` ainda omite `work-item-trace`; a norma vigente está em [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3. Enquanto não alinhado, `scripts/README.md` é **descritivo, não normativo**; em divergência, vale a §5.3.
 7. **GAP-02 Degrau B / S8** `[LACUNA runtime]`: sem evidência de enforcement técnico em runtime (ACL/sandbox/tool-permission, bloqueio/auditoria). Ver [`proposals/s8-runtime-enforcement-lacuna.md`](proposals/s8-runtime-enforcement-lacuna.md) e [`CONTROLS_MATRIX.md`](CONTROLS_MATRIX.md).
 
 > **Higiene operacional (fora do escopo de código):** `master` local pode estar atrás de `origin/master`; sincronizar via backup + `git reset --hard origin/master` (nunca `pull --ff-only` após squash).
@@ -95,14 +95,18 @@ Fonte primária de normas: [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3 (matriz ca
 | # | Ação | Classe | Concluído quando (evidência) | Depende de |
 |---|---|---|---|---|
 | 1 | **Sincronizar checkouts locais com `origin/master`** | Classe C (reset destrutivo local) | `git rev-parse --short master` == `origin/master` após backup; commit citado em `git log -1`. Não use `git pull --ff-only` após squash | Decisão do mantenedor |
-| 2 | **Materializar template de medição `docs/observability/roteamento-mensal.md`** (hoje ausente na base) | Classe B | Arquivo existe com normalização D3, query read-only e template de registro; `make lint` verde | Nada |
+| 2 | **Materializar template de medição `docs/observability/roteamento-mensal.md`** (cria o diretório `docs/observability/`, inexistente em `origin/master`; há cópia em branch local não mesclada) | Classe C (novo diretório/estrutura) | Arquivo existe em `origin/master` com normalização D3, query read-only e template de registro; `make lint` verde; diff revisado | Decisão do mantenedor |
 | 3 | **B2 — corpus real do S3** (≥24 entradas `real` anonimizadas, revisão humana, re-baseline via `make s3-baseline`) | Classe B na coleta/validação; C se mudar baseline/SoT | `real_entries >= 24`, `real_payload_status != [LACUNA]`, FP/FN = 0 ou justificados, protocolo [`proposals/s3-real-payload-calibration.md`](proposals/s3-real-payload-calibration.md) seguido | Item 2 (janela/registro) e revisão humana |
 | 4 | **L6 — primeira amostra de baseline** (subuso, falsos positivos, latência; ler artifact `gate-metrics` e rodar [`../scripts/gate-readiness.py`](../scripts/gate-readiness.py)) | Classe B | 1ª linha do template preenchida com janela, máquina, owner e `gate-readiness` produzindo `READY`/`NOT_READY`/`sem dados` | Item 2 |
 | 5 | **L2 — calibração e decisão de promoção** (`make validate-routing-catalog`) | Classe B na calibração; C na promoção | Janela com baixo ruído registrada e decisão explícita (promover ou manter `[PROPOSTA]`) | Item 4 (janela) |
 | 6 | **L1 — materializar índice ponteiro de capacidades** (`docs/README.md` ou seção em [`ARCHITECTURE.md`](ARCHITECTURE.md)) | Classe C (estrutura) | Índice existe, aponta para SoTs sem duplicar norma, e [`CONTROLS_MATRIX.md`](CONTROLS_MATRIX.md)/§5.3 sem drift (`make validate-gates`) | Decisão do mantenedor |
 | 7 | **GAP-02 Degrau B / S8 — enforcement runtime** | Classe C/externo (owner runtime OpenCode) | Evidência técnica reproduzível de ACL/sandbox/tool-permission ou bloqueio/auditoria em runtime; até lá `[LACUNA runtime]` | Owner externo; não bloqueia 1–6 |
 
-**Sequência prática:** (a) itens 1–2 são pré-requisitos baratos e desbloqueiam 3–5; (b) o item 3 (B2) é a maior pendência de valor; (c) o item 7 é bloqueado externamente e não deve travar os demais.
+**Sequência prática:** (a) itens 1–2 são de baixo esforço técnico e desbloqueiam 3–5, mas o item 2 é Classe C e depende de decisão prévia do mantenedor (novo diretório); (b) após o item 2, **itens 3 (B2) e 4 (L6) podem rodar em paralelo**; o item 5 (L2) depende do item 4 (janela); (c) o item 3 (B2) é a maior pendência de valor; (d) o item 7 é bloqueado externamente e não deve travar os demais.
+
+#### 1.4 Direção futura `[PROPOSTA]` (não é decisão nem promessa)
+
+> **`[PROPOSTA]`** — registrar direção, não iniciar trabalho: após os itens 1–6 concluídos, avaliar a extração do kernel determinístico (serviço de FSM com superfície HTTP/OpenAPI) como caminho para promover validadores report-only a bloqueantes por chamada de serviço, em vez de reimplementar regras em cada cliente. Pré-requisitos: itens 1–2 concluídos, L1–L5 materializados e calibração L2/L6 registrada. **Hoje:** nenhum artefato do repositório descreve `fsm-service`/OpenAPI; qualquer início é Classe C, exige decisão explícita do mantenedor e ADR, e **não** altera a ordem de execução da §1.3.
 
 ---
 
@@ -161,7 +165,7 @@ Use a FSM canônica única `F_IN → F_CTX → F_PLAN → F_ROUTE → F_EXEC →
 * **Zero drift entre `references/*` e execução:** Nenhuma tarefa delegada inventa estados fora de `F_IN..F_SYN`, viola `D3` ou marca `externa_nao_validada` como `done` sem prova local (`A-015`).
 * **Baixo retrabalho de resumo (`R11`):** Poucas redelegações por resumo inválido porque `prompt_minimo`, `expected_evidence` e `done_when` foram definidos com clareza em `F_PLAN`/`F_ROUTE`.
 * **Contexto limpo e previsível:** Uso disciplinado de `C0-C6`, `P0-P2`, `skill_path` + seções e registro explícito de truncamentos/lacunas.
-* **Evolução mensurável (L6 `[LACUNA]`):** Template de medição previsto em `docs/observability/roteamento-mensal.md` (owner `[LACUNA]`; ver §1.2); sem baseline histórico até coleta em janela definida.
+* **Evolução mensurável (L6 `[LACUNA]`):** template de medição previsto em `docs/observability/roteamento-mensal.md` (owner `[LACUNA]`; ver §1.2/§1.3); sem baseline histórico até coleta em janela definida. `tokens_est=ceil(chars/4)` é **proxy `[PREMISSA]`, não medição**; baseline comparável por classe segue `[LACUNA] L-BL008-04` ([`../references/orcamento-contexto-adaptativo.md`](../references/orcamento-contexto-adaptativo.md)).
 
 ---
 
@@ -169,3 +173,4 @@ Use a FSM canônica única `F_IN → F_CTX → F_PLAN → F_ROUTE → F_EXEC →
 
 - 2026-12-09 — revisão de estado pós-PRs #16/#17; decisões L1–L6 e S1–S8 reconciliadas; pendências explicitadas.
 - 2026-12-09 (revisão 2) — repõe próximos passos ordenados (§1.3) sem alterar 1.1/1.2; escopo doc-only.
+- 2026-12-09 (revisão 3) — precisão: L1 com decisão verbatim + alvo `[DECISÃO NECESSÁRIA]`; item 2 reclassificado para Classe C (novo diretório); paralelismo 3‖4 explicitado; `scripts/README.md` marcado descritivo; `L-BL008-04` em §5; nova §1.4 `[PROPOSTA]`.
