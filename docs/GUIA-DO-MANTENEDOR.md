@@ -45,39 +45,50 @@ payload:
 
 ---
 
+> **Revisão 2026-12-09:** o bloco YAML acima é proveniência histórica da criação deste guia (estado `v3.2.2`) e não descreve o estado atual; o estado verificado em 2026-12-09 está nas seções seguintes. Rótulos (`[POLÍTICA ATUAL]`, `[PROPOSTA]`, `[DECISÃO REGISTRADA]`, `[LACUNA]`, `[LACUNA runtime]`) seguem a legenda de [`spec-routing-observability-proposta.md`](spec-routing-observability-proposta.md); nada aqui é `approved`/`accepted` nem prova enforcement runtime.
+
+---
+
 ## Guia do Mantenedor: Evoluindo o `opencode-orchestrator` com o Próprio Framework
 
 Este guia define como conduzir a evolução do repositório `opencode-orchestrator` de forma disciplinada, usando as próprias regras do framework (`F_IN..F_SYN`, autonomia `A/B/C`, `D3`, `R1-R11`, `A-015`, orçamentos `C0-C6` e gates do `Makefile`) para que a governança do sistema seja testada na prática em cada entrega.
 
 ---
 
-### 1. Próximos passos imediatos (ordem recomendada)
+### 1. Estado atual verificado (2026-12-09)
 
-1. **Fechar as decisões Classe C (`L1`, `L3`, `L4`, `L5`) via `question` `[POLÍTICA ATUAL] + [DECISÃO NECESSÁRIA]`:**
-* Antes de editar SoTs, contratos ou estrutura documental em `master` (sempre via `PR+squash`, sem push direto), apresentar opções claras com recomendação marcada como `(Recomendado)` para:
-* `L1`: onde ficará o índice ponteiro de capacidades e aliases.
-* `L3`: onde `alternativas_consideradas[]` (extensão `[PROPOSTA]`) pode aparecer fora de `R1-R11`.
-* `L4`: como tratar os 4 campos extras fora do `mission_contract` canônico de 7 campos para `@general`.
-* `L5`: como tratar o evento de roteamento `[PROPOSTA]` (`fail-open`, retenção e integração com logs).
+Fonte primária de normas: [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3 (matriz canônica de gates P0) e [`CONTROLS_MATRIX.md`](CONTROLS_MATRIX.md). A [`spec-routing-observability-proposta.md`](spec-routing-observability-proposta.md) permanece `[PROPOSTA]` (não-SoT); em conflito prevalecem os SoTs de `references/` e contratos validados.
 
+#### 1.1 Implementado (com evidência)
 
+| Item | Estado | Evidência |
+|---|---|---|
+| Decisões L1/L3/L4/L5 | `[DECISÃO REGISTRADA]` em sessão (2026-12-08, opção A, via `question`); materialização canônica/PR onde aplicável ainda pendente | spec §2 (L1), §7 (L4), §9 (L3), §12 (L5) e "Pendências explícitas" |
+| L2 catálogo/amostra/validador | `[PROPOSTA]` materializado report-only; calibração/promoção `[LACUNA]` | [`../contracts/routing-catalog.v1.schema.json`](../contracts/routing-catalog.v1.schema.json), [`routing-catalog-sample.proposta.json`](routing-catalog-sample.proposta.json), [`../scripts/validate-routing-catalog.py`](../scripts/validate-routing-catalog.py), `make validate-routing-catalog` |
+| L5 evento de roteamento | `[PROPOSTA]` materializado report-only, fail-open | [`../contracts/routing-event.v1.schema.json`](../contracts/routing-event.v1.schema.json), [`../scripts/validate-routing-event.py`](../scripts/validate-routing-event.py), `make validate-routing-event` |
+| Gates P0 | matriz canônica (lint, shellcheck A-009, R12, R13, SoT manifest, pytest, secret-scan) | [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3; `Makefile`; `.github/workflows/ci.yml` (`p0-contracts`, `secret-scan`) |
+| Validadores report-only | contratos/A-013, subagente A-014/A-015, gates, fsm-guards, event-log, ext-registry, routing-catalog/event | `make validate-contracts`, `make validate-gates`, `make validate-fsm-guards`, `make validate-event-log`, `make validate-ext-registry`, `make validate-routing-*` |
+| Event log + emissão F_SYN | `[POLÍTICA ATUAL]` geral, fail-open | [`event-log-spec.md`](event-log-spec.md), [`../scripts/append-event-log.py`](../scripts/append-event-log.py), [`../scripts/emit-fsyn-event.py`](../scripts/emit-fsyn-event.py), [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md) §5 |
+| Prontidão de promoção | [`../scripts/gate-readiness.py`](../scripts/gate-readiness.py) (READY/NOT_READY; 0 runs ⇒ "sem dados") + artifact semanal `gate-metrics` (30 dias) | [`../scripts/gate-readiness.py`](../scripts/gate-readiness.py), `.github/workflows/gate-metrics.yml` |
+| S1 schemas | `done` | [`proposals/s1-schemas-decision.md`](proposals/s1-schemas-decision.md) |
+| S4 fsm-guards | `done` (report-only) | [`../scripts/validate-fsm-guards.py`](../scripts/validate-fsm-guards.py), `tests/test_wired_validators.py` |
+| S5 event log | `done` | [`proposals/adr-event-log-emission.md`](proposals/adr-event-log-emission.md), `references/fsm-orchestrator.md` §5 |
+| S6 work-item-trace | `done` (A-013 aceita o tipo; piloto) | [`../scripts/validate-contract-schemas.py`](../scripts/validate-contract-schemas.py), [`proposals/pilots/s1-work-item-trace.v1.json`](proposals/pilots/s1-work-item-trace.v1.json), ARCHITECTURE §5.3 (PR #17) |
+| S7 sdlc-systems-analyst | `done` (roteável/listado) | [`../orchestrator-agent.md`](../orchestrator-agent.md) §2/§4 |
+| S3 corpus report-only + B2 | `partial`: 14 `representative`, **0 `real`**; cadência semanal; protocolo B2 | [`../scripts/validate-s3-corpus-report.py`](../scripts/validate-s3-corpus-report.py), [`proposals/s3-real-payload-calibration.md`](proposals/s3-real-payload-calibration.md) (PR #16), `.github/workflows/s3-cadence.yml` |
+| Ajustes da spec v3 | 3 de 4 aplicados (deltas classificados; rotas `F_ROUTE` explícitas; afirmação de drift restrita às SoTs lidas) | spec §5/§10 e "Deltas v2 → v3" |
 
+#### 1.2 Pendente (não implementado)
 
-2. **Rodar baseline local de leitura e validação `[POLÍTICA ATUAL]`:**
-* Executar as checagens do repositório antes de introduzir mudanças (`make validate`, `make lint`, `make validate-contracts`, `make validate-gates`, `make validate-fsm-guards`, `make validate-event-log`, `make secrets` / `make shellcheck` conforme o ambiente) para registrar o ponto de partida real (`[LACUNA]` anterior vira evidência local).
+1. **B2 — payload real do corpus S3** `[LACUNA]`: ≥24 entradas `real` com revisão humana; hoje 0 `real` (ver protocolo B2).
+2. **Calibração e eventual promoção do L2** `[LACUNA]`: validador existe report-only; sem janela/baseline nem decisão de SoT.
+3. **Baseline L6** `[LACUNA]`: sem histórico de subuso/falsos positivos/latência; template de medição previsto em `docs/observability/roteamento-mensal.md` (owner `[LACUNA]`; não materializado na base 77a519d deste PR).
+4. **Materialização do índice L1** `[DECISÃO REGISTRADA]` ainda não materializada: ponteiro previsto em `docs/README.md`/`docs/ARCHITECTURE.md`; **`docs/README.md` não existe hoje** (criar/alterar estrutura = Classe C).
+5. **Rótulo por linha nos Golden paths** `[PROPOSTA]`: falta `[POLÍTICA ATUAL]`/`[PROPOSTA]` por linha na coluna "Controle mínimo" dos 5 fluxos (spec §10).
+6. **Alinhamento opcional de `scripts/README.md`**: a lista descritiva do `validate-contract-schemas.py` ainda omite `work-item-trace`; a norma vigente está em [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3.
+7. **GAP-02 Degrau B / S8** `[LACUNA runtime]`: sem evidência de enforcement técnico em runtime (ACL/sandbox/tool-permission, bloqueio/auditoria). Ver [`proposals/s8-runtime-enforcement-lacuna.md`](proposals/s8-runtime-enforcement-lacuna.md) e [`CONTROLS_MATRIX.md`](CONTROLS_MATRIX.md).
 
-
-3. **Aplicar os 4 ajustes finos na especificação v3 `[PROPOSTA]`:**
-* Atualizar na tabela `Deltas v2 → v3` os blocos com comportamento misto (`[POLÍTICA ATUAL] + [PROPOSTA]`).
-* Rotular explicitamente o que é `[POLÍTICA ATUAL]` vs. `[PROPOSTA]` na coluna de controle mínimo dos 5 `Golden paths`.
-* Deixar explícita em `F_ROUTE` a fronteira entre execução direta permitida, `@skill-library-manager` (só descoberta), especialista e `@general` (com `skill_path` quando aplicável).
-* Restringir a afirmação de ausência de drift às regras das SoTs consultadas, mantendo `L2` e `L6` explícitos.
-
-
-4. **Abrir PR incremental em modo `report-only` `[POLÍTICA ATUAL] + [PROPOSTA]`:**
-* Implementar primeiro o índice/gatilhos/telemetria como extensão não-bloqueante (`report-only` / `fail-open`), preservando a SoT canônica e validando com `git diff` + suites de validação.
-
-
+> **Higiene operacional (fora do escopo de código):** `master` local pode estar atrás de `origin/master`; sincronizar via backup + `git reset --hard origin/master` (nunca `pull --ff-only` após squash).
 
 ---
 
@@ -87,7 +98,7 @@ Use a FSM canônica única `F_IN → F_CTX → F_PLAN → F_ROUTE → F_EXEC →
 
 * **`F_IN` (Classificação e gate de entrada):** Defina objetivo, escopo e classe de autonomia (`A`, `B` ou `C`). Qualquer alteração que toque decisão arquitetural/ADR, promoção de status, artefatos selados/`append-only`, `push` ou ação destrutiva exige parada com `question` para o mantenedor.
 * **`F_CTX` (Curadoria de contexto com orçamento `C0-C6`):** Monte o `context_pack` preservando prioridades `P0-P2` sem truncamento silencioso, aplicando `[PREMISSA] tokens_est=ceil(chars/4)` e o teto efetivo `min(teto_classe,8192,contexto_disponivel_runtime)` `[POLÍTICA ATUAL]`. Registre `itens_omitidos[]` e `lacunas[]` em vez de saturar o contexto com arquivos inteiros.
-* **`F_PLAN` (Decomposição, risco e paralelismo `D3`):** Estruture o `task_graph` (`trivial|media|alta`) e o `delegation_plan` gerencial quando houver subtarefas. Se `complexidade == alta`, **exija aprovação explícita antes de `F_ROUTE**`.
+* **`F_PLAN` (Decomposição, risco e paralelismo `D3`):** Estruture o `task_graph` (`trivial|media|alta`) e o `delegation_plan` gerencial quando houver subtarefas. Se `complexidade == alta`, **exija aprovação explícita antes de `F_ROUTE`**.
 * **`F_ROUTE` (Despacho preciso por tarefa):** Emita `dispatch_plan` por tarefa (`tarefa_id`, `agente`, `prompt_minimo`, `paths_ids[]`, `timeout`, `evidencia_esperada[]`, `skill_path?`, `episode_id?`, `context_budget?`). Respeite a rota: especialista antes de `@general`; `skill_path` conhecido vai direto para `@general`; `@skill-library-manager` atua apenas na descoberta.
 * **`F_EXEC` (Execução controlada):** Garanta `WIP=1` por subagente e timeouts (`10s/60s/300s`). Em consultas externas (`external-agent-consultation`, `kimi-webbridge` como fallback com limitação comprovada), aplique `P1-P5`, peça confirmação via `question` antes de envio externo e trate todo retorno externo como `externa_nao_validada`.
 * **`F_VAL` (Validação antes de aceitar):** Avalie `expected_evidence` e `R1-R11` antes de qualquer veredito (`aceitar`, `redelegar_1x`, `escalar`, `continuar`, `replanejar`, `bloquear`). Resumo inválido implica `redelegar_1x` e, persistindo o problema, `escalar`. Aplique `G-H1..G-H10`, `P9` e `A-015` (nenhum dado externo vira `done` sem validação local com `file:`/`cmd:`/`test:`).
@@ -123,14 +134,23 @@ Use a FSM canônica única `F_IN → F_CTX → F_PLAN → F_ROUTE → F_EXEC →
 
 1. **Uma SoT por capacidade `[POLÍTICA ATUAL]`:** Toda regra nova pertence a uma única fonte canônica (`references/*.md`, `contracts/architecture-anchors.v1.json`, script/validador ou `SKILL.md`). Documentos auxiliares apenas referenciam e resumem; o `README.md` / índice de 1 linha `[PROPOSTA]` funciona como ponteiro, nunca como norma duplicada.
 2. **Comece sempre em `report-only` e `fail-open` `[POLÍTICA ATUAL] + [PROPOSTA]`:** Novas checagens de roteamento, gatilhos ou telemetria devem rodar primeiro em modo observacional (`report-only` / `fail-open`), sem quebrar fluxos legítimos enquanto não houver evidência local de estabilidade e baixo falso positivo (`L6` `[LACUNA]`).
-3. **Promova a gate bloqueante apenas com critério objetivo `[PROPOSTA]`:** Só promova uma regra nova a bloqueio quando a SoT estiver atualizada, a regra for determinística e a calibração local mostrar redução de ruído/omissões sem falsos positivos excessivos.
+3. **Promova a gate bloqueante apenas com critério objetivo `[PROPOSTA]`:** use [`../scripts/gate-readiness.py`](../scripts/gate-readiness.py) (READY/NOT_READY; 0 execuções ⇒ "sem dados") sobre o artifact semanal `gate-metrics` (`.github/workflows/gate-metrics.yml`, retenção 30 dias) e a matriz de promoção de [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3. Os thresholds ficam nesses artefatos (aqui não se duplicam); a promoção em si é Classe C.
 4. **Publique sempre via PR + squash `[POLÍTICA ATUAL]`:** Mantenha `master` protegida, sem `push` direto, com revisão do diff e execução dos validadores aplicáveis antes do merge.
 
 ---
 
 ### 5. Sinais de saúde operacional para o mantenedor acompanhar
 
+* **Gates verdes:** `make audit` agregado + `make validate-*` aplicáveis (report-only não bloqueiam), com a matriz de [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3 como referência.
+* **Corpus/validador estável:** `make s3-baseline` e o relatório S3 report-only sem drift regressivo (hoje 14 `representative`, 0 `real`).
+* **Prontidão de promoção:** artifact semanal `gate-metrics` lido por [`../scripts/gate-readiness.py`](../scripts/gate-readiness.py) (READY/NOT_READY; "sem dados" sem runs).
 * **Zero drift entre `references/*` e execução:** Nenhuma tarefa delegada inventa estados fora de `F_IN..F_SYN`, viola `D3` ou marca `externa_nao_validada` como `done` sem prova local (`A-015`).
 * **Baixo retrabalho de resumo (`R11`):** Poucas redelegações por resumo inválido porque `prompt_minimo`, `expected_evidence` e `done_when` foram definidos com clareza em `F_PLAN`/`F_ROUTE`.
 * **Contexto limpo e previsível:** Uso disciplinado de `C0-C6`, `P0-P2`, `skill_path` + seções e registro explícito de truncamentos/lacunas.
-* **Evolução mensurável (`[LACUNA L6]`):** Coleta gradual de logs/métricas reais no repositório para calibrar gatilhos, anti-triggers e gates ao longo dos ciclos.
+* **Evolução mensurável (L6 `[LACUNA]`):** Template de medição previsto em `docs/observability/roteamento-mensal.md` (owner `[LACUNA]`; ver §1.2); sem baseline histórico até coleta em janela definida.
+
+---
+
+### 6. Histórico de revisões
+
+- 2026-12-09 — revisão de estado pós-PRs #16/#17; decisões L1–L6 e S1–S8 reconciliadas; pendências explicitadas.
