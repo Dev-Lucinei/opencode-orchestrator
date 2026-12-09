@@ -2,6 +2,8 @@
 
 Corpus para validação observável de payloads DP-4, `delegation_plan` e `mission_contract` (S3, `docs/proposals/sdlc_agentico_evolution_s1_s8.md`).
 
+> **Cobertura de payload real: `[LACUNA]`.** Todas as 14 entradas atuais são `category: representative` (payloads representativos de formas reais, não capturados de execuções reais). A calibração com payload real — anonimizado a partir de sessões OpenCode locais — é escopo de B2 e está protocolada em [`docs/proposals/s3-real-payload-calibration.md`](../../../docs/proposals/s3-real-payload-calibration.md) (proposta não normativa, quarentenada). O relatório report-only expõe `summary.by_category` e `noise_assessment.real_payload_status`; enquanto `real_entries == 0`, o status permanece `[LACUNA]` (anti-vacuidade).
+
 ## Classificação e separação
 
 | Artefato | Local | Categoria | Propósito |
@@ -55,6 +57,7 @@ O script retorna **exit 0** por padrão (report-only), mesmo com mismatches. `--
 
 ## Limites
 
+- **Payload real `[LACUNA]`:** o corpus atual é 100% representativo (`by_category.real = 0`). Não tratar resultados como calibração de payload real antes de B2.
 - Baseline de ruído: `[LACUNA]` até calibração formal com amostras reais/representativas adicionais.
 - Validação é estática/reportável; **não é enforcement runtime**.
 - Cobertura do corpus não prova completude semântica do contrato.

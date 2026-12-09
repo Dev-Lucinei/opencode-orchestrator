@@ -55,6 +55,65 @@ def test_report_output_file(tmp_path):
     assert data["summary"]["mismatches_total"] == 0
 
 
+def test_report_json_exposes_category_coverage():
+    r = run("--json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = json.loads(r.stdout)
+    by_category = data["summary"]["by_category"]
+    assert set(by_category) == {"real", "representative", "unknown"}
+    assert by_category["real"] == 0
+    assert by_category["representative"] >= 14
+    assert by_category["unknown"] == 0
+    assert sum(by_category.values()) == data["summary"]["entries"]
+    noise = data["noise_assessment"]
+    assert noise["real_entries"] == 0
+    assert noise["representative_entries"] >= 14
+    assert noise["real_payload_status"] == "[LACUNA]"
+
+
+def test_real_payload_status_present_when_real_entry(tmp_path):
+    bad = CORPUS / "dp4-summary" / "invalid-missing-fields.md"
+    entry = {
+        "path": str(bad),
+        "contract_type": "dp4-summary",
+        "validators": ["subagent-summary"],
+        "expected": "invalid",
+        "category": "real",
+    }
+    corpus = _write_corpus(tmp_path, {"version": 1, "entries": [entry]})
+    r = run("--corpus", str(corpus), "--json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = json.loads(r.stdout)
+    assert data["summary"]["by_category"] == {"real": 1, "representative": 0, "unknown": 0}
+    assert data["noise_assessment"]["real_entries"] == 1
+    assert data["noise_assessment"]["representative_entries"] == 0
+    assert data["noise_assessment"]["real_payload_status"] == "present"
+
+
+def test_unknown_category_bucketed_as_unknown(tmp_path):
+    bad = CORPUS / "dp4-summary" / "invalid-missing-fields.md"
+    entry = {
+        "path": str(bad),
+        "contract_type": "dp4-summary",
+        "validators": ["subagent-summary"],
+        "expected": "invalid",
+    }
+    corpus = _write_corpus(tmp_path, {"version": 1, "entries": [entry]})
+    r = run("--corpus", str(corpus), "--json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    data = json.loads(r.stdout)
+    assert data["summary"]["by_category"] == {"real": 0, "representative": 0, "unknown": 1}
+    assert data["noise_assessment"]["real_payload_status"] == "[LACUNA]"
+
+
+def test_report_human_includes_category_coverage():
+    r = run()
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "by_category:" in r.stdout
+    assert "real_payload_status: [LACUNA]" in r.stdout
+    assert "real_entries=0" in r.stdout
+
+
 def test_report_strict_exit_zero_when_clean():
     r = run("--json", "--strict-exit")
     assert r.returncode == 0, r.stdout + r.stderr

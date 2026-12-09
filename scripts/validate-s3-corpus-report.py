@@ -170,6 +170,14 @@ def evaluate_entry(corpus: Path, entry: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def category_bucket(category: Any) -> str:
+    """Normaliza a categoria de uma entrada para {real, representative, unknown}."""
+    normalized = str(category or "").strip().lower()
+    if normalized in ("real", "representative"):
+        return normalized
+    return "unknown"
+
+
 def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     runs_total = sum(len(r.get("runs", [])) for r in results)
     mismatches = [m for r in results for m in r.get("mismatches", [])]
@@ -177,7 +185,9 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     fns = [m for m in mismatches if m.get("kind") == "false_negative"]
     infra = [m for m in mismatches if m.get("kind") == "infra"]
     by_validator: dict[str, dict[str, int]] = {}
+    by_category: dict[str, int] = {"real": 0, "representative": 0, "unknown": 0}
     for r in results:
+        by_category[category_bucket(r.get("category"))] += 1
         for run in r.get("runs", []):
             v = str(run.get("validator"))
             bv = by_validator.setdefault(v, {"runs": 0, "matches": 0, "mismatches": 0})
@@ -195,6 +205,7 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
         "infra_errors": len(infra),
         "mismatches_total": len(mismatches),
         "by_validator": by_validator,
+        "by_category": by_category,
     }
 
 
@@ -208,6 +219,22 @@ def build_report(corpus: Path, manifest: dict[str, Any], results: list[dict[str,
         baseline_drift = compute_baseline_drift(summary, baseline_metrics)
         baseline_drift["baseline_source"] = baseline_source
         baseline_drift["note"] = baseline_note
+    real_entries = summary["by_category"]["real"]
+    representative_entries = summary["by_category"]["representative"]
+    # Anti-vacuidade: sem entradas `real`, a cobertura de payload real é [LACUNA],
+    # nunca "aprovada" por ausência de amostras.
+    real_payload_status = "present" if real_entries > 0 else "[LACUNA]"
+    real_payload_note = (
+        f"Payload real: {real_entries} entrada(s) `real`; "
+        f"representativo: {representative_entries} entrada(s). "
+    )
+    if real_entries > 0:
+        real_payload_note += "Baseline com payload real presente; verificar proveniência/redação no manifest."
+    else:
+        real_payload_note += (
+            "[LACUNA] cobertura de payload real ausente: corpus atual é representativo; "
+            "calibração com payload real é escopo de B2 (ver docs/proposals/s3-real-payload-calibration.md)."
+        )
     return {
         "kind": "s3-corpus-observability-report",
         "version": 1,
@@ -234,7 +261,10 @@ def build_report(corpus: Path, manifest: dict[str, Any], results: list[dict[str,
             "baseline_known": baseline_known,
             "observed_false_positives": summary["false_positives"],
             "observed_false_negatives": summary["false_negatives"],
-            "notes": "Baseline desconhecida ([LACUNA]) até primeira calibração formal; mismatches contra expected do corpus são sinal inicial, não verdade absoluta.",
+            "real_entries": real_entries,
+            "representative_entries": representative_entries,
+            "real_payload_status": real_payload_status,
+            "notes": real_payload_note,
         },
         "results": results,
     }
@@ -257,6 +287,17 @@ def render_human(report: dict[str, Any]) -> str:
     lines.append("")
     lines.append("## Summary")
     lines.append(f"- entries: {s['entries']}")
+    cat = s.get("by_category", {})
+    lines.append(
+        f"- by_category: real={cat.get('real', 0)} "
+        f"representative={cat.get('representative', 0)} unknown={cat.get('unknown', 0)}"
+    )
+    na = report.get("noise_assessment", {})
+    lines.append(
+        f"- real_payload_status: {na.get('real_payload_status', '[LACUNA]')} "
+        f"(real_entries={na.get('real_entries', 0)} "
+        f"representative_entries={na.get('representative_entries', 0)})"
+    )
     lines.append(f"- runs_total: {s['runs_total']}")
     lines.append(f"- matches: {s['matches']}")
     lines.append(f"- false_positives: {s['false_positives']}")
