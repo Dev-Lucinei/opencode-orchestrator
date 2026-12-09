@@ -78,7 +78,7 @@ Fonte primária de normas: [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3 (matriz ca
 | S3 corpus report-only + B2 | `partial`: 14 `representative`, **0 `real`**; cadência semanal; protocolo B2 | [`../scripts/validate-s3-corpus-report.py`](../scripts/validate-s3-corpus-report.py), [`proposals/s3-real-payload-calibration.md`](proposals/s3-real-payload-calibration.md) (PR #16), `.github/workflows/s3-cadence.yml` |
 | Ajustes da spec v3 | 3 de 4 aplicados (deltas classificados; rotas `F_ROUTE` explícitas; afirmação de drift restrita às SoTs lidas) | spec §5/§10 e "Deltas v2 → v3" |
 
-#### 1.2 Pendente (não implementado)
+#### 1.2 Pendências conhecidas (não implementadas)
 
 1. **B2 — payload real do corpus S3** `[LACUNA]`: ≥24 entradas `real` com revisão humana; hoje 0 `real` (ver protocolo B2).
 2. **Calibração e eventual promoção do L2** `[LACUNA]`: validador existe report-only; sem janela/baseline nem decisão de SoT.
@@ -89,6 +89,20 @@ Fonte primária de normas: [`ARCHITECTURE.md`](ARCHITECTURE.md) §5.3 (matriz ca
 7. **GAP-02 Degrau B / S8** `[LACUNA runtime]`: sem evidência de enforcement técnico em runtime (ACL/sandbox/tool-permission, bloqueio/auditoria). Ver [`proposals/s8-runtime-enforcement-lacuna.md`](proposals/s8-runtime-enforcement-lacuna.md) e [`CONTROLS_MATRIX.md`](CONTROLS_MATRIX.md).
 
 > **Higiene operacional (fora do escopo de código):** `master` local pode estar atrás de `origin/master`; sincronizar via backup + `git reset --hard origin/master` (nunca `pull --ff-only` após squash).
+
+#### 1.3 Próximos passos recomendados (ordem de execução)
+
+| # | Ação | Classe | Concluído quando (evidência) | Depende de |
+|---|---|---|---|---|
+| 1 | **Sincronizar checkouts locais com `origin/master`** | Classe C (reset destrutivo local) | `git rev-parse --short master` == `origin/master` após backup; commit citado em `git log -1`. Não use `git pull --ff-only` após squash | Decisão do mantenedor |
+| 2 | **Materializar template de medição `docs/observability/roteamento-mensal.md`** (hoje ausente na base) | Classe B | Arquivo existe com normalização D3, query read-only e template de registro; `make lint` verde | Nada |
+| 3 | **B2 — corpus real do S3** (≥24 entradas `real` anonimizadas, revisão humana, re-baseline via `make s3-baseline`) | Classe B na coleta/validação; C se mudar baseline/SoT | `real_entries >= 24`, `real_payload_status != [LACUNA]`, FP/FN = 0 ou justificados, protocolo [`proposals/s3-real-payload-calibration.md`](proposals/s3-real-payload-calibration.md) seguido | Item 2 (janela/registro) e revisão humana |
+| 4 | **L6 — primeira amostra de baseline** (subuso, falsos positivos, latência; ler artifact `gate-metrics` e rodar [`../scripts/gate-readiness.py`](../scripts/gate-readiness.py)) | Classe B | 1ª linha do template preenchida com janela, máquina, owner e `gate-readiness` produzindo `READY`/`NOT_READY`/`sem dados` | Item 2 |
+| 5 | **L2 — calibração e decisão de promoção** (`make validate-routing-catalog`) | Classe B na calibração; C na promoção | Janela com baixo ruído registrada e decisão explícita (promover ou manter `[PROPOSTA]`) | Item 4 (janela) |
+| 6 | **L1 — materializar índice ponteiro de capacidades** (`docs/README.md` ou seção em [`ARCHITECTURE.md`](ARCHITECTURE.md)) | Classe C (estrutura) | Índice existe, aponta para SoTs sem duplicar norma, e [`CONTROLS_MATRIX.md`](CONTROLS_MATRIX.md)/§5.3 sem drift (`make validate-gates`) | Decisão do mantenedor |
+| 7 | **GAP-02 Degrau B / S8 — enforcement runtime** | Classe C/externo (owner runtime OpenCode) | Evidência técnica reproduzível de ACL/sandbox/tool-permission ou bloqueio/auditoria em runtime; até lá `[LACUNA runtime]` | Owner externo; não bloqueia 1–6 |
+
+**Sequência prática:** (a) itens 1–2 são pré-requisitos baratos e desbloqueiam 3–5; (b) o item 3 (B2) é a maior pendência de valor; (c) o item 7 é bloqueado externamente e não deve travar os demais.
 
 ---
 
@@ -154,3 +168,4 @@ Use a FSM canônica única `F_IN → F_CTX → F_PLAN → F_ROUTE → F_EXEC →
 ### 6. Histórico de revisões
 
 - 2026-12-09 — revisão de estado pós-PRs #16/#17; decisões L1–L6 e S1–S8 reconciliadas; pendências explicitadas.
+- 2026-12-09 (revisão 2) — repõe próximos passos ordenados (§1.3) sem alterar 1.1/1.2; escopo doc-only.
