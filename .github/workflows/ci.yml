@@ -102,6 +102,10 @@ jobs:
             /tmp/opencode/tasks-check.json
           if-no-files-found: warn
 
+      - name: Deterministic FSM (report-only)
+        continue-on-error: true
+        run: make deterministic validate-deterministic
+
       - name: CI gates summary
         if: always()
         shell: bash
@@ -122,6 +126,7 @@ jobs:
             echo "| S3 corpus report (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
             echo "| Validators wiring (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
             echo "| Operational snapshot/docs drift + tasks-check (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
+            echo "| Deterministic FSM (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
             echo "| Scan secrets (gitleaks) | secret-scan | bloqueante | Sim |"
             echo ""
             TASKS_CHECK_STATUS=$(python3 -c "import json; p='/tmp/opencode/tasks-check.json'; d=json.load(open(p, encoding='utf-8')); print(f\"ok={d.get('ok')} issues={d.get('issues_count','n/a')} total={d.get('tasks_total','n/a')}\")" 2>/dev/null || echo "indisponível")
