@@ -81,6 +81,26 @@ jobs:
         continue-on-error: true
         run: make validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run
 
+      - name: Operational snapshot/docs drift (report-only)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/opencode
+          python3 scripts/validate-project-tasks.py --input docs/status/project-tasks.json --json
+          python3 scripts/generate-operational-snapshot.py --output /tmp/opencode/operational-snapshot.json
+          python3 scripts/generate-operational-snapshot.py --output /tmp/opencode/operational-snapshot.json --check
+          python3 scripts/render-operational-status.py --input /tmp/opencode/operational-snapshot.json --output /tmp/opencode/STATUS-OPERACIONAL.md
+          python3 scripts/render-operational-status.py --input /tmp/opencode/operational-snapshot.json --output /tmp/opencode/STATUS-OPERACIONAL.md --check
+
+      - name: Upload operational snapshot artifacts (report-only)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: operational-snapshot-artifacts
+          path: |
+            /tmp/opencode/operational-snapshot.json
+            /tmp/opencode/STATUS-OPERACIONAL.md
+          if-no-files-found: warn
+
       - name: CI gates summary
         if: always()
         shell: bash
@@ -100,6 +120,7 @@ jobs:
             echo "| Gates matrix anti-drift (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
             echo "| S3 corpus report (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
             echo "| Validators wiring (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
+            echo "| Operational snapshot/docs drift + tasks-check (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
             echo "| Scan secrets (gitleaks) | secret-scan | bloqueante | Sim |"
             echo ""
             echo "> **Aviso:** gates \`report-only\`/não bloqueantes **não validam payload real**; executam testes de validador com fixtures/casos controladas ou relatórios observáveis. Falhas em report-only não bloqueiam o merge, mas devem ser revisadas pelo owner."

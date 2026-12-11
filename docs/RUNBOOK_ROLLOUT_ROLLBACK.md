@@ -186,3 +186,12 @@ O relatório S3 (`scripts/validate-s3-corpus-report.py`) é **report-only**: nã
   4. Abra PR (branch + squash-merge; **nunca** push direto em `master`).
 - **`baseline_drift` (relatório):** para cada métrica (`entries, runs, matches, false_positives, false_negatives, infra_errors`), `delta = atual - baseline`. `regression=true` quando `false_positives`, `false_negatives` ou `infra_errors` aumentaram, ou `matches` diminuiu. O relatório também expõe `baseline_source` (`structured|legacy|unknown`) e `baseline_known`.
 - **Critério de alarme:** `regression=true` (ou `false_positives > 0`, `false_negatives > 0` ou `infra_errors > 0` no resumo) → investigar antes de re-basear (classificar como ruído do validador, fixture mal calibrada ou regra ambígua). Não mascarar mismatch atualizando a baseline sem diagnóstico.
+
+### Rollback — Operational snapshot/docs drift (F3, report-only)
+
+Controle: step `Operational snapshot/docs drift (report-only)` no job `p0-contracts` + targets `state-snapshot`/`docs-status`/`docs-check` (Makefile) + scripts `scripts/generate-operational-snapshot.py` e `scripts/render-operational-status.py`. Artefatos efêmeros em `/tmp/opencode/` (não versionados).
+
+- **Gatilhos de rollback:** ruído recorrente, latência excessiva, flake/falso positivo, ou falha que degrade sinal operacional (mesmo sendo report-only).
+- **Ação (reversível, por PR):** abrir PR revertendo o step do workflow, os targets no `Makefile` e, se necessário, os scripts F3; manter o diff mínimo e rastreável.
+- **Verificação pós-rollback:** confirmar que os required checks permanecem **inalterados** (`p0-contracts`, `secret-scan`) e que não houve promoção a gate bloqueante.
+- **Política:** sem promoção para bloqueante/required check sem decisão Classe C e evidência de baixo ruído (ver `docs/ARCHITECTURE.md` §5.3 e `docs/PUBLISHING_CLASS_C.md`).
