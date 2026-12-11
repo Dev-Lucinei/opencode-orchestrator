@@ -5,9 +5,10 @@ Domínio separado. Stdlib-only, Python 3.8+.
 NÃO é gate normativo; não altera SoTs/contratos/FSM.
 
 Uso:
-  python3 scripts/validate-routing-catalog.py --input docs/routing-catalog-sample.proposta.json [--json]
+  python3 scripts/validate-routing-catalog.py --input docs/routing-catalog-sample.proposta.json [--json] [--strict-exit]
 
-Exit: 0 por padrão (report-only, inclusive com issues); 2 uso/arquivo ilegível/parse.
+Exit: 0 por padrão (report-only, inclusive com issues); 1 com --strict-exit quando há issues;
+2 uso/arquivo ilegível/parse.
 """
 from __future__ import annotations
 
@@ -98,6 +99,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", default="docs/routing-catalog-sample.proposta.json", help="Arquivo do catálogo (JSON; YAML opcional se PyYAML instalado)")
     ap.add_argument("--json", action="store_true", help="Saída JSON")
+    ap.add_argument(
+        "--strict-exit",
+        action="store_true",
+        help="Retorna exit 1 quando há issues (calibração local); default report-only mantém exit 0.",
+    )
     args = ap.parse_args()
 
     path = Path(args.input)
@@ -139,6 +145,8 @@ def main() -> int:
         for it in issues:
             print(f"- {it['code']}: {it['msg']}")
         print("nota: exit 0 por padrão (report-only/fail-open); exit 2 apenas uso/arquivo ilegível/parse.")
+    if args.strict_exit and len(issues) > 0:
+        return 1
     return 0
 
 

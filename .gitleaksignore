@@ -1,3 +1,10 @@
-# Fingerprints históricos de segredo faker sintético em teste (não credencial real)
+# Falsos positivos conhecidos (fixtures de teste; sem segredo real).
+# Fingerprints gerados por gitleaks detect --redact. Revisar antes de adicionar novos.
+7f08024e34099bb316da3399274383ae78ef0dae:tests/test_kimi_webbridge_helper.py:generic-api-key:331
+7f08024e34099bb316da3399274383ae78ef0dae:tests/test_kimi_webbridge_helper.py:private-key:340
+5684a2ff250e48fe87e43f5c220cbd6f33f15e12:tests/test_kimi_webbridge_helper.py:private-key:340
+5684a2ff250e48fe87e43f5c220cbd6f33f15e12:tests/test_kimi_webbridge_helper.py:generic-api-key:331
+5a6fbdb99b8a1b26e48b3379bf6ac666951594a7:tests/test_kimi_webbridge_helper.py:generic-api-key:234
+5a6fbdb99b8a1b26e48b3379bf6ac666951594a7:tests/test_kimi_webbridge_helper.py:private-key:243
+a40c67a33089f661812133d1d9e8d794524b63cc:tests/test_gitleaks_secret_scan.py:private-key:28
 33a84721d5d76fc87541e83626769527e8a8439f:tests/test_gitleaks_secret_scan.py:private-key:28
-63a150e4a87f76b64fe91818853e7d99383b3bbd:tests/test_gitleaks_secret_scan.py:private-key:28
