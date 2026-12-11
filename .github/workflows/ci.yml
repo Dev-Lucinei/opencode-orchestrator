@@ -85,7 +85,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p /tmp/opencode
-          python3 scripts/validate-project-tasks.py --input docs/status/project-tasks.json --json
+          python3 scripts/validate-project-tasks.py --input docs/status/project-tasks.json --json | tee /tmp/opencode/tasks-check.json
           python3 scripts/generate-operational-snapshot.py --output /tmp/opencode/operational-snapshot.json
           python3 scripts/generate-operational-snapshot.py --output /tmp/opencode/operational-snapshot.json --check
           python3 scripts/render-operational-status.py --input /tmp/opencode/operational-snapshot.json --output /tmp/opencode/STATUS-OPERACIONAL.md
@@ -99,6 +99,7 @@ jobs:
           path: |
             /tmp/opencode/operational-snapshot.json
             /tmp/opencode/STATUS-OPERACIONAL.md
+            /tmp/opencode/tasks-check.json
           if-no-files-found: warn
 
       - name: CI gates summary
@@ -122,6 +123,9 @@ jobs:
             echo "| Validators wiring (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
             echo "| Operational snapshot/docs drift + tasks-check (report-only) | p0-contracts | report-only | Não (\`continue-on-error: true\`) |"
             echo "| Scan secrets (gitleaks) | secret-scan | bloqueante | Sim |"
+            echo ""
+            TASKS_CHECK_STATUS=$(python3 -c "import json; p='/tmp/opencode/tasks-check.json'; d=json.load(open(p, encoding='utf-8')); print(f\"ok={d.get('ok')} issues={d.get('issues_count','n/a')} total={d.get('tasks_total','n/a')}\")" 2>/dev/null || echo "indisponível")
+            echo "- Tasks-check (report-only): ${TASKS_CHECK_STATUS}"
             echo ""
             echo "> **Aviso:** gates \`report-only\`/não bloqueantes **não validam payload real**; executam testes de validador com fixtures/casos controladas ou relatórios observáveis. Falhas em report-only não bloqueiam o merge, mas devem ser revisadas pelo owner."
           } >> "$GITHUB_STEP_SUMMARY"
