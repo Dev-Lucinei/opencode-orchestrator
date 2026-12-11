@@ -1,5 +1,7 @@
 # Fase 6 — concluída em 2026-12-11
 
+> Status histórico (fase concluída). Estado atual consolidado: ver README.md e STATUS_DOCS.md.
+
 ## O que mudou
 - `Makefile`:
   - Novos targets `deterministic` (`python3 scripts/deterministic/run_tests.py`)
@@ -56,5 +58,5 @@ demais.
   report-only; a promoção segue os critérios da matriz §5.3
   (10 execuções CI ou 14 dias sem falso positivo, decisão registrada,
   atualização sincronizada, Classe C).
-- Nenhum commit, branch ou push. O workflow de CI não foi executado
+- Nenhum commit, branch ou push (estado na data da fase; ver HEAD/working tree atual). O workflow de CI não foi executado
   no GitHub — só validado localmente (YAML + targets + gates-matrix).

@@ -1,5 +1,7 @@
 # Fase 8 — concluída em 2026-12-11
 
+> Status histórico (fase concluída). Estado atual consolidado: ver README.md e STATUS_DOCS.md.
+
 Instalação e smoke em `$OPENCODE_HOME` temporário. O `$HOME` real
 nunca foi tocado: antes e depois, `~/.opencode`, `~/.agents/skills` e
 `~/.config/opencode/` não existem. O `core.hooksPath` do clone real
@@ -69,4 +71,4 @@ make deterministic  # Ran 74 tests, OK, exit 0 (70 da Fase 7 + 4 novos)
 - Nenhuma instalação no `$HOME` real; nenhum `--install-template`
   (não foi criado `~/.config/opencode/AGENTS.md`).
 - Nenhuma alteração no `install.sh`, `uninstall.sh` ou smoke.
-- Nenhum commit, branch ou push. Nenhum gate promovido.
+- Nenhum commit, branch ou push (estado na data da fase; ver HEAD/working tree atual). Nenhum gate promovido.

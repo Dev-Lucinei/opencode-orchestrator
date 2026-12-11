@@ -1,5 +1,7 @@
 # Fase 3 — concluída em 2026-12-11
 
+> Status histórico (fase concluída). Estado atual consolidado: ver README.md e STATUS_DOCS.md.
+
 ## O que foi criado
 - `scripts/deterministic/repo_validators.py` — adaptador, única
   ponte entre o executor e os validadores do repo. Nenhum arquivo
@@ -52,4 +54,4 @@ que o local — rejeita `evidence_status` inválido como
 - Não foram executados `make audit`, `pytest` do repo, `lint_prompts.py`,
   `install.sh` ou qualquer outro script do repo além dos 2 validadores
   acima, no escopo autorizado da Fase 3.
-- Nenhum commit, branch ou push.
+- Nenhum commit, branch ou push (estado na data da fase; ver HEAD/working tree atual).

@@ -1,5 +1,7 @@
 # Fase 4 — concluída em 2026-12-11
 
+> Status histórico (fase concluída). Estado atual consolidado: ver README.md e STATUS_DOCS.md.
+
 ## O que foi criado
 - `scripts/deterministic/event_log.py` — persistência JSONL
   event-log.v1, sem duplicar a lógica do repo.
@@ -48,4 +50,4 @@ como `duplicate_event_id`; dry-run não escreve.
 - Não foram executados `make audit`, `pytest` do repo, `lint_prompts.py`,
   `install.sh` ou outros scripts do repo além de `append-event-log.py`
   e `validate-event-log.py`, no escopo autorizado da Fase 4.
-- Nenhum commit, branch ou push.
+- Nenhum commit, branch ou push (estado na data da fase; ver HEAD/working tree atual).

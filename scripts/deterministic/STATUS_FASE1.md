@@ -1,5 +1,7 @@
 # Fase 1 — concluída em 2026-12-11
 
+> Status histórico (fase concluída). Estado atual consolidado: ver README.md e STATUS_DOCS.md.
+
 ## O que foi feito
 - Copiado o protótipo v2, sem alterações de lógica, para
   `scripts/deterministic/` dentro do clone local do repo
@@ -25,6 +27,6 @@ Resultado: `Ran 24 tests in 0.002s`, `OK`, exit 0.
   SoTs, `contracts/` ou `install/`.
 - Nenhum script do repo foi executado (`validate-*.py`, `lint_prompts.py`,
   `make audit`, `pytest` do repo, `install.sh`).
-- Nenhum commit, branch ou push. Trabalho só no clone local do sandbox.
+- Nenhum commit, branch ou push (estado na data da fase; ver HEAD/working tree atual). Trabalho só no clone local do sandbox.
 - Fase 2 (gerar tabelas a partir de `schemas/*.json` e criar
   `contracts/fsm.v1.json`) ainda não começou.

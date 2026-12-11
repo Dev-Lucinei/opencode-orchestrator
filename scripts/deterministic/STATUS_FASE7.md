@@ -1,5 +1,7 @@
 # Fase 7 — concluída em 2026-12-11
 
+> Status histórico (fase concluída). Estado atual consolidado: ver README.md e STATUS_DOCS.md.
+
 Validação do executor contra fixtures e funcionalidades reais do repo.
 Nenhum arquivo do repo fora de `scripts/deterministic/` foi alterado.
 
@@ -76,4 +78,4 @@ fase — o veredito é o que importa.
 ## O que NÃO foi feito nesta fase
 - Nenhuma mudança de lógica no executor para "passar" em fixture;
   a única divergência encontrada foi registrada, não mascarada.
-- Nenhum commit, branch ou push. Nenhum gate promovido.
+- Nenhum commit, branch ou push (estado na data da fase; ver HEAD/working tree atual). Nenhum gate promovido.

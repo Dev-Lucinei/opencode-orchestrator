@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Interface de terminal do executor determinístico.
 
+Classificação: ferramenta manual de mantenedor (não runtime, não gate CI,
+não invocada por prompt). Requer uso consciente: expõe superfície de escrita
+(edição de arquivos do projeto) e instalação/desinstalação (por padrão em
+ambiente temporário; instalação no HOME real exige confirmação explícita).
+
 Roda o executor REAL (não simulação): importa `orchestrator_fsm`,
 `summary_validator`, `context_budget`, `mission_contract`,
 `repo_validators` e `event_log` — os mesmos módulos testados em

@@ -2,6 +2,17 @@
 
 Política simples (mínima): registrar mudanças versionadas relevantes por data/onda. Categorias sugeridas: Added, Changed, Fixed, Security. Gate de commit: incluir entrada no CHANGELOG ou registrar waiver explícito do mantenedor quando a política aplicável exigir.
 
+## [Unreleased]
+
+### Added
+- Executor determinístico FSM consultável/report-only (`scripts/deterministic/orchestrator_fsm.py`, `fsm_cli.py`, `contract_loader.py`, `event_log.py`) + contrato executável `contracts/fsm.v1.json` e schema `schemas/fsm.v1.schema.json` (derivados do SoT textual; SoT prevalece em conflito).
+- `scripts/validate-fsm-contract.py`: validação estrutural mínima (stdlib) + paridade contrato↔SoT FSM (estados/transições/guardas/precedência/D4/P9) + budgets C0-C6/cap no SoT de orçamento; âncora ausente => `[LACUNA]` explícita. Target `make validate-fsm-contract` (report-only).
+- ADR: `docs/adr/ADR-002-deterministic-fsm-executor.md`. Testes: `tests/test_validate_fsm_contract.py`, `tests/test_deterministic_fsm_executor.py`.
+
+### Changed
+- `make validate-deterministic` passa a usar `validate-fsm-contract.py` (schema+paridade) antes do smoke CLI.
+- `docs/CONTROLS_MATRIX.md`, `docs/ARCHITECTURE.md` (§5.3), `docs/IMPLEMENTATION_MAP.md`, `docs/FUNCTIONAL_MAP.md`: camada determinística registrada como Normativo+Verificável (Degrau A report-only) com `[LACUNA runtime]` para enforcement (Degrau B).
+
 ## 2026-12-05 — Volta 5: emissão fail-open do event log no F_SYN (loop enforcement-observability) (Classe C)
 
 ### Added

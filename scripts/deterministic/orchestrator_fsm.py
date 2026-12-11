@@ -19,9 +19,9 @@ import json
 from dataclasses import dataclass, field
 
 try:
-    from contract_loader import load_fsm_contract_or_none
+    from contract_loader import load_fsm_contract_detailed
 except ImportError:  # execução como script solto fora do pacote
-    from scripts.deterministic.contract_loader import load_fsm_contract_or_none  # type: ignore
+    from scripts.deterministic.contract_loader import load_fsm_contract_detailed  # type: ignore
 
 _FALLBACK_STATES = ["F_IN", "F_CTX", "F_PLAN", "F_ROUTE", "F_EXEC", "F_VAL", "F_SYN"]
 _FALLBACK_TRANSITIONS = {
@@ -48,15 +48,20 @@ _FALLBACK_D4 = {
     "reconciliacao_gestores": {"initial": 0, "max_cycles": 1},
 }
 _FALLBACK_P9_MAX = 12
+_FALLBACK_GUARDS = {f"G-H{i}" for i in range(1, 11)}
 
-def _contract_data():
-    data = load_fsm_contract_or_none()
-    if data is None:
-        return None
-    return data
+# S1.1: guardas "checkable" aplicadas por default pelo CLI. G-H9/R11 fica
+# fora do bloqueio default (é decisão de F_VAL/decide_fval). --guards
+# explícito substitui este conjunto; --skip-guards faz opt-out explícito.
+DEFAULT_GUARDS = ["G-H3", "G-H4", "G-H7", "G-H8", "G-H10"]
+# Guardas dimensionais conhecidas: não bloqueiam a transição neste executor.
+_DIMENSIONAL_GUARDS = {"G-H1", "G-H2", "G-H5", "G-H6"}
 
-_CONTRACT = _contract_data()
+_CONTRACT, CONTRACT_LOAD_ERROR = load_fsm_contract_detailed()
 CONTRACT_SOURCE = _CONTRACT["_contract_path"] if _CONTRACT else "fallback_hardcoded"
+CONTRACT_FALLBACK = _CONTRACT is None
+# Nomes canônicos de guarda (S1.2): chaves de guards do contrato ou fallback.
+GUARD_NAMES = set(_CONTRACT["guards"]) if _CONTRACT else set(_FALLBACK_GUARDS)
 
 def _transitions_from(data):
     return {(t["from"], t["event"]): t["to"] for t in data["transitions"]}
@@ -82,10 +87,15 @@ D4 = _d4_from(_CONTRACT) if _CONTRACT else dict(_FALLBACK_D4)
 P9_MAX = int(_CONTRACT["episode_budget_p9"]["max"]) if _CONTRACT else _FALLBACK_P9_MAX
 P9_WARNING = float(_CONTRACT["episode_budget_p9"]["warning_threshold"]) if _CONTRACT else 0.8
 PRECEDENCE = [p["id"] for p in _CONTRACT["precedence"]] if _CONTRACT else ["P0", "P1", "P2", "P3", "P4", "P5"]
+# S1.5: eventos que contam para P9. None -> fallback "tudo exceto synthesize/accept".
+P9_COUNTED_EVENTS = (set(_CONTRACT["episode_budget_p9"].get("counted_events", []))
+                     if _CONTRACT and "counted_events" in _CONTRACT.get("episode_budget_p9", {})
+                     else None)
 
 def apply_contract(data: dict):
     """Substitui os globais por um contrato já validado (uso em testes)."""
     global STATES, TRANSITIONS, D4, P9_MAX, P9_WARNING, PRECEDENCE, CONTRACT_SOURCE
+    global CONTRACT_FALLBACK, CONTRACT_LOAD_ERROR, GUARD_NAMES, P9_COUNTED_EVENTS
     STATES = list(data["states"])
     TRANSITIONS = _transitions_from(data)
     D4 = _d4_from(data)
@@ -93,6 +103,11 @@ def apply_contract(data: dict):
     P9_WARNING = float(data["episode_budget_p9"]["warning_threshold"])
     PRECEDENCE = [p["id"] for p in data["precedence"]]
     CONTRACT_SOURCE = data.get("_contract_path", "contract_dict")
+    CONTRACT_FALLBACK = False
+    CONTRACT_LOAD_ERROR = None
+    GUARD_NAMES = set(data["guards"])
+    P9_COUNTED_EVENTS = (set(data["episode_budget_p9"]["counted_events"])
+                         if "counted_events" in data.get("episode_budget_p9", {}) else None)
 
 @dataclass
 class Ctx:
@@ -158,7 +173,10 @@ def _eval_guard_local(name: str, ctx: Ctx) -> tuple[bool, str]:
         if not ctx.gate_confirmed: missing.append("gate_confirmed")
         return (not missing, f"faltam {missing}" if missing else "")
     # G-H1, G-H2, G-H5, G-H6: dimensionais, não bloqueiam transição neste executor mínimo
-    return True, "dimensional"
+    if name in _DIMENSIONAL_GUARDS:
+        return True, "dimensional"
+    # S1.2: nome fora das guardas conhecidas nunca passa silenciosamente.
+    return False, f"guarda_desconhecida:{name}"
 
 # Guardas delegadas ao validador do repo (Fase 3). G-H7/G-H8 não estão
 # em EVALUATORS do repo (G-H8 só via D4 skill_ativacao); G-H9/R11 é
@@ -205,11 +223,23 @@ def p9_state(events: int, p9_max: int | None = None, warning: float | None = Non
         return "warning"
     return "ok"
 
-def count_p9_event(ctx: Ctx, kind: str) -> bool:
-    """Soma +1 por evento efetivado (§3.4). Retorna False se já fechado."""
-    if p9_state(ctx.episode_events) == "fechado_por_orcamento":
+# O contrato usa "redelegacao_r11"; a transição da FSM usa "redelegate_r11".
+_P9_EVENT_ALIASES = {"redelegate_r11": "redelegacao_r11"}
+
+def count_p9_event(ctx: Ctx, kind: str, counted_events: set[str] | None = None,
+                   p9_max: int | None = None, warning: float | None = None) -> bool:
+    """Soma +1 por evento efetivado (§3.4). Retorna False se já fechado.
+
+    S1.5: ``kind`` deixa de ser ignorado. Se ``counted_events`` for dado
+    (ex.: ``counted_events`` do contrato), só incrementa quando ``kind``
+    está no conjunto. Se for ``None`` (contrato ausente), usa o fallback
+    documentado: incrementa tudo exceto ``synthesize``/``accept``.
+    """
+    if p9_state(ctx.episode_events, p9_max, warning) == "fechado_por_orcamento":
         return False
-    ctx.episode_events += 1
+    counted = (kind not in ("synthesize", "accept")) if counted_events is None else (kind in counted_events)
+    if counted:
+        ctx.episode_events += 1
     return True
 
 @dataclass
@@ -228,10 +258,22 @@ class FSM:
             self._transitions = _transitions_from(self.contract)
             self._p9_max = int(self.contract["episode_budget_p9"]["max"])
             self._p9_warning = float(self.contract["episode_budget_p9"]["warning_threshold"])
+            p9cfg = self.contract.get("episode_budget_p9", {})
+            self._p9_counted = set(p9cfg["counted_events"]) if "counted_events" in p9cfg else None
+            self._d4 = _d4_from(self.contract)
         else:
             self._transitions = TRANSITIONS
             self._p9_max = P9_MAX
             self._p9_warning = P9_WARNING
+            self._p9_counted = P9_COUNTED_EVENTS
+            self._d4 = D4
+
+    def _d4_max(self, counter: str) -> int:
+        cfg = self._d4.get(counter, {})
+        for key in ("max_total", "max", "max_per_episode", "max_cycles"):
+            if key in cfg:
+                return int(cfg[key])
+        return 1
 
     def event(self, name: str, ctx: Ctx, guards: list[str] | None = None) -> bool:
         # P0 (§4.4): crítico/segurança vence qualquer transição -> F_SYN bloqueado
@@ -248,13 +290,29 @@ class FSM:
             self._record(name, self.state, self.state, None, error=f"transicao_invalida:{key}")
             return False
         for g in (guards or []):
+            # S1.2: nome desconhecido nunca passa (erro estruturado e explícito).
+            if g not in GUARD_NAMES:
+                self._record(name, self.state, self.state, g, error=f"guarda_desconhecida:{g}")
+                return False
             ok, why = eval_guard(g, ctx)
             if not ok:
                 self._record(name, self.state, self.state, g, error=f"guarda_bloqueada:{g}:{why}")
                 return False
+        # D4 (§3.1): limite de redelegação por resumo inválido (max 1).
+        if name == "redelegate_r11":
+            counter = "redelegacao_resumo_invalido"
+            if ctx.counters.get(counter, 0) >= self._d4_max(counter):
+                self._record(name, self.state, self.state, "D4",
+                             error=f"D4_{counter}_esgotado")
+                return False
+            ctx.counters[counter] = ctx.counters.get(counter, 0) + 1
         dest = self._transitions[key]
         self._record(name, self.state, dest, None)
         self.state = dest
+        # P9 (§3.4): eventos efetivados contam no ctx apenas em transição aceita.
+        kind = _P9_EVENT_ALIASES.get(name, name)
+        count_p9_event(ctx, kind, counted_events=self._p9_counted,
+                       p9_max=self._p9_max, warning=self._p9_warning)
         return True
 
     def _record(self, event, frm, to, prec, error=None):

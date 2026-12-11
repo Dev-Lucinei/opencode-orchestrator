@@ -1,5 +1,7 @@
 # Fase 5 — concluída em 2026-12-11
 
+> Status histórico (fase concluída). Estado atual consolidado: ver README.md e STATUS_DOCS.md.
+
 ## O que mudou no prompt (só o ponto de decisão)
 - `orchestrator-agent.md` §3.9, 1 bullet novo:
   "Executor determinístico (consulta obrigatória antes de mudar de
@@ -46,4 +48,4 @@ Não foi alterado Makefile/CI/pre-commit para contorná-lo.
 ## O que NÃO foi feito nesta fase
 - Nenhuma alteração em `Makefile`, CI, pre-commit, SoTs,
   `contracts/`, `install/`, nem em outros prompts/subagentes.
-- Nenhum gate promovido; nenhum commit, branch ou push.
+- Nenhum gate promovido; nenhum commit, branch ou push (estado na data da fase; ver HEAD/working tree atual).

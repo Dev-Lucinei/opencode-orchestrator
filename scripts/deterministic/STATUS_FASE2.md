@@ -1,5 +1,7 @@
 # Fase 2 — concluída em 2026-12-11
 
+> Status histórico (fase concluída). Estado atual consolidado: ver README.md e STATUS_DOCS.md.
+
 ## O que foi criado
 - `contracts/fsm.v1.json` — contrato canônico executável da FSM:
   7 estados, 13 transições, G-H1..G-H10, precedência P0..P5,
@@ -42,7 +44,7 @@ JSON dos dois arquivos novos validado com `json.load`.
 - Nenhuma alteração em `Makefile`, CI, pre-commit, `orchestrator-agent.md`,
   `validate-fsm-guards.py` / `validate-subagent-summary.py` (Fase 3),
   nem em `install/`.
-- Nenhum script do repo foi executado, nenhum commit, branch ou push.
+- Nenhum script do repo foi executado, nenhum commit, branch ou push (estado na data da fase; ver HEAD/working tree atual).
 - O protótipo original em `workspace/opencode-orchestrator-prototypes/v2/`
   não foi atualizado — a Fase 2 vive só na cópia integrada em
   `scripts/deterministic/`. Sincronizar v2 com o contrato é trabalho

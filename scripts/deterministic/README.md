@@ -1,24 +1,40 @@
-# Sistema determinístico — executor integrado (Fases 1-8 + interface)
+# Sistema determinístico — executor integrado (Fases 1-8 + interface + S1-S3)
 
-Clone: `workspace/opencode-orchestrator/` — commit `cbc286f`
-(`docs(guia): revisão 3 — precisão de L1, classe do item 2 e direção futura (#20)`)
+Repo: `opencode-orchestrator` — commit base `0fd0a3d`
+(`feat: integrar executor determinístico da FSM (report-only)`). O working
+tree local contém alterações S1-S3 ainda não commitadas (sem push/merge).
 
 **Estado:** esta pasta é a cópia integrada do protótipo v2 dentro do repo
 (Fase 1: cópia sem alteração de lógica; Fases 2-8 e interface de terminal
-acrescentadas aqui, não no protótipo original em
-`workspace/opencode-orchestrator-prototypes/v2/`). O executor lê as regras
-de `contracts/fsm.v1.json` e **usa os validadores do próprio repo**
-(Fase 3: `validate-fsm-guards.py` via `evaluate()`,
-`validate-subagent-summary.py` via CLI; Fase 4: `append-event-log.py` /
-`validate-event-log.py`) — sem duplicá-los. Relatórios por fase:
-`STATUS_FASE1.md` a `STATUS_FASE8.md`, `STATUS_INTERFACE.md`.
+acrescentadas aqui). O executor lê as regras de `contracts/fsm.v1.json` e
+**usa os validadores do próprio repo** (Fase 3: `validate-fsm-guards.py` via
+`evaluate()`, `validate-subagent-summary.py` via CLI; Fase 4:
+`append-event-log.py` / `validate-event-log.py`) — sem duplicá-los.
+Relatórios por fase: `STATUS_FASE1.md` a `STATUS_FASE8.md`,
+`STATUS_INTERFACE.md` (históricos; ver nota de consolidação em cada um).
 
-**Aviso de segurança:** o resultado do clone falhou numa checagem de
-risco de execução do runtime. Por isso, scripts do repo (`scripts/*.py`,
-`Makefile`, `install/install.sh`, `pytest` do repo) só foram executados
-dentro do escopo autorizado de cada fase, em sandbox, sem `--force` e sem
-tocar no `$HOME` real (Fase 8 usou layout temporário com HOME falso).
-Nada aqui foi commitado, nem sofreu push (publicação é Classe C).
+**Estado S1-S3 (working tree, não commitado):**
+- **S1 (guardas default/fail-closed/P9):** endurecimento de guardas no executor
+  (defaults seguros/fail-closed e tratamento de P9) em
+  `scripts/deterministic/contract_loader.py`,
+  `scripts/deterministic/orchestrator_fsm.py`,
+  `scripts/deterministic/fsm_cli.py`, com teste
+  `scripts/deterministic/tests/test_s1_default_safe.py`.
+- **S2 (pytest.ini + gate-readiness outcome):** `pytest.ini` escopado para
+  `tests/` (sem coletar `scripts/deterministic/tests`); `scripts/gate-readiness.py`
+  e `tests/test_gate_readiness.py` ajustados para outcome/report-only.
+- **S3 (validate-fsm-contract schema+paridade SoT):** novo
+  `scripts/validate-fsm-contract.py` (schema + paridade com SoT) e testes
+  `tests/test_validate_fsm_contract.py`,
+  `tests/test_deterministic_fsm_executor.py`.
+
+**Aviso de segurança (contexto histórico, Fase 8):** o clone inicial falhou
+numa checagem de risco de execução do runtime. Por isso, scripts do repo
+(`scripts/*.py`, `Makefile`, `install/install.sh`, `pytest` do repo) só foram
+executados dentro do escopo autorizado de cada fase, em sandbox, sem `--force`
+e sem tocar no `$HOME` real (Fase 8 usou layout temporário com HOME falso).
+O commit base `0fd0a3d` existe; as alterações S1-S3 estão no working tree local
+(não commitadas, sem push). Publicação é Classe C.
 
 ## Fontes canônicas lidas (texto, sem executar)
 
@@ -30,6 +46,7 @@ Nada aqui foi commitado, nem sofreu push (publicação é Classe C).
 - Missão: `schemas/mission-contract.v1.schema.json`
 - Resumo JSON: `schemas/dp4-summary.v1.schema.json`
 - Arquitetura/gates: `docs/ARCHITECTURE.md` §5.3, `Makefile`, `AGENTS.md`
+- ADR: `docs/adr/ADR-002-deterministic-fsm-executor.md`
 
 ## Correções em relação ao protótipo v1 (placeholders)
 
@@ -51,8 +68,7 @@ Nada aqui foi commitado, nem sofreu push (publicação é Classe C).
 - O repo **já tem** validadores determinísticos mínimos:
   `scripts/validate-fsm-guards.py`, `scripts/validate-subagent-summary.py`,
   `scripts/validate-contract-schemas.py` — em **report-only** no CI.
-  Este protótipo não os duplica: ele os compõe num executor + gates,
-  para provar o padrão de enforcement, não para substituir o SoT.
+  Este executor não os duplica: compõe-os para provar o padrão, não substitui SoT.
 
 ## Arquivos
 
@@ -65,14 +81,16 @@ Nada aqui foi commitado, nem sofreu push (publicação é Classe C).
   espírito ao validador do repo, implementação própria; + `validate_with_repo()` / `compare_with_repo()`)
 - `context_budget.py` — classes C0-C6, proxy `ceil(chars/4)`, truncamento (budgets lidos do contrato)
 - `mission_contract.py` — validação de `mission_contract` (schema v1)
-- `interface_terminal.py` — interface de terminal do executor real (ver abaixo)
-- `tests/` — unittest, 96 testes (ver "Como rodar")
+- `interface_terminal.py` — interface de terminal do executor real (ferramenta manual de mantenedor; ver cabeçalho do módulo)
+- `tests/` — unittest, 107 testes (`run_tests.py`)
 - `run_tests.py` — runner: `python3 run_tests.py`
 
 ## Interface de terminal (executor real)
 
 `interface_terminal.py` — menu interativo que roda o executor de
-verdade (os mesmos módulos testados abaixo, sem simulação):
+verdade (os mesmos módulos testados abaixo, sem simulação). Ferramenta
+manual de mantenedor (não runtime, não gate CI, não invocada por prompt);
+ver cabeçalho do módulo para avisos de superfície de escrita/instalação.
 
 ```bash
 cd workspace/opencode-orchestrator
@@ -99,12 +117,16 @@ ambiente temporário por padrão; instalar no HOME real exige digitar
 
 ```bash
 cd workspace/opencode-orchestrator
-make deterministic            # report-only; esperado: Ran 96 tests, OK
+make deterministic            # report-only; esperado: Ran 107 tests, OK
 make validate-deterministic   # valida contracts/fsm.v1.json + schemas/fsm.v1.schema.json e smoke do fsm_cli
 # ou direto:
 python3 scripts/deterministic/run_tests.py
-# verificado em 2026-12-11: Ran 96 tests in 12.507s, OK, exit 0
+# verificado em 2026-12-11 (working tree S1-S3): Ran 107 tests, OK, exit 0
 ```
+
+Suíte pytest do repo (venv-audit, escopo `tests/` via `pytest.ini`): 293 passed,
+3 skipped, 3 subtests (286 base + 7 novos de S2/S3), exit 0. Os 107 testes
+determinísticos acima rodam via `run_tests.py` (unittest).
 
 ## O que funciona / limitações
 
@@ -114,12 +136,14 @@ budget C0-C6, mission_contract obrigatório para @general não-trivial,
 persistência real de event-log via scripts do repo (fail-open),
 validação contra fixtures reais do repo (DP4 6/6, mission-contracts 4/4,
 delegation-plans 3/4 — divergência documentada em `STATUS_FASE7.md`),
-install/smoke em layout temporário (Fase 8).
-Limitações: R2/R5/R6/R7 são processuais/semânticos e não são checkáveis
+install/smoke em layout temporário (Fase 8). S1 endurece defaults/fail-closed/P9;
+S3 adiciona `validate-fsm-contract.py` (schema + paridade SoT, report-only).
+
+Limitações: R2/R5/R6/R7 processuais/semânticos e não são checkáveis
 por código ([LACUNA processual], como no próprio validador do repo);
 A-014/A-015 são heurísticos; token proxy é `ceil(chars/4)` [PREMISSA];
 o executor não valida a estrutura de `delegation-plan` em si (só o
 `mission_contract` de `@general`); não há integração com o runtime
 OpenCode, `@explore`/`@general`, ou `task_board.json` — o executor é
 uma camada consultável, não enforcement de runtime. Para o plano de
-integração (Fases 0-9), ver `INTEGRACAO.md`.
+integração histórico, ver `INTEGRACAO.md` (histórico).

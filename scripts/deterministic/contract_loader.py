@@ -9,6 +9,8 @@ Regras de carregamento (fail-closed para caminho explícito):
 - JSON inválido / contrato incompleto -> ValueError
 - caminho automático não encontrado -> None (o executor usa os
   literais de fallback e marca contract_source="fallback_hardcoded")
+- ``load_fsm_contract_detailed`` distingue ausente (fallback permitido)
+  de presente-mas-inválido (fail-closed, erro estruturado em S1.4).
 """
 from __future__ import annotations
 import json, os
@@ -86,24 +88,61 @@ def validate_fsm_contract(data: dict) -> list[str]:
         errs.append("effective_cap_tokens deve ser inteiro >= 1")
     return errs
 
+LAST_LOAD_ERROR: str | None = None
+
+def load_fsm_contract_detailed(path: str | Path | None = None) -> tuple[dict | None, str | None]:
+    """Carrega o contrato expondo a distinção fail-closed (S1.4).
+
+    Retorna (data, erro):
+    - (dict, None): contrato presente e válido.
+    - (None, None): contrato ausente -> fallback hardcoded é permitido.
+    - (None, str): contrato presente mas inválido (JSON quebrado ou falha
+      de validação estrutural) -> quem chama deve fail-closed, sem fallback
+      silencioso.
+
+    Também atualiza ``LAST_LOAD_ERROR`` para chamadores que só querem o
+    último erro.
+    """
+    global LAST_LOAD_ERROR
+    p = resolve_fsm_contract_path(path)
+    if p is None or not p.is_file():
+        LAST_LOAD_ERROR = None
+        return None, None
+    try:
+        raw = p.read_text(encoding="utf-8")
+    except OSError as e:
+        LAST_LOAD_ERROR = f"contrato FSM ilegivel em {p}: {e}"
+        return None, LAST_LOAD_ERROR
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as e:
+        LAST_LOAD_ERROR = f"contrato FSM com JSON invalido em {p}: {e}"
+        return None, LAST_LOAD_ERROR
+    try:
+        errs = validate_fsm_contract(data)
+    except Exception as e:  # noqa: BLE001 - validação inesperada é fail-closed
+        LAST_LOAD_ERROR = f"contrato FSM falha de validacao em {p}: {e}"
+        return None, LAST_LOAD_ERROR
+    if errs:
+        LAST_LOAD_ERROR = f"contrato FSM invalido em {p}: " + "; ".join(errs)
+        return None, LAST_LOAD_ERROR
+    data["_contract_path"] = str(p)
+    LAST_LOAD_ERROR = None
+    return data, None
+
 def load_fsm_contract(path: str | Path | None = None) -> dict:
     """Carrega e valida. Caminho explícito ausente -> FileNotFoundError.
     Caminho automático ausente -> FileNotFoundError também; quem chama
     decide se usa fallback (ver load_fsm_contract_or_none)."""
+    data, err = load_fsm_contract_detailed(path)
+    if data is not None:
+        return data
     p = resolve_fsm_contract_path(path)
     if p is None:
         raise FileNotFoundError("contracts/fsm.v1.json nao encontrado (defina FSM_CONTRACT_PATH ou passe o caminho)")
     if not p.is_file():
         raise FileNotFoundError(f"contrato FSM nao encontrado: {p}")
-    try:
-        data = json.loads(p.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        raise ValueError(f"contrato FSM com JSON invalido em {p}: {e}") from e
-    errs = validate_fsm_contract(data)
-    if errs:
-        raise ValueError(f"contrato FSM invalido em {p}: " + "; ".join(errs))
-    data["_contract_path"] = str(p)
-    return data
+    raise ValueError(err or f"contrato FSM invalido em {p}")
 
 def load_fsm_contract_or_none(path: str | Path | None = None) -> dict | None:
     try:

@@ -1,4 +1,4 @@
-.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report s3-baseline validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run validate-routing-catalog validate-routing-catalog-strict validate-routing-event state-snapshot docs-status docs-check status-show status-open status status-check test sot-check sot-update reports validate-project-tasks tasks-check tasks-archive check deterministic validate-deterministic
+.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report s3-baseline validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run validate-routing-catalog validate-routing-catalog-strict validate-routing-event state-snapshot docs-status docs-check status-show status-open status status-check test sot-check sot-update reports validate-project-tasks tasks-check tasks-archive check deterministic validate-fsm-contract validate-deterministic
 
 PYTHON ?= python3
 LINT_SCRIPT := scripts/lint_prompts.py
@@ -145,8 +145,11 @@ validate-routing-catalog-strict: ## Validar catálogo de roteamento strict — c
 deterministic: ## Roda testes do executor determinístico FSM (report-only; não bloqueia audit/CI)
 	$(PYTHON) scripts/deterministic/run_tests.py
 
+validate-fsm-contract: ## Valida contrato FSM vs schema+SoT (S3 anti-drift, report-only)
+	$(PYTHON) scripts/validate-fsm-contract.py --contract contracts/fsm.v1.json --schema schemas/fsm.v1.schema.json --fsm-sot references/fsm-orchestrator.md --budget-sot references/orcamento-contexto-adaptativo.md
+
 validate-deterministic: ## Valida contrato FSM + smoke do CLI do executor (report-only; não bloqueia audit/CI)
-	$(PYTHON) -c "import json; json.load(open('contracts/fsm.v1.json')); json.load(open('schemas/fsm.v1.schema.json')); print('fsm.v1.json + fsm.v1.schema.json OK')"
+	$(PYTHON) scripts/validate-fsm-contract.py --contract contracts/fsm.v1.json --schema schemas/fsm.v1.schema.json --fsm-sot references/fsm-orchestrator.md --budget-sot references/orcamento-contexto-adaptativo.md
 	$(PYTHON) scripts/deterministic/fsm_cli.py --event classify --state F_IN --ctx '{"evidence_status": "current"}'
 
 validate-routing-event: ## Validar evento de roteamento — checa payload de amostra [report-only]

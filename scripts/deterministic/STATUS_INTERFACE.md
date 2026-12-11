@@ -1,5 +1,7 @@
 # Interface de terminal — concluída em 2026-12-11
 
+> Status histórico (fase concluída). Estado atual consolidado: ver README.md e STATUS_DOCS.md.
+
 A pedido de Lucinei ("preciso de uma interface para interagir com o
 sistema", com a opção escolhida: terminal que roda o executor real).
 
@@ -71,4 +73,4 @@ Sessões dirigidas por stdin (testadas antes de concluir):
 Não é o espaço web `opencode-orchestrator` (simulador TypeScript v2)
 — essa interface roda o executor Python real do repo integrado.
 Não altera FSM, validadores, contrato, Makefile, CI ou install.
-Nenhum commit, branch ou push.
+Nenhum commit, branch ou push (estado na data da fase; ver HEAD/working tree atual).
