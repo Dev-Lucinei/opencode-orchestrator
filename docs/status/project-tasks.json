@@ -1,0 +1,358 @@
+{
+  "schema_version": "project-tasks.v1",
+  "project": "opencode-orchestrator",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "MVP F1-F3 docs-as-code snapshot efêmero",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "F1-F3: snapshot operacional docs-as-code efêmero (geração/render/fluxo inicial MVP).",
+      "acceptance": [
+        "Snapshot efêmero gerado/renderizado conforme MVP F1-F3",
+        "Testes e docs-check passando"
+      ],
+      "evidence": [
+        "cmd: pytest (313 passed, 3 subtests) [LACUNA: comando/log exato]",
+        "cmd: make docs-check OK [LACUNA: log exato]",
+        "nota: T4/T5 PASS (registro MVP)"
+      ],
+      "blocked_by": [],
+      "notes": "Concluído no MVP; evidências resumidas conforme handoff.",
+      "updated_at": "2026-12-10",
+      "plan_ref": "docs/status/plans/TASK-001-mvp-docs-as-code.md"
+    },
+    {
+      "id": "TASK-002",
+      "title": "T6 ajuste QA (docstring + testes ramos de erro)",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "Ajustes de QA no T6: docstring e testes cobrindo ramos de erro.",
+      "acceptance": [
+        "Docstring ajustada",
+        "Testes de ramos de erro adicionados/corrigidos",
+        "Suíte alvo e completa verdes"
+      ],
+      "evidence": [
+        "cmd: pytest alvo (21 passed) [LACUNA: comando/log exato]",
+        "cmd: suíte completa verde [LACUNA: comando/log exato]"
+      ],
+      "blocked_by": [],
+      "notes": "Concluído conforme handoff.",
+      "updated_at": "2026-12-10",
+      "plan_ref": "docs/status/plans/TASK-002-ajuste-qa-docs-as-code.md"
+    },
+    {
+      "id": "TASK-003",
+      "title": "Acompanhamento de tarefas (project-tasks.json + render)",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "Criar fonte versionada de tarefas (project-tasks.v1) e README RMT-1; render/docs-status tratado em tarefas posteriores.",
+      "acceptance": [
+        "docs/status/project-tasks.json criado com schema project-tasks.v1 e estado inicial realista",
+        "docs/status/README.md documenta RMT-1 (curto, operacional)",
+        "Sem alterações em scripts/GUIA/AGENTS.md; sem commit/push"
+      ],
+      "evidence": [
+        "file: docs/status/project-tasks.json",
+        "file: docs/status/README.md",
+        "cmd: python3 -m pytest -q (320 passed, 3 subtests)",
+        "cmd: make docs-check (OK)",
+        "cmd: make docs-status (seção Tarefas do projeto/TASK-001..006)",
+        "T9 quality PASS; T10 governance PASS (A1-A10/RMT-1)"
+      ],
+      "blocked_by": [],
+      "notes": "Input curado versionado (project-tasks.v1); output de status é efêmero (/tmp).",
+      "updated_at": "2026-12-10",
+      "plan_ref": "docs/status/plans/TASK-003-acompanhamento-tarefas-rmt1.md"
+    },
+    {
+      "id": "TASK-004",
+      "title": "PR/commit/push/publicação MVP",
+      "status": "bloqueado",
+      "owner": "maintainer",
+      "scope": "Empacotar mudanças do MVP em commit/PR/push/publicação conforme política Classe C.",
+      "acceptance": [
+        "Autorização explícita do mantenedor (Classe C) registrada",
+        "Gates de publicação PASS (secret-scan, CI P0, proteção, escopo)",
+        "PR/merge realizados sem --no-verify e sem push direto em master"
+      ],
+      "evidence": [
+        "[LACUNA] autorização explícita do mantenedor",
+        "[LACUNA] evidência de gates de publicação/PR"
+      ],
+      "blocked_by": [
+        "Decisão/autorização explícita do mantenedor (Classe C)",
+        "Gates de publicação PASS (secret-scan, CI P0 verde, branch protection, escopo declarado)"
+      ],
+      "notes": "Não executar sem gate/autorização explícita.",
+      "updated_at": "2026-12-10",
+      "plan_ref": "docs/status/plans/TASK-004-publicacao-pr.md"
+    },
+    {
+      "id": "TASK-005",
+      "title": "F4 observação ruído/latência step report-only em CI real",
+      "status": "pendente",
+      "owner": "maintainer",
+      "scope": "Observar ruído/latência do step report-only em CI real (F4) antes de promoção.",
+      "acceptance": [
+        "Janela de observação definida/coletada em CI real",
+        "Ruído/latência registrados com evidência",
+        "Decisão de promoção/defer registrada"
+      ],
+      "evidence": [
+        "[LACUNA] execuções reais de CI e métricas de ruído/latência"
+      ],
+      "blocked_by": [],
+      "notes": "Pendente; coletar evidência em CI real.",
+      "updated_at": "2026-12-10",
+      "plan_ref": "docs/status/plans/TASK-005-observacao-ci-report-only.md"
+    },
+    {
+      "id": "TASK-006",
+      "title": "F5 promoção docs-check a bloqueante",
+      "status": "bloqueado",
+      "owner": "maintainer",
+      "scope": "Promover docs-check a gate bloqueante após evidência de baixo ruído e sincronização de governança.",
+      "acceptance": [
+        "Evidência de janela/baixo ruído disponível",
+        "Sync §5.3/CI/Makefile/pre-commit/proteção/runbook concluído",
+        "Autorização Classe C registrada"
+      ],
+      "evidence": [
+        "[LACUNA] evidência de janela/baixo ruído (F4)",
+        "[LACUNA] PR/sync de governança"
+      ],
+      "blocked_by": [
+        "TASK-005 (evidência de janela/baixo ruído em CI real)",
+        "Autorização explícita Classe C",
+        "Sincronização §5.3/CI/Makefile/pre-commit/proteção/runbook"
+      ],
+      "notes": "Não promover sem evidência e autorização.",
+      "updated_at": "2026-12-10",
+      "plan_ref": "docs/status/plans/TASK-006-promocao-docs-check-classe-c.md"
+    },
+    {
+      "id": "TASK-007",
+      "title": "Corrigir gaps da análise crítica (RMT/validador/UX status)",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "scripts/validate-project-tasks.py + tests + render/Makefile/README + docs/status plan",
+      "acceptance": [
+        "Validador report-only de project-tasks.v1 criado (stdlib, sem rede) com --json/--strict-exit e testes",
+        "Semântica Geração vs Saúde operacional explícita no render/snapshot/README",
+        "Atalho Makefile status-open/status-show (efêmero) e lembrete de encerramento RMT-1 no README",
+        "Testes alvo e suíte completa verdes; docs-check ok"
+      ],
+      "evidence": [
+        "file: scripts/validate-project-tasks.py (report-only project-tasks.v1, --json/--strict-exit)",
+        "file: tests/test_validate_project_tasks.py",
+        "file: scripts/render-operational-status.py (Resumo: Geração vs Saúde operacional explícitos)",
+        "file: scripts/generate-operational-snapshot.py (docstring/CLI explicitam geração!=saúde)",
+        "file: Makefile (status-show/status-open; docs-status; .PHONY)",
+        "file: docs/status/README.md (Check de encerramento RMT-1)",
+        "cmd: python3 -m pytest -q tests/test_validate_project_tasks.py tests/test_generate_operational_snapshot.py tests/test_render_operational_status.py (39 passed)",
+        "cmd: python3 scripts/validate-project-tasks.py --input docs/status/project-tasks.json --json (ok=true, tasks=7, issues=0)",
+        "cmd: python3 -m pytest -q (331 passed, 3 subtests passed)",
+        "cmd: make docs-check (OK; snapshot+status sem drift)"
+      ],
+      "blocked_by": [],
+      "notes": "Gaps crítica corrigidos; validador report-only; semântica geração/saúde; atalho status-show; lembrete RMT-1.",
+      "updated_at": "2026-12-10",
+      "plan_ref": "docs/status/plans/TASK-007-corrigir-gaps-critica.md"
+    },
+    {
+      "id": "TASK-008",
+      "title": "Melhorar menu Makefile (help por categorias + aliases Fase A)",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "Makefile",
+      "acceptance": [
+        "make help mostra categorias",
+        "alvos legados continuam",
+        "make -n status-check docs-status lint validate ok",
+        "pytest passa"
+      ],
+      "evidence": [
+        "file: Makefile (help awk categorias ##@ + legenda; descrições padronizadas; aliases status/status-check/sot-check/sot-update/test/security/reports/validate-project-tasks; .PHONY atualizado)",
+        "file: docs/status/plans/TASK-008-melhoria-menu-makefile.md",
+        "cmd: make help (mostra categorias + legenda) exit=0",
+        "cmd: make -n lint validate validate-contracts docs-status docs-check state-snapshot status status-check sot-check security reports status-show (exit=0; comandos esperados)",
+        "cmd: python3 -m pytest -q (331 passed, 3 subtests passed)",
+        "cmd: make docs-check (OK; snapshot+status sem drift)"
+      ],
+      "blocked_by": [],
+      "notes": "Menu Makefile por categorias (##@) com legenda; descrições padronizadas; aliases canônicos; validate-project-tasks e reports (report-only) adicionados; sem mudança de semântica/CI/scripts.",
+      "updated_at": "2026-12-10",
+      "plan_ref": "docs/status/plans/TASK-008-melhoria-menu-makefile.md"
+    },
+    {
+      "id": "TASK-009",
+      "title": "Agrupar comandos Makefile por intenção (aliases/agregadores)",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "Makefile",
+      "acceptance": [
+        "comandos semelhantes agrupados",
+        "legados preservados",
+        "make help claro",
+        "pytest/docs-check ok"
+      ],
+      "evidence": [
+        "file: Makefile:1 (.PHONY inclui check)",
+        "file: Makefile:10-28 (Consulta/Status: help,status-show,status-open)",
+        "file: Makefile:34-37 (check bloqueante: lint+sot-check+test sequencial)",
+        "file: Makefile:147-158 (reports agrega report-only listados, best-effort)",
+        "file: Makefile:160-178 (Operação/Estado: status/status-check movidos; legados preservados)",
+        "file: docs/status/plans/TASK-009-agrupamento-comandos-makefile.md",
+        "cmd: make help (exit=0)",
+        "cmd: make -n check reports security status status-check (exit=0)",
+        "cmd: python3 -m pytest -q (331 passed, 3 subtests passed)",
+        "cmd: make docs-check (OK; snapshot+status sem drift)"
+      ],
+      "blocked_by": [],
+      "notes": "check (bloqueante) adicionado; status/status-check movidos para Operação/Estado; reports já cobria report-only listados; legados preservados; sem alterar scripts/CI/GUIA/ARCHITECTURE §5.3.",
+      "updated_at": "2026-12-10",
+      "plan_ref": "docs/status/plans/TASK-009-agrupamento-comandos-makefile.md"
+    },
+    {
+      "id": "TASK-010",
+      "title": "Fase B: alinhar canônico/alias no menu Makefile",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "Makefile + docs/status task/plan",
+      "acceptance": [
+        "help deixa claro canônico vs alias",
+        "alvos legados funcionam",
+        "audit usa naming canônico internamente",
+        "sem mudança em CI/hook/ARCHITECTURE §5.3",
+        "pytest/docs-check passam"
+      ],
+      "evidence": [
+        "file: Makefile:26 (status-open alias legado de status-show)",
+        "file: Makefile:40-47 (audit: bloqueantes+best-effort+subset report-only; chama sot-check canônico)",
+        "file: Makefile:98 (security: agregador primitivos best-effort)",
+        "file: Makefile:147 (reports: não inclui lint/test/sot-check; use check/audit)",
+        "file: Makefile:163-184 (Operação/Estado: state-snapshot primitivo; status canônico/docs-status legado; status-check canônico/docs-check legado)",
+        "file: docs/status/plans/TASK-010-fase-b-menu-makefile.md",
+        "cmd: make help (exit=0; canônico/alias explícitos)",
+        "cmd: make -n check audit security reports status status-check docs-status docs-check status-show status-open lint sot-check validate (exit=0; audit usa sot-check)",
+        "cmd: python3 -m pytest -q (331 passed, 3 subtests passed)",
+        "cmd: make docs-check (OK; snapshot+status sem drift)"
+      ],
+      "blocked_by": [],
+      "notes": "Fase B: menu Makefile alinha canônico/alias (descrições/ordem); audit usa sot-check; sem mudança de semântica/gates/CI/hook/ARCHITECTURE.",
+      "updated_at": "2026-12-11",
+      "plan_ref": "docs/status/plans/TASK-010-fase-b-menu-makefile.md"
+    },
+    {
+      "id": "TASK-011",
+      "title": "Fase C: sincronizar ARCHITECTURE §5.3 com canônicos/aliases Makefile",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "docs/ARCHITECTURE.md §5.3 (e refs mínimas necessárias) + docs/status task/plan",
+      "acceptance": [
+        "§5.3 reflete canônicos/aliases atuais sem mudar semântica de gates",
+        "CI/hook/Makefile inalterados",
+        "pytest/docs-check passam"
+      ],
+      "evidence": [
+        "file: docs/ARCHITECTURE.md:229-242 (matriz §5.3 + nota convenção menu canônicos/aliases)",
+        "file: docs/status/plans/TASK-011-fase-c-doc-architecture.md",
+        "cmd: python3 -m pytest -q | exit=0 | 331 passed, 3 subtests passed in 37.89s",
+        "cmd: make docs-check | exit=0 | [OK] snapshot sem drift / status sem drift",
+        "cmd: python3 scripts/validate-gates-matrix.py --root . --verbose | exit=0 | OK: matriz §5.3 consistente com Makefile/CI/pre-commit (checks B1)",
+        "cmd: rg -n \"Sem target dedicado|make validate\" docs/ARCHITECTURE.md | confirma SoT=make sot-check (canônico)/alias make validate; sem target dedicado permanece apenas para R12/R13 (real)"
+      ],
+      "blocked_by": [],
+      "notes": "Fase C documental: §5.3 sincronizado com canônicos/aliases do Makefile; sem mudança de semântica/bloqueio; CI/hook/Makefile inalterados.",
+      "updated_at": "2026-12-11",
+      "plan_ref": "docs/status/plans/TASK-011-fase-c-doc-architecture.md"
+    },
+    {
+      "id": "TASK-012",
+      "title": "F1+F2: política de retenção e archive worker para project-tasks",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "docs/status README/archive dirs + script archive + make targets + tests",
+      "acceptance": [
+        "política de retenção documentada",
+        "dirs archive criados",
+        "tasks-check disponível",
+        "archive worker dry-run/apply idempotente",
+        "testes/pytest/docs-check passam"
+      ],
+      "evidence": [
+        "file: docs/status/README.md (seção Retenção/arquivamento)",
+        "file: docs/status/archive/.gitkeep",
+        "file: docs/status/plans/archive/.gitkeep",
+        "file: scripts/archive-project-tasks.py",
+        "file: Makefile (tasks-check canônico, tasks-archive dry-run/APPLY=1, reports usa tasks-check)",
+        "file: tests/test_archive_project_tasks.py",
+        "cmd: python3 -m pytest -q tests/test_archive_project_tasks.py tests/test_validate_project_tasks.py | exit=0 | 14 passed",
+        "cmd: python3 -m pytest -q | exit=0 | 336 passed, 3 subtests passed",
+        "cmd: python3 scripts/archive-project-tasks.py --input docs/status/project-tasks.json --json | exit=0 | dry_run=true moved_tasks=[]",
+        "cmd: make docs-check | exit=0 | snapshot/status sem drift"
+      ],
+      "blocked_by": [],
+      "notes": "F1+F2 entregues: política retenção no README, archive dirs, tasks-check/tasks-archive no Makefile, script archive-project-tasks.py (dry-run/apply/idempotente), testes.",
+      "updated_at": "2026-12-11",
+      "plan_ref": "docs/status/plans/TASK-012-f1-f2-higiene-tarefas.md"
+    },
+    {
+      "id": "TASK-013",
+      "title": "Corrigir A1/A2/M1/M3 archive worker + row §5.3",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "scripts/archive-project-tasks.py + Makefile + .github/workflows/ci.yml + docs/ARCHITECTURE.md + tests + status",
+      "acceptance": [
+        "A1: apply falha com exit!=0 e sem estado parcial silencioso",
+        "A2: input validado antes de mutar/arquivar",
+        "M1: archived_at determinístico (sem date.today)",
+        "M3: tasks-check wired em CI report-only/docs-check fluxo",
+        "§5.3 tem row report-only para Operational snapshot/docs drift",
+        "pytest/docs-check passam"
+      ],
+      "evidence": [
+        "file: scripts/archive-project-tasks.py (A1/A2/M1: validação pré-mutação, exit 0/1/2, atomicidade JSONs-antes-de-mover-planos, --archived-at determinístico)",
+        "file: tests/test_archive_project_tasks.py (contrato inválido=>exit2 sem escrita; move fail=>exit1+issue; --archived-at; dry-run sem data atual)",
+        "file: .github/workflows/ci.yml (tasks-check no step report-only Operational snapshot/docs drift)",
+        "file: docs/ARCHITECTURE.md (§5.3 row report-only Operational snapshot/docs drift F3 + tasks-check)",
+        "cmd: python3 -m pytest -q tests/test_archive_project_tasks.py tests/test_validate_project_tasks.py tests/test_generate_operational_snapshot.py tests/test_render_operational_status.py (38 passed)",
+        "cmd: python3 -m pytest -q (335 passed, 3 subtests passed)",
+        "cmd: python3 scripts/archive-project-tasks.py --input docs/status/project-tasks.json --json (dry-run ok, moved_tasks=0, exit 0)",
+        "cmd: python3 scripts/validate-project-tasks.py --input docs/status/project-tasks.json --json (ok=true, issues=0)",
+        "cmd: make docs-check (OK snapshot sem drift; OK status sem drift)"
+      ],
+      "blocked_by": [],
+      "notes": "A1/A2/M1/M3 corrigidos; row §5.3 report-only adicionada (sem promoção a bloqueante). Residual: move de plano falho após JSONs persistidos => exit 1 reportado (não silencioso).",
+      "updated_at": "2026-12-11",
+      "plan_ref": "docs/status/plans/TASK-013-correcao-a1a2m1m3.md"
+    },
+    {
+      "id": "TASK-014",
+      "title": "Corrigir atomicidade/reconciliação do archive worker (residual A1)",
+      "status": "concluido",
+      "owner": "maintainer",
+      "scope": "scripts/archive-project-tasks.py + tests + docs/status README/plan se necessário",
+      "acceptance": [
+        "falha de escrita não causa duplicação silenciosa no rerun",
+        "ordem de escrita segura documentada/implementada",
+        "reconciliação simples para estado parcial conhecido",
+        "pytest/docs-check/tasks-check passam"
+      ],
+      "evidence": [
+        "file: scripts/archive-project-tasks.py (temp+promote archive+active antes de promover; promove archive primeiro; reconciliação por IDs já arquivados sem duplicar; reconcilia plan_ref source ausente/destino existente e órfão archive->plans; limpa temps em falha)",
+        "file: tests/test_archive_project_tasks.py (3 novos: rerun reconcilia archive já promovido+active pendente; dest existe/source ausente reconciliado; active promote failure => rerun sem duplicação)",
+        "cmd: python3 -m pytest -q tests/test_archive_project_tasks.py tests/test_validate_project_tasks.py | exit=0 | 20 passed",
+        "cmd: python3 -m pytest -q | exit=0 | 342 passed, 3 subtests passed",
+        "cmd: python3 scripts/archive-project-tasks.py --input docs/status/project-tasks.json --json | exit=0 | dry_run=true moved_tasks=[]",
+        "cmd: make docs-check | exit=0 | [OK] snapshot sem drift / status sem drift"
+      ],
+      "blocked_by": [],
+      "notes": "Residual A1 tratado: atomicidade temp+promote e reconciliação idempotente de rerun/planos.",
+      "updated_at": "2026-12-11",
+      "plan_ref": "docs/status/plans/TASK-014-atomicidade-reconciliacao-archive.md"
+    }
+  ]
+}
