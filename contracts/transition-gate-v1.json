@@ -1,0 +1,136 @@
+{
+  "schema_version": "transition-gate.v1",
+  "name": "Transition Gate Matrix v1 (S15/M2/V2-R4)",
+  "status": "draft-v2-f1",
+  "sot_refs": [
+    "references/fsm-orchestrator.md#2",
+    "contracts/fsm.v1.json"
+  ],
+  "rules": {
+    "outside_matrix": "exit_2",
+    "precondition_false": "exit_2",
+    "precondition_true": "exit_0",
+    "malformed_input": "exit_3"
+  },
+  "pairs_sot_count": 12,
+  "events_contract_count": 13,
+  "transitions": [
+    {
+      "event": "classify",
+      "from": "F_IN",
+      "to": "F_CTX",
+      "precondition_observable": "envelope.classe_autonomia in ['A','B','C'] AND envelope.objetivo present AND gate_class_c_blocked == false",
+      "allowed_effect": "criar/atualizar context_pack inicial; avançar para coleta de contexto",
+      "blocked_effect": "nenhuma transição; permanecer em F_IN ou bloquear conforme gate",
+      "exit_on_block": 2
+    },
+    {
+      "event": "block_class_c",
+      "from": "F_IN",
+      "to": "F_SYN",
+      "precondition_observable": "envelope.classe_autonomia == 'C' AND human_gate_required == true AND approval_explicit == false",
+      "allowed_effect": "sintetizar bloqueio Classe C com opções/impacto/rollback/evidência; sem side-effect irreversível",
+      "blocked_effect": "não executar ação Classe C; não concluir como done",
+      "exit_on_block": 2
+    },
+    {
+      "event": "clarify",
+      "from": "F_IN",
+      "to": "F_IN",
+      "precondition_observable": "ambiguity_critical == true OR missing_required_input == true; socratic_rounds < 2",
+      "allowed_effect": "formular perguntas socráticas curtas (máx 3 por rodada) e permanecer em F_IN",
+      "blocked_effect": "não avançar para F_CTX sem classificação mínima",
+      "exit_on_block": 2
+    },
+    {
+      "event": "plan",
+      "from": "F_CTX",
+      "to": "F_PLAN",
+      "precondition_observable": "context_pack exists AND p0_p2_preserved == true AND blocking_lacuna == false",
+      "allowed_effect": "gerar task_graph/estratégia/delegation_plan conforme complexidade",
+      "blocked_effect": "não planejar sobre contexto incompleto crítico",
+      "exit_on_block": 2
+    },
+    {
+      "event": "block_lacuna",
+      "from": "F_CTX",
+      "to": "F_SYN",
+      "precondition_observable": "blocking_lacuna == true OR evidence_critical_missing == true",
+      "allowed_effect": "sintetizar bloqueio com [LACUNA] nomeada e próxima ação verificável",
+      "blocked_effect": "não executar/delegar sem evidência crítica",
+      "exit_on_block": 2
+    },
+    {
+      "event": "route",
+      "from": "F_PLAN",
+      "to": "F_ROUTE",
+      "precondition_observable": "task_graph exists AND delegation_target_selected == true AND context_budget assigned",
+      "allowed_effect": "emitir dispatch_plan com tarefa/agente/prompt/evidência esperada",
+      "blocked_effect": "não despachar sem contrato mínimo",
+      "exit_on_block": 2
+    },
+    {
+      "event": "execute_local",
+      "from": "F_PLAN",
+      "to": "F_EXEC",
+      "precondition_observable": "execution_local_permitted == true AND gate_class_c_blocked == false AND delegation_not_required == true",
+      "allowed_effect": "executar ação local permitida com rastreabilidade",
+      "blocked_effect": "não executar localmente quando delegação/gate exigir outro caminho",
+      "exit_on_block": 2
+    },
+    {
+      "event": "dispatch",
+      "from": "F_ROUTE",
+      "to": "F_EXEC",
+      "precondition_observable": "dispatch_plan exists AND agent_selected == true AND expected_evidence declared",
+      "allowed_effect": "invocar subagente/ação despachada; registrar exec_result bruto",
+      "blocked_effect": "não invocar sem dispatch_plan válido",
+      "exit_on_block": 2
+    },
+    {
+      "event": "validate",
+      "from": "F_EXEC",
+      "to": "F_VAL",
+      "precondition_observable": "exec_result exists OR timeout == true",
+      "allowed_effect": "avaliar R1-R11, guardas G-H*, contadores e evidência",
+      "blocked_effect": "não sintetizar done sem validação",
+      "exit_on_block": 2
+    },
+    {
+      "event": "redelegate_r11",
+      "from": "F_VAL",
+      "to": "F_ROUTE",
+      "precondition_observable": "summary_invalid_r1_r10 == true AND redelegacao_resumo_invalido < 1 AND episode_budget_available == true",
+      "allowed_effect": "redelegar 1x o mesmo dispatch pedindo correção do resumo",
+      "blocked_effect": "não redelegar infinitamente; escalar ao persistir",
+      "exit_on_block": 2
+    },
+    {
+      "event": "replan",
+      "from": "F_VAL",
+      "to": "F_PLAN",
+      "precondition_observable": "validation_decision.decisao == 'replanejar' AND replan_possible == true AND episode_budget_available == true",
+      "allowed_effect": "ajustar task_graph/estratégia com hipótese/evidência distinta",
+      "blocked_effect": "não repetir mesmo plano sem mudança material",
+      "exit_on_block": 2
+    },
+    {
+      "event": "synthesize",
+      "from": "F_VAL",
+      "to": "F_SYN",
+      "precondition_observable": "validation_decision.decisao in ['aceitar','escalar','bloquear'] OR motivo_fechamento == 'fechado_por_orcamento'",
+      "allowed_effect": "produzir resposta_final com status/evidência/riscos/próxima ação; pode ser done/blocked/partial conforme evidência",
+      "blocked_effect": "não sintetizar conclusão inconsistente com validação/gates",
+      "exit_on_block": 2
+    },
+    {
+      "event": "accept",
+      "from": "F_VAL",
+      "to": "F_SYN",
+      "precondition_observable": "validation_decision.decisao == 'aceitar' AND evidence_sufficient == true AND human_gate_required == false",
+      "allowed_effect": "sintetizar aceite técnico/local com evidência verificável; não implica aprovação Classe C/PO",
+      "blocked_effect": "não aceitar sem evidência ou quando gate humano pendente",
+      "exit_on_block": 2
+    }
+  ]
+}

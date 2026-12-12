@@ -1,0 +1,247 @@
+{
+  "schema_version": "baseline-f0.v1",
+  "phase": "F0",
+  "plan_ref": {
+    "plan": "workspace/PLANO-EXPANSAO-GATES-V2.md",
+    "plan_sha256": "3dcf53f9d0c1e334624dfe2fa3d8cb61295eefd8e71ef6ab04596277099d6aa0",
+    "master_merge_commit": "81d4aa37b818029f8c9041c32fbf4feca6893c16",
+    "pr": 24
+  },
+  "generated_at": "2026-12-12T14:52:34-03:00",
+  "environment_fingerprint": {
+    "os": "Linux Dev-Lucinei 7.0.0-44-generic #44~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Tue Nov 10 20:33:11 UTC 2 x86_64 GNU/Linux",
+    "python": "Python 3.12.3",
+    "machine": {
+      "cpu": "Intel(R) Xeon(R) CPU E5-2650 v4 @ 2.20GHz",
+      "cpus": 24,
+      "threads_per_core": 2,
+      "cores_per_socket": 12,
+      "sockets": 1,
+      "arch": "x86_64"
+    },
+    "memory_total": "15Gi",
+    "ci": "local (no CI runner; GitHub Actions checks observed separately: p0-contracts/secret-scan)",
+    "cwd_profile": "<REPO> (/home/lucinei/projetos/opencode-orchestrator clean detached worktree at approved commit)"
+  },
+  "commit_sha": "81d4aa37b818029f8c9041c32fbf4feca6893c16",
+  "scope": "Fase F0 baseline (Plano v2 §3/M10/V2-R7). Medição local em worktree limpo no commit aprovado; sem gates novos implementados; sem alterações em scripts congelados PR #23.",
+  "commands": [
+    {
+      "name": "pytest_full",
+      "command": "python3 -m pytest -q",
+      "cwd": "<REPO>",
+      "n": 3
+    },
+    {
+      "name": "validate_harness",
+      "command": "make validate-harness",
+      "cwd": "<REPO>",
+      "n": 5
+    },
+    {
+      "name": "plan_gate_tests",
+      "command": "python3 -m pytest -q tests/test_enforce_external_send_gates.py -k plan_gate",
+      "cwd": "<REPO>",
+      "n": 5
+    }
+  ],
+  "n_minimum": 3,
+  "latency_definition": {
+    "metric": "wall-clock milliseconds per command invocation (perf_counter)",
+    "p50": "median of N runs",
+    "p95": "sorted(latencies)[ceil(0.95*N)-1] (nearest-rank within sample; N>=3)",
+    "compare_only_same_profile": true,
+    "profile_key": [
+      "os",
+      "python",
+      "machine.cpu",
+      "commit_sha_base_major? no: use same commit/profile class; prefer same machine+python+OS"
+    ]
+  },
+  "tolerance": {
+    "x_percent": 20,
+    "rule": "p95_atual <= p95_baseline * 1.20 for same profile/scope/command",
+    "regression_exit_code": 2,
+    "note": "Regressão em perfil igual ou tolerância excedida => exit 2 (plano §3/F0, M10/V2-R7)."
+  },
+  "measurements": [
+    {
+      "name": "pytest_full",
+      "command": "python3 -m pytest -q 2>&1 | tail -2",
+      "cwd": "<REPO>",
+      "n": 3,
+      "runs": [
+        {
+          "n": 1,
+          "exit_code": 0,
+          "latency_ms": 55081.47,
+          "output_tail_norm": ".....................                                                    [100%]\n522 passed, 3 subtests passed in <TIME>s"
+        },
+        {
+          "n": 2,
+          "exit_code": 0,
+          "latency_ms": 52803.14,
+          "output_tail_norm": ".....................                                                    [100%]\n522 passed, 3 subtests passed in <TIME>s"
+        },
+        {
+          "n": 3,
+          "exit_code": 0,
+          "latency_ms": 53606.2,
+          "output_tail_norm": ".....................                                                    [100%]\n522 passed, 3 subtests passed in <TIME>s"
+        }
+      ],
+      "exit_codes": [
+        0,
+        0,
+        0
+      ],
+      "latency_ms": {
+        "min": 52803.14,
+        "p50": 53606.2,
+        "p95": 55081.47,
+        "max": 55081.47
+      },
+      "golden_output_normalized": ".....................                                                    [100%]\n522 passed, 3 subtests passed in <TIME>s"
+    },
+    {
+      "name": "validate_harness",
+      "command": "make validate-harness 2>&1 | tail -2",
+      "cwd": "<REPO>",
+      "n": 5,
+      "runs": [
+        {
+          "n": 1,
+          "exit_code": 0,
+          "latency_ms": 10813.66,
+          "output_tail_norm": "........................................................                 [100%]\n56 passed in <TIME>s"
+        },
+        {
+          "n": 2,
+          "exit_code": 0,
+          "latency_ms": 10853.64,
+          "output_tail_norm": "........................................................                 [100%]\n56 passed in <TIME>s"
+        },
+        {
+          "n": 3,
+          "exit_code": 0,
+          "latency_ms": 10610.94,
+          "output_tail_norm": "........................................................                 [100%]\n56 passed in <TIME>s"
+        },
+        {
+          "n": 4,
+          "exit_code": 0,
+          "latency_ms": 10832.69,
+          "output_tail_norm": "........................................................                 [100%]\n56 passed in <TIME>s"
+        },
+        {
+          "n": 5,
+          "exit_code": 0,
+          "latency_ms": 10803.11,
+          "output_tail_norm": "........................................................                 [100%]\n56 passed in <TIME>s"
+        }
+      ],
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "latency_ms": {
+        "min": 10610.94,
+        "p50": 10813.66,
+        "p95": 10853.64,
+        "max": 10853.64
+      },
+      "golden_output_normalized": "........................................................                 [100%]\n56 passed in <TIME>s"
+    },
+    {
+      "name": "plan_gate_tests",
+      "command": "python3 -m pytest -q tests/test_enforce_external_send_gates.py -k plan_gate 2>&1 | tail -2",
+      "cwd": "<REPO>",
+      "n": 5,
+      "runs": [
+        {
+          "n": 1,
+          "exit_code": 0,
+          "latency_ms": 1886.47,
+          "output_tail_norm": "............                                                             [100%]\n12 passed, 33 deselected in <TIME>s"
+        },
+        {
+          "n": 2,
+          "exit_code": 0,
+          "latency_ms": 1909.16,
+          "output_tail_norm": "............                                                             [100%]\n12 passed, 33 deselected in <TIME>s"
+        },
+        {
+          "n": 3,
+          "exit_code": 0,
+          "latency_ms": 1891.46,
+          "output_tail_norm": "............                                                             [100%]\n12 passed, 33 deselected in <TIME>s"
+        },
+        {
+          "n": 4,
+          "exit_code": 0,
+          "latency_ms": 1913.3,
+          "output_tail_norm": "............                                                             [100%]\n12 passed, 33 deselected in <TIME>s"
+        },
+        {
+          "n": 5,
+          "exit_code": 0,
+          "latency_ms": 1911.11,
+          "output_tail_norm": "............                                                             [100%]\n12 passed, 33 deselected in <TIME>s"
+        }
+      ],
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "latency_ms": {
+        "min": 1886.47,
+        "p50": 1909.16,
+        "p95": 1913.3,
+        "max": 1913.3
+      },
+      "golden_output_normalized": "............                                                             [100%]\n12 passed, 33 deselected in <TIME>s"
+    }
+  ],
+  "golden_outputs_normalized": {
+    "enforce_external_send_gates_help_head": "usage: enforce-external-send-gates.py [-h] [--telemetry-log TELEMETRY_LOG]\n                                      {preflight,hash,approval,plan-gate,fingerprint,bundle,retry-guard}\n                                      ...\n\nEnforcement local (Degrau B) para gates de envio externo. Valida apenas\nartefatos locais; nunca navega nem executa browse.\n\npositional arguments:\n  {preflight,hash,approval,plan-gate,fingerprint,bundle,retry-guard}\n    preflight           Valida artefato de preflight (connected:true +\n                        freshness).\n    hash                Valida SHA-256 do pacote contra hash aprovado (match",
+    "enforce_plan_gate_help_head": "usage: enforce-external-send-gates.py plan-gate [-h] --record RECORD\n                                                [--required-scope REQUIRED_SCOPE]\n                                                [--now NOW]\n                                                [--max-age-seconds MAX_AGE_SECONDS]\n\noptions:\n  -h, --help            show this help message and exit\n  --record RECORD\n  --required-scope REQUIRED_SCOPE\n  --now NOW\n  --max-age-seconds MAX_AGE_SECONDS",
+    "validate_fsm_contract_help_head": "usage: validate-fsm-contract.py [-h] [--contract CONTRACT] [--schema SCHEMA]\n                                [--fsm-sot FSM_SOT] [--budget-sot BUDGET_SOT]\n\nValida paridade contrato FSM (executável) x schema x SoT textual. Escopo (S3\nanti-drift, report-only no wiring): - valida contracts/fsm.v1.json contra\nschemas/fsm.v1.schema.json (validador estrutural mínimo, stdlib-only, sem\njsonschema externo). - compara contrato vs SoT (references/fsm-\norchestrator.md): 7 estados, ids de transições (from,event,to), guardas\nG-H1..G-H10, precedência P0..P5, contadores D4 (nomes + limites declarados) e\nP9 (max, warning_threshold). - compara budgets C0-C6 / effective_cap_tokens\ncom references/orcamento-contexto-adaptativo.md (âncoras estáveis). Exit: 0\nok; 1 drift/falha; 2 uso/arquivo ausente/erro de leitura. Âncoras ausentes",
+    "validate_fsm_guards_help_head": "usage: validate-fsm-guards.py [-h] --input INPUT [--pretty]\n\nValida guardas/contadores FSM mínimos (S4).\n\noptions:\n  -h, --help     show this help message and exit\n  --input INPUT  Arquivo JSON ou '-' para stdin\n  --pretty       JSON indentado",
+    "normalization_rules": [
+      "replace repo absolute path with <REPO>",
+      "replace elapsed-time tokens with <TIME>s/<SEC>s",
+      "replace /tmp/* with <TMP>",
+      "replace ISO timestamps with <TS>",
+      "replace pid=<n> with pid=<PID>"
+    ]
+  },
+  "validate_fsm_report_only": {
+    "status": "report-only",
+    "evidence": {
+      "makefile_targets": [
+        "validate-fsm-guards (report-only)",
+        "validate-fsm-contract (report-only)"
+      ],
+      "make_audit_behavior": "make audit invokes validate-fsm-guards with '|| echo [AVISO] ... (report-only; não bloqueia audit)' (Makefile L65-L66,L173)",
+      "precommit_check_blocking": false,
+      "note": "validate-fsm-* permanece report-only em audit/reports (não check/precommit) até promoção M8 (V2-R7)."
+    }
+  },
+  "frozen_scripts_pr23": {
+    "scripts/enforce-external-send-gates.py": "b1d21ba6c1c0dcbda8e14bcec0e42e7821ebe16cca6ff96a98042b50463890b1",
+    "scripts/external_send_harness.py": "d1b770c95ff338673d4d97e66a4977b7becceb43050591cc68f18c90ff59594c",
+    "touched_by_f0": false
+  },
+  "notes": [
+    "F0 é medição/registro; nenhum gate novo implementado.",
+    "Comparar apenas mesmo perfil (OS/Python/máquina/escopo/comando).",
+    "validate-fsm-* report-only em audit/reports; não bloquear check/precommit antes de promoção M8.",
+    "Lacunas preservadas: [LACUNA runtime], L-BL008-01 (cap contexto 8192 vs 16384)."
+  ]
+}

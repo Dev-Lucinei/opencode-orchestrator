@@ -1,0 +1,67 @@
+{
+  "schema_version": "gate-result.v1",
+  "name": "Gate Result v1 (M4/S16/V2-R6)",
+  "status": "draft-v2-f1",
+  "sot_refs": [
+    "references/fsm-orchestrator.md",
+    "workspace/PLANO-EXPANSAO-GATES-V2.md#M4",
+    "workspace/PLANO-EXPANSAO-GATES-V2.md#S16"
+  ],
+  "exit_codes": {
+    "0": "pass",
+    "2": "blocked_violation",
+    "3": "usage_malformed_internal_error"
+  },
+  "exit_code_rule": "exit 3 never means PASS; exit 3 must not authorize side-effect or blind retry",
+  "canonical_fields": {
+    "event_id": {"type": "string", "required": true, "desc": "ID único do evento/avaliação"},
+    "ts": {"type": "string", "required": true, "desc": "Timestamp ISO-8601 ou valor fixo via --now", "aliases": ["clock", "timestamp"]},
+    "run_id": {"type": "string", "required": true, "desc": "ID da execução/harness run (correlação M3)"},
+    "episode_id": {"type": "string", "required": true, "desc": "ID do episódio FSM (correlação M3)"},
+    "scope_key": {"type": "string", "required": true, "desc": "Chave de escopo lógico"},
+    "gate_name": {"type": "string", "required": true, "desc": "Nome canônico do gate"},
+    "mode": {"type": "string", "required": true, "enum": ["report-only", "enforcing", "disabled"], "desc": "Modo do gate"},
+    "decision": {"type": "string", "required": true, "enum": ["pass", "blocked", "error"], "desc": "Decisão canônica"},
+    "exit_code": {"type": "integer", "required": true, "enum": [0, 2, 3], "desc": "Exit code canônico"},
+    "reason_code": {"type": "string", "required": true, "desc": "Código de razão estável"},
+    "hash": {"type": "string", "required": false, "desc": "Hash SHA-256 do payload canônico (perfil hashiado)", "aliases": ["payload_hash"]},
+    "prev_hash": {"type": "string", "required": false, "desc": "Hash anterior para cadeia (perfil hashiado/append-only)"}
+  },
+  "alias_map": {
+    "clock": "ts",
+    "timestamp": "ts",
+    "payload_hash": "hash",
+    "gate": "gate_name",
+    "result": "decision",
+    "status": "decision"
+  },
+  "profiles": {
+    "flat": {
+      "required": ["event_id", "ts", "run_id", "episode_id", "scope_key", "gate_name", "mode", "decision", "exit_code", "reason_code"],
+      "optional": ["hash", "prev_hash"]
+    },
+    "hashed": {
+      "required": ["event_id", "ts", "run_id", "episode_id", "scope_key", "gate_name", "mode", "decision", "exit_code", "reason_code", "hash"],
+      "optional": ["prev_hash"]
+    }
+  },
+  "canonical_serialization": {
+    "format": "json",
+    "encoding": "utf-8",
+    "key_order": "lexicographic",
+    "separators": [",", ":"],
+    "newline": "lf",
+    "trailing_newline": false,
+    "notes": "Para hashing/replay: normalizar aliases->campos canônicos, ordenar chaves lexicograficamente, JSON compacto UTF-8, sem campos voláteis fora do envelope fixado; usar --now para fixar ts."
+  },
+  "replay": {
+    "fixed_inputs_required": ["--now", "input payload"],
+    "hash_algorithm": "sha256",
+    "hash_scope": "canonical_payload_without_hash_prev_hash_unless_explicit"
+  },
+  "decision_exit_mapping": [
+    {"decision": "pass", "exit_code": 0},
+    {"decision": "blocked", "exit_code": 2},
+    {"decision": "error", "exit_code": 3}
+  ]
+}
