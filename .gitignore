@@ -53,6 +53,9 @@ pip-wheel-metadata/
 # Artefatos de sistema operacional/editor
 .DS_Store
 
+# Telemetria local de gates (gerada em runtime; não versionar)
+.opencode/audit/
+
 # Backups e temporários locais
 *.bak*
 *.sqlite*
