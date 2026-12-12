@@ -1,4 +1,4 @@
-.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report s3-baseline validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run validate-routing-catalog validate-routing-catalog-strict validate-routing-event state-snapshot docs-status docs-check status-show status-open status status-check test sot-check sot-update reports validate-project-tasks tasks-check tasks-archive check deterministic validate-fsm-contract validate-deterministic
+.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-external-gates validate-harness validate-s3-report s3-baseline validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run validate-routing-catalog validate-routing-catalog-strict validate-routing-event state-snapshot docs-status docs-check status-show status-open status status-check test sot-check sot-update reports validate-project-tasks tasks-check tasks-archive check deterministic validate-fsm-contract validate-deterministic
 
 PYTHON ?= python3
 LINT_SCRIPT := scripts/lint_prompts.py
@@ -114,6 +114,14 @@ validate-contracts: ## Validar contratos DP-4/A-013 — executa pytest dos valid
 
 validate-gates: ## Validar matriz de gates — detecta drift §5.3 vs automações [report-only]
 	$(PYTHON) scripts/validate-gates-matrix.py --root . --verbose
+
+validate-external-gates: ## Validar gates de envio externo (RC-A..D) — py_compile + pytest do enforcer [bloqueante]
+	$(PYTHON) -m py_compile scripts/enforce-external-send-gates.py
+	$(PYTHON) -m pytest -q tests/test_enforce_external_send_gates.py
+
+validate-harness: ## Validar harness B mínima (FSM+hash-chain+gates) — py_compile + pytest harness+enforcer [bloqueante]
+	$(PYTHON) -m py_compile scripts/external_send_harness.py scripts/enforce-external-send-gates.py
+	$(PYTHON) -m pytest -q tests/test_external_send_harness.py tests/test_enforce_external_send_gates.py
 
 validate-s3-report: ## Gerar relatório S3 — mede corpus/payload real [report-only]
 	$(PYTHON) scripts/validate-s3-corpus-report.py --json
