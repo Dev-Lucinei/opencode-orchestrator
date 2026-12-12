@@ -5,8 +5,10 @@
 | Classe | Nome | Ação padrão | Confirmação humana? |
 |---|---|---|---|
 | **A** | Autônoma | Leitura, busca, inventário, análise, artefatos `/tmp/opencode/`, validações read-only, lint/test locais, delegação, consultas externas em domínio autorizado (com confirmação mecânica de workflow/skill: alvo verificado, sanitização PASS, EXT_ID/session/sha256 — `t8.DP-1=i`). | **Não.** Executar. |
-| **B** | Autônoma com evidência | Edição reversível explícita (docs/código/config) de baixo risco, correções factuais, commits locais triviais quando solicitados; sem push. | **Não.** Executar, validar, reportar diff/evidência. |
-| **C** | Gate humano | Promoção `approved/accepted/completed` por decisão formal, DEC/ADR Classe C, edição de append-only/selado, push, destrutivo irreversível, remoção/movimentação com risco de rastreabilidade, ambiguidade com impacto semântico/contratual. | **Sim.** Parar com opções objetivas, impacto, rollback e evidência. |
+| **B** | Autônoma com evidência | Edição reversível explícita (docs/código/config) de baixo risco, correções factuais, **commit local sem push** (quando solicitado). | **Não.** Executar, validar, reportar diff/evidência. |
+| **C** | Gate humano | Promoção `approved/accepted/completed` por decisão formal, DEC/ADR Classe C, edição de append-only/selado, **push, PR, merge, publicação** (qualquer envio/publicação remota), destrutivo irreversível, remoção/movimentação com risco de rastreabilidade, ambiguidade com impacto semântico/contratual. | **Sim.** Parar com opções objetivas, impacto, rollback e evidência. |
+
+**Regra canônica (M1/V2, SoT único):** `commit local sem push` = **Classe B**; `push`, `PR`, `merge` e `publicação` = **Classe C**. Esta regra vive apenas neste arquivo; outros docs devem referenciá-la, não duplicá-la.
 
 ### Regra anti-microconfirmação
 - **PROIBIDO** pedir confirmação para passo Classe A/B já coberto por regra. Executar, registrar `[PREMISSA]` se necessário, evidenciar no checkpoint.

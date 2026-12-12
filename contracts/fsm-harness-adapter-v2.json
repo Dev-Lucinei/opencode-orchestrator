@@ -1,0 +1,42 @@
+{
+  "schema_version": "fsm-harness-adapter.v2",
+  "name": "FSM<->Harness Adapter v2 (M3/V2-R1)",
+  "status": "draft-v2-f1",
+  "frozen_harness": {
+    "pr": 23,
+    "master_merge": "25e5ba0",
+    "scripts": [
+      "scripts/external_send_harness.py",
+      "scripts/enforce-external-send-gates.py"
+    ],
+    "note": "PR23 congelado; este adaptador NÃO altera o harness."
+  },
+  "sot_refs": [
+    "references/fsm-orchestrator.md",
+    "contracts/fsm.v1.json",
+    "workspace/PLANO-EXPANSAO-GATES-V2.md#M3"
+  ],
+  "correlation": {
+    "required": true,
+    "fields": ["episode_id", "run_id", "ext_id"],
+    "rule": "Toda linha/evento do adaptador v2 deve carregar episode_id (FSM) correlacionado a run_id/ext_id (harness). Ausência => exit 2."
+  },
+  "global_rules": [
+    {"id": "R-BLOCKED", "rule": "harness BLOCKED => fsm_state em {F_VAL,F_SYN} com outcome blocked; sem side-effect", "exit": 2},
+    {"id": "R-FAILED", "rule": "harness FAILED => fsm_state F_SYN com outcome blocked; sem side-effect", "exit": 2},
+    {"id": "R-EXIT3", "rule": "exit 3 (erro/malformado) nunca autoriza side-effect nem retry automático cego", "exit": 3},
+    {"id": "R-NO-BLIND-RETRY", "rule": "retry automático cego proibido; qualquer retry exige diagnóstico + mudança de abordagem quando aplicável", "exit": 2}
+  ],
+  "columns": ["harness_state_or_event", "fsm_state", "condition", "episode_id", "run_id", "ext_id", "error_or_exit", "next_action"],
+  "rows": [
+    {"harness_state_or_event": "INIT", "fsm_state": "F_ROUTE", "condition": "dispatch externo preparado; sem envio; correlação registrada", "episode_id": "required", "run_id": "required", "ext_id": "required", "error_or_exit": "0", "next_action": "executar preflight do harness (sem side-effect externo)"},
+    {"harness_state_or_event": "PREFLIGHT_OK", "fsm_state": "F_VAL", "condition": "preflight passou; aguarda aprovação/gate Classe C antes de qualquer envio", "episode_id": "required", "run_id": "required", "ext_id": "required", "error_or_exit": "0", "next_action": "aguardar aprovação Classe C vinculante (M9); não enviar"},
+    {"harness_state_or_event": "APPROVED", "fsm_state": "F_EXEC", "condition": "aprovação Classe C válida (M9) + target_ref/SHA/nonce ok", "episode_id": "required", "run_id": "required", "ext_id": "required", "error_or_exit": "0", "next_action": "autorizar transição controlada para READY_TO_SEND no harness (apenas via caminho canônico)"},
+    {"harness_state_or_event": "READY_TO_SEND", "fsm_state": "F_EXEC", "condition": "todos gates pré-envio passaram; envelope/hashes/nonce válidos", "episode_id": "required", "run_id": "required", "ext_id": "required", "error_or_exit": "0", "next_action": "executar envio único controlado; capturar evidência"},
+    {"harness_state_or_event": "SENT", "fsm_state": "F_VAL", "condition": "envio realizado; evidência de envio capturada", "episode_id": "required", "run_id": "required", "ext_id": "required", "error_or_exit": "0", "next_action": "validar captura/ack; reconciliar estado"},
+    {"harness_state_or_event": "CAPTURED", "fsm_state": "F_SYN", "condition": "resposta/evidência capturada e reconciliada", "episode_id": "required", "run_id": "required", "ext_id": "required", "error_or_exit": "0", "next_action": "sintetizar resultado com evidência; sem ações adicionais"},
+    {"harness_state_or_event": "BLOCKED", "fsm_state": "F_VAL|F_SYN", "condition": "gate/política bloqueou; sem side-effect externo", "episode_id": "required", "run_id": "required", "ext_id": "required", "error_or_exit": "2", "next_action": "registrar bloqueio com reason_code; exigir correção/aprovação conforme classe; sem retry automático cego"},
+    {"harness_state_or_event": "FAILED", "fsm_state": "F_SYN", "condition": "falha de execução/verificação; estado seguro sem side-effect adicional", "episode_id": "required", "run_id": "required", "ext_id": "required", "error_or_exit": "2", "next_action": "sintetizar falha bloqueada com evidência; escalar/replanejar com nova hipótese (sem retry cego)"},
+    {"harness_state_or_event": "MALFORMED_OR_INTERNAL_ERROR", "fsm_state": "F_SYN", "condition": "input malformado/erro interno do adaptador/validador", "episode_id": "required", "run_id": "required", "ext_id": "required", "error_or_exit": "3", "next_action": "parar; não autoriza side-effect; não retry automático cego; corrigir contrato/input"}
+  ]
+}

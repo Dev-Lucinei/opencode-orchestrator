@@ -1,0 +1,56 @@
+{
+  "schema_version": "counter-store.v1",
+  "name": "Counter Store Spec v1 (S14/V2-R6)",
+  "status": "draft-v2-f1",
+  "sot_refs": [
+    "references/fsm-orchestrator.md#3.1",
+    "workspace/PLANO-EXPANSAO-GATES-V2.md#S14"
+  ],
+  "storage": {
+    "type": "append_only_jsonl",
+    "encoding": "utf-8",
+    "line_format": "one JSON object per line",
+    "canonical_serialization": {
+      "key_order": "lexicographic",
+      "separators": [",", ":"],
+      "encoding": "utf-8"
+    }
+  },
+  "keys": {
+    "required": ["episode_id", "scope_key", "counter_name"],
+    "optional": ["dispatch_id"],
+    "note": "dispatch_id obrigatório quando aplicável (retry/redelegação por dispatch)."
+  },
+  "event_schema": {
+    "required_fields": ["schema_version", "event_id", "ts", "episode_id", "scope_key", "counter_name", "op", "outcome", "exit_code"],
+    "optional_fields": ["dispatch_id", "reason_code", "evidence_ref", "value_delta"],
+    "field_rules": {
+      "schema_version": {"const": "counter-store.v1"},
+      "event_id": {"type": "string", "minLength": 1},
+      "ts": {"type": "string", "minLength": 1},
+      "episode_id": {"type": "string", "minLength": 1},
+      "scope_key": {"type": "string", "minLength": 1},
+      "counter_name": {"type": "string", "minLength": 1},
+      "dispatch_id": {"type": "string"},
+      "op": {"type": "string", "enum": ["increment", "observe"]},
+      "outcome": {"type": "string", "enum": ["success", "failure", "error"]},
+      "exit_code": {"type": "integer", "enum": [0, 2, 3]},
+      "value_delta": {"type": "integer", "enum": [0, 1]}
+    }
+  },
+  "semantics": {
+    "increment_only_on_counted_event": true,
+    "exit3_or_internal_error_counts_as_success": false,
+    "exit3_or_internal_error_resets_counter": false,
+    "exhaustion_applies_declared_action": true,
+    "replay_must_reproduce_same_state_hash": true
+  },
+  "declared_actions": {
+    "retry_flaky_ambiente": {"max_total": 4, "on_exhaustion": "blocked_or_partial_with_diagnosis"},
+    "falha_logica_correcao": {"max_before_psio": 1, "on_exhaustion": "psio_then_decision"},
+    "psio_ativacao": {"max_per_episode": 1, "on_exhaustion": "blocked_lacuna_or_escalate"},
+    "skill_ativacao": {"max_per_episode": 1, "on_exhaustion": "block_repeat_same_episode"},
+    "redelegacao_resumo_invalido": {"max": 1, "on_exhaustion": "escalate_user_with_contract_evidence"},
+    "reconciliacao_gestores": {"max_cycles": 1, "on_exhaustion": "follow_p4_p5_or_escalate"}
+  }
+}
