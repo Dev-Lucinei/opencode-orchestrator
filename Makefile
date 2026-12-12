@@ -1,4 +1,4 @@
-.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report s3-baseline validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run validate-routing-catalog validate-routing-catalog-strict validate-routing-event state-snapshot docs-status docs-check status-show status-open status status-check test sot-check sot-update reports validate-project-tasks tasks-check tasks-archive check
+.PHONY: help lint shellcheck secrets validate update audit precommit validate-contracts validate-gates validate-s3-report s3-baseline validate-fsm-guards validate-event-log validate-ext-registry event-append-dry-run validate-routing-catalog validate-routing-catalog-strict validate-routing-event state-snapshot docs-status docs-check status-show status-open status status-check test sot-check sot-update reports validate-project-tasks tasks-check tasks-archive check deterministic validate-fsm-contract validate-deterministic
 
 PYTHON ?= python3
 LINT_SCRIPT := scripts/lint_prompts.py
@@ -74,6 +74,12 @@ audit: ## Rodar auditoria local — bloqueantes + best-effort + subset report-on
 	@echo "==> event-append-dry-run (report-only, best effort; nao bloqueia audit)"
 	@$(MAKE) --no-print-directory event-append-dry-run || echo "[AVISO] event-append-dry-run falhou (report-only; não bloqueia audit)"
 	@echo ""
+	@echo "==> deterministic (report-only, best effort; nao bloqueia audit)"
+	@$(MAKE) --no-print-directory deterministic || echo "[AVISO] deterministic falhou (report-only; não bloqueia audit)"
+	@echo ""
+	@echo "==> validate-deterministic (report-only, best effort; nao bloqueia audit)"
+	@$(MAKE) --no-print-directory validate-deterministic || echo "[AVISO] validate-deterministic falhou (report-only; não bloqueia audit)"
+	@echo ""
 	@echo "[OK] audit concluido (ver avisos acima se alguma ferramenta faltou)."
 
 ##@ Segurança
@@ -135,6 +141,16 @@ validate-routing-catalog: ## Validar catálogo de roteamento — checa amostra p
 
 validate-routing-catalog-strict: ## Validar catálogo de roteamento strict — calibração local com exit em issues [report-only]
 	$(PYTHON) scripts/validate-routing-catalog.py --input docs/routing-catalog-sample.proposta.json --strict-exit --json
+
+deterministic: ## Roda testes do executor determinístico FSM (report-only; não bloqueia audit/CI)
+	$(PYTHON) scripts/deterministic/run_tests.py
+
+validate-fsm-contract: ## Valida contrato FSM vs schema+SoT (S3 anti-drift, report-only)
+	$(PYTHON) scripts/validate-fsm-contract.py --contract contracts/fsm.v1.json --schema schemas/fsm.v1.schema.json --fsm-sot references/fsm-orchestrator.md --budget-sot references/orcamento-contexto-adaptativo.md
+
+validate-deterministic: ## Valida contrato FSM + smoke do CLI do executor (report-only; não bloqueia audit/CI)
+	$(PYTHON) scripts/validate-fsm-contract.py --contract contracts/fsm.v1.json --schema schemas/fsm.v1.schema.json --fsm-sot references/fsm-orchestrator.md --budget-sot references/orcamento-contexto-adaptativo.md
+	$(PYTHON) scripts/deterministic/fsm_cli.py --event classify --state F_IN --ctx '{"evidence_status": "current"}'
 
 validate-routing-event: ## Validar evento de roteamento — checa payload de amostra [report-only]
 	@echo '{"schema_version":"routing-event.v1","ts":"2026-12-08T00:00:00Z","etapa_fsm":"F_ROUTE","capability_id":"sample","decisao":"usou","gatilho_avaliado":"amostra","motivo":"smoke report-only","evidencia_ref":"[LACUNA]"}' | $(PYTHON) scripts/validate-routing-event.py --input - --json

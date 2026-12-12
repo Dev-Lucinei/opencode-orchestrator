@@ -20,15 +20,24 @@ Formato do artifact (JSON)::
           "id": 123,
           "created_at": "2026-12-05T12:00:00Z",
           "steps": [
-            {"name": "S3 corpus report (report-only)", "conclusion": "success"}
+            {
+              "name": "S3 corpus report (report-only)",
+              "conclusion": "success",
+              "outcome": "success"
+            }
           ]
         }
       ]
     }
 
 `conclusion` segue o vocabulário do GitHub Actions
-(`success|failure|skipped|cancelled|...`). Apenas `success` conta como
-sucesso; qualquer outro valor quebra a sequência de sucessos.
+(`success|failure|skipped|cancelled|...`). `outcome` (opcional; presente em
+artifacts recentes) registra o resultado do step antes de
+`continue-on-error`. Regra de veredito: um step conta como **falha** se
+`outcome == "failure"` OU `conclusion == "failure"`; conta como **sucesso**
+apenas quando `conclusion == "success"` e `outcome` (quando presente) não é
+`failure`. Artifacts antigos sem `outcome` continuam válidos
+(compatibilidade).
 
 Modos:
   --artifact PATH      (principal) lê o artifact JSON do disco.
@@ -65,6 +74,7 @@ GATES = [
     "Gates matrix anti-drift (report-only)",
     "S3 corpus report (report-only)",
     "Validators wiring (report-only)",
+    "Deterministic FSM (report-only)",
 ]
 
 DEFAULT_MIN_RUNS = 10
@@ -117,22 +127,38 @@ def validate_artifact(data: object) -> list[dict]:
     return runs
 
 
-def _step_conclusion(run: dict, gate: str) -> str | None:
-    """Conclusão do step `gate` no run, ou None se o step não estiver presente."""
+def _step_status(run: dict, gate: str) -> tuple[str, str | None] | None:
+    """(conclusion, outcome) do step `gate`, ou None se ausente.
+
+    `outcome` é None quando o artifact é antigo e não traz o campo
+    (compatibilidade retroativa).
+    """
     for step in run.get("steps", []):
         if step.get("name") == gate:
-            return str(step.get("conclusion", ""))
+            outcome = step.get("outcome")
+            return str(step.get("conclusion", "")), (str(outcome) if outcome is not None else None)
     return None
+
+
+def _is_failure(conclusion: str, outcome: str | None) -> bool:
+    """Falha se outcome==failure OU conclusion==failure."""
+    return outcome == "failure" or conclusion == "failure"
+
+
+def _is_success(conclusion: str, outcome: str | None) -> bool:
+    """Sucesso somente quando conclusion==success e outcome não contradiz."""
+    return conclusion == "success" and outcome != "failure"
 
 
 def evaluate_gate(runs: list[dict], gate: str, min_runs: int, min_days: int) -> dict:
     """Calcula o veredito de prontidão para um gate."""
     considered = []
     for run in runs:
-        conclusion = _step_conclusion(run, gate)
-        if conclusion is None:
+        status = _step_status(run, gate)
+        if status is None:
             continue  # step ausente neste run: ignorado
-        considered.append((parse_iso(run["created_at"]), conclusion))
+        conclusion, outcome = status
+        considered.append((parse_iso(run["created_at"]), conclusion, outcome))
 
     # Mais recente primeiro.
     considered.sort(key=lambda item: item[0], reverse=True)
@@ -150,13 +176,13 @@ def evaluate_gate(runs: list[dict], gate: str, min_runs: int, min_days: int) -> 
         }
 
     consecutive = 0
-    for _, conclusion in considered:
-        if conclusion == "success":
+    for _, conclusion, outcome in considered:
+        if _is_success(conclusion, outcome):
             consecutive += 1
         else:
             break
 
-    failures = sum(1 for _, conclusion in considered if conclusion == "failure")
+    failures = sum(1 for _, conclusion, outcome in considered if _is_failure(conclusion, outcome))
 
     if consecutive >= 2:
         newest = considered[0][0]
@@ -250,7 +276,10 @@ def collect_artifact() -> dict:
             for step in job.get("steps", []) if isinstance(job, dict) else []:
                 name = step.get("name")
                 if isinstance(name, str):
-                    steps.append({"name": name, "conclusion": step.get("conclusion", "")})
+                    rec = {"name": name, "conclusion": step.get("conclusion", "")}
+                    if "outcome" in step:
+                        rec["outcome"] = step.get("outcome", "")
+                    steps.append(rec)
         runs.append({"id": run_id, "created_at": created_at, "steps": steps})
 
     return {"generated_at": datetime.now(timezone.utc).isoformat(), "runs": runs}

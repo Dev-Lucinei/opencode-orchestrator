@@ -15,6 +15,8 @@ Responsabilidades centrais:
 
 > Observação: `done` (execução técnica do agente) != `completed` (estado no board/sistema de orquestração) != `approved` (aceite de valor pelo PO). Ver [`../references/contrato-resumo-subagentes.md`](../references/contrato-resumo-subagentes.md).
 
+**Camada determinística (executor consultável, não enforcement de runtime):** a FSM tem, além do SoT em texto, um contrato executável (`contracts/fsm.v1.json`, com schema em `schemas/fsm.v1.schema.json`) e um executor em `scripts/deterministic/` que avalia transições, guardas G-H1..G-H10, precedência P0..P5, contadores D4 e teto P9 antes de qualquer mudança de estado. O prompt do orchestrator (§3.9 de `orchestrator-agent.md`) obriga essa consulta via `fsm_cli.py`; bloqueio do executor impede a transição, e indisponibilidade dele é registrada como `[LACUNA]`, sem afirmar validação determinística. O executor delega G-H3/G-H4/G-H10/R11/D4 e a validação de resumos aos validadores do próprio repo, sem duplicá-los, e persiste eventos em `event-log.v1` (fail-open). A camada é **report-only** (ver a matriz canônica §5.3): produz sinal observável, mas não bloqueia merge nem constitui enforcement runtime — o que o OpenCode de fato executa continua sendo decidido pelo agente a partir do SoT em texto. Detalhes: [`../scripts/deterministic/README.md`](../scripts/deterministic/README.md).
+
 ## 2. Diagrama de arquitetura
 
 ```mermaid
@@ -49,6 +51,11 @@ flowchart TD
     GEN --> GATES
     EXP --> GATES
     GATES --> FVAL
+
+    DET[Executor determinístico\nscripts/deterministic/\ncontrato fsm.v1.json + fsm_cli.py]
+    DET -.->|consulta obrigatória antes de transitar| FSM
+    DET -.->|G-H3/G-H4/G-H10/R11 via validadores do repo| GATES
+    DET -.->|event-log.v1 fail-open| FSYN
 
     SK[Skills em $AGENTS_SKILLS_HOME\npayload sob demanda\ncarregar por path/seções necessárias] -.-> SPEC
     SK -.-> GEN
@@ -99,6 +106,8 @@ Fonte: [`../references/fsm-orchestrator.md`](../references/fsm-orchestrator.md).
 | `F_SYN` | Decisão + evidências | Resposta final com dimensões, status, evidência, riscos, próxima ação | `done != completed != approved`; `human_gate_status=recorded != approved` |
 
 Atalhos: `F_IN/F_CTX` podem ir direto a `F_SYN` em bloqueio Classe C ou `[LACUNA]` crítica.
+
+**Executor determinístico:** antes de transitar, o orchestrator consulta `scripts/deterministic/fsm_cli.py` com `contracts/fsm.v1.json` (ver `orchestrator-agent.md` §3.9): `python3 $OPENCODE_HOME/scripts/deterministic/fsm_cli.py --event classify --state F_IN --ctx '{"evidence_status": "current"}'` (exit 0 aceita, 1 bloqueada/inválida, 2 uso/parse). G-H3/G-H4/G-H10 são avaliados pelos validadores do repo via `scripts/deterministic/repo_validators.py` (o G-H3 do repo é mais estrito e prevalece); G-H7/G-H8 continuam locais. Transições e contadores são lidos do contrato, com fallback local registrado em `CONTRACT_SOURCE`.
 
 ### 3.4 Delegação, WIP e paralelismo
 
@@ -215,6 +224,25 @@ Fonte: [`../scripts/README.md`](../scripts/README.md) e arquivos em `scripts/`.
 | `scripts/validate-ext-registry.py` | Validação de registro de consultas externas (EXT registry) |
 | `scripts/append-ext-registry-v1.py` | Append no registro de consultas externas (v1) |
 
+### 5.2.1 Executor determinístico (`scripts/deterministic/`)
+
+Camada executável da FSM (Fases 1-8 + interface de terminal). Fonte normativa continua sendo o SoT em texto (`references/fsm-orchestrator.md`); o contrato abaixo é derivado dele. Detalhes e relatórios por fase: [`../scripts/deterministic/README.md`](../scripts/deterministic/README.md), `STATUS_FASE1.md` a `STATUS_FASE8.md`, `STATUS_INTERFACE.md`.
+
+| Arquivo | Finalidade |
+|---|---|
+| `contracts/fsm.v1.json` | Contrato executável da FSM: 7 estados, 13 transições, G-H1..G-H10, P0..P5, D4, P9 `max=12`, C0-C6 com budgets input/output, cap efetivo 8192, fast-path C0-C2 |
+| `schemas/fsm.v1.schema.json` | JSON Schema (draft 2020-12) do contrato `fsm.v1.json` |
+| `scripts/deterministic/orchestrator_fsm.py` | Executor: transições, guardas, precedência, D4, P9, `event_writer` (fail-open) |
+| `scripts/deterministic/contract_loader.py` | Carrega/valida o contrato (`FSM_CONTRACT_PATH` ou `contracts/fsm.v1.json`); falha fechado para caminho explícito ausente |
+| `scripts/deterministic/repo_validators.py` | Ponte com os validadores do repo: `validate-fsm-guards.py` via `evaluate()`, `validate-subagent-summary.py` via CLI em subprocesso |
+| `scripts/deterministic/summary_validator.py` | Validador local R1-R11 (+ `validate_with_repo()` / `compare_with_repo()`) |
+| `scripts/deterministic/context_budget.py` | Classes C0-C6, proxy `ceil(chars/4)`, truncamento; budgets lidos do contrato |
+| `scripts/deterministic/mission_contract.py` | Validação de `mission_contract` (schema v1) |
+| `scripts/deterministic/event_log.py` | Persistência `event-log.v1` JSONL via `append-event-log.py`/`validate-event-log.py`; `event_id` idempotente `fsm-<run_id>-<seq>` |
+| `scripts/deterministic/fsm_cli.py` | CLI do executor (exit 0/1/2); ponto de consulta obrigatória do prompt (§3.9) |
+| `scripts/deterministic/interface_terminal.py` | Interface de terminal do executor real (FSM, F_VAL, R1-R11, C0-C6, `mission_contract`, log, testes, fixtures, arquivos, instalar/desinstalar) |
+| `scripts/deterministic/run_tests.py` + `tests/` | Suíte do executor: 96 testes unittest (`make deterministic`) |
+
 ### 5.3 Matriz canônica de gates P0 (W5-min)
 
 Fonte canônica para gates P0 e validadores opcionais documentados nesta fase. Outros documentos devem apontar para esta seção, sem duplicar regra normativa. Para classificação Normativo/Verificável/Runtime-enforced por controle (GAP-01), ver [`CONTROLS_MATRIX.md`](CONTROLS_MATRIX.md).
@@ -238,6 +266,8 @@ Fonte canônica para gates P0 e validadores opcionais documentados nesta fase. O
 | validate-event-log (S5) | `python3 scripts/validate-event-log.py --input tests/fixtures/event-log/valid.jsonl` | `make validate-event-log` (report-only) | Não (não bloqueante) | Step report-only em `p0-contracts` (`continue-on-error: true`, `.github/workflows/ci.yml`, nome "Validators wiring (report-only)"); **teste de validador** com fixture controlada, não payload real. | Não | Sim | **Owner:** mantenedor/Tech Lead. Fixture negativa: `tests/fixtures/event-log/invalid.jsonl`. Evidência: `scripts/validate-event-log.py:1`, `tests/test_wired_validators.py`. |
 | append-event-log (S5, dry-run) | `python3 scripts/append-event-log.py --event tests/fixtures/event-log/append-event.json --log /tmp/opencode/event-log-dryrun.jsonl --dry-run` | `make event-append-dry-run` (report-only) | Não (não bloqueante) | Step report-only em `p0-contracts` (`continue-on-error: true`, `.github/workflows/ci.yml`, nome "Validators wiring (report-only)"); `--dry-run` valida e checa idempotência **sem** escrever log real. | Não | Sim | **Owner:** mantenedor/Tech Lead. Evidência: `scripts/append-event-log.py:1`, `tests/test_wired_validators.py`. |
 | validate-ext-registry (A-013) | `python3 scripts/validate-ext-registry.py --input tests/fixtures/ext-registry/valid.jsonl` | `make validate-ext-registry` (report-only) | Não (não bloqueante) | Step report-only em `p0-contracts` (`continue-on-error: true`, `.github/workflows/ci.yml`, nome "Validators wiring (report-only)"); **teste de validador** com fixture controlada, não payload real. | Não | Sim | **Owner:** mantenedor/Tech Lead. Fixture negativa: `tests/fixtures/ext-registry/invalid.jsonl`. Evidência: `scripts/validate-ext-registry.py:1`, `tests/test_wired_validators.py`. |
+| deterministic-fsm (Fases 1-8 + interface) | `python3 scripts/deterministic/run_tests.py` | `make deterministic` (report-only) | Não (não bloqueante) | Step report-only em `p0-contracts` (`continue-on-error: true`, `.github/workflows/ci.yml`, nome "Deterministic FSM (report-only)"); executa a suíte do executor (FSM, contrato, validadores do repo, event-log, CLI, fixtures reais, install/smoke, interface de terminal) **apenas neste step dedicado** — não entra no `Run tests` bloqueante (`pytest.ini` cobre só `tests/`). Não payload real. | Não | Sim | **Owner:** mantenedor/Tech Lead. **Critérios de promoção a bloqueante:** mesmos da matriz §5.3 — 0 falso positivo em 10 execuções CI consecutivas ou 14 dias, fixtures estáveis, decisão registrada, atualização sincronizada da matriz/CI/Makefile/pre-commit/branch protection conforme Classe C. Evidência: `scripts/deterministic/run_tests.py`, `scripts/deterministic/STATUS_FASE8.md`, `scripts/deterministic/STATUS_INTERFACE.md`. |
+| validate-fsm-contract (S3 anti-drift) | `python3 scripts/validate-fsm-contract.py --contract contracts/fsm.v1.json --schema schemas/fsm.v1.schema.json --fsm-sot references/fsm-orchestrator.md --budget-sot references/orcamento-contexto-adaptativo.md` | `make validate-fsm-contract` (report-only; também chamado por `make validate-deterministic`) | Não (não bloqueante) | Não wired como step dedicado no CI (coberto best-effort por `make audit` local; promoção a step CI exige decisão Classe C e atualização sincronizada). | Não | Sim | **Owner:** mantenedor/Tech Lead. Valida schema estrutural mínimo (stdlib) + paridade contrato↔SoT FSM (estados/transições/guardas/precedência/D4/P9) + budgets C0-C6/cap no SoT de orçamento. Âncora ausente => `[LACUNA]` (fail, não falso positivo). Evidência: `scripts/validate-fsm-contract.py`, `tests/test_validate_fsm_contract.py`. |
 
 | Operational snapshot/docs drift (F3) + tasks-check | `python3 scripts/generate-operational-snapshot.py --output /tmp/opencode/operational-snapshot.json && python3 scripts/generate-operational-snapshot.py --output /tmp/opencode/operational-snapshot.json --check && python3 scripts/render-operational-status.py --input /tmp/opencode/operational-snapshot.json --output /tmp/opencode/STATUS-OPERACIONAL.md && python3 scripts/render-operational-status.py --input /tmp/opencode/operational-snapshot.json --output /tmp/opencode/STATUS-OPERACIONAL.md --check`; tasks-check (report-only): `python3 scripts/validate-project-tasks.py --input docs/status/project-tasks.json --json` | `make status-check` / `make docs-check` (primitivo snapshot+status, report-only/efêmero); `make tasks-check` (report-only) | Não (não bloqueante) | Step report-only em `p0-contracts` (`continue-on-error: true`, `.github/workflows/ci.yml`, nome "Operational snapshot/docs drift (report-only)"); inclui tasks-check report-only. Não constitui enforcement runtime. | Não | Sim (efêmero em `/tmp`) | **Owner:** mantenedor/Tech Lead. **Critério de promoção (Classe C):** após observação de ruído/latência em CI real (TASK-005) e sincronização §5.3/CI/Makefile/pre-commit/proteção/runbook; decisão registrada + autorização explícita Classe C. Enquanto report-only: sem promoção a bloqueante. Evidência: `scripts/generate-operational-snapshot.py:1`, `scripts/render-operational-status.py:1`, `scripts/validate-project-tasks.py:1`, `Makefile` (`status-check`/`tasks-check`). |
 
@@ -273,4 +303,5 @@ No repositório (S3 parcial, 10 skills empacotadas, ver [`PORTABILITY.md`](PORTA
 - O runtime esperado pós-instalação usa `$OPENCODE_HOME/agent/` como diretório real com symlinks individuais, `$OPENCODE_HOME/references` e `$OPENCODE_HOME/scripts` como symlinks para o repo, e `$AGENTS_SKILLS_HOME/` como diretório real com symlinks de skills empacotadas. Ver [`PORTABILITY.md`](PORTABILITY.md).
 - **Limite de contexto (lacuna conhecida)**: `~/.config/opencode/AGENTS.md` declara teto operacional conservador de 8192 tokens; `opencode.json` pode configurar `context_length=16384`. A política BL-008 registra `[LACUNA] L-BL008-01` e adota regra conservadora `min(teto_classe, 8192, contexto_disponivel_runtime)` até confirmação do mantenedor. Ver [`../references/orcamento-contexto-adaptativo.md`](../references/orcamento-contexto-adaptativo.md).
 - **Enforcement de orçamento**: BL-008 é política documental/proxy; não há telemetria automática de `prompt_tokens` por chamada nem enforcement runtime completo (lacunas L-BL008-02/03/04).
+- **Executor determinístico consultável, não enforcement runtime**: a camada `scripts/deterministic/` avalia transições/guardas antes da mudança de estado quando consultada, mas o runtime OpenCode não a invoca sozinho — o agente decide a partir do SoT em texto e do resultado da consulta. Limites: R2/R5/R6/R7 processuais/semânticos não são checkáveis por código; A-014/A-015 são heurísticos; tokens usam proxy `ceil(chars/4)` [PREMISSA]; o executor não valida a estrutura de `delegation-plan` em si (só o `mission_contract` de `@general`) e não chama `@explore`/`@general` nem edita `task_board.json`.
 - **Manifesto SoT**: no boot completo, a validação de `sot-manifest.json` é obrigatória quando o manifesto existir; ausência deve ser tratada como `blocked` com `[LACUNA]`. Boot leve (fast-path) só dispensa revalidação quando as pré-condições documentadas (`fsm-orchestrator.md §1.1` + `orcamento-contexto-adaptativo.md §3.1`) forem satisfeitas e não houver sinal de drift/mudança normativa.

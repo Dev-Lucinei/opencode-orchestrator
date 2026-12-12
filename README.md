@@ -10,7 +10,9 @@ Este repositório organiza o sistema em componentes portáveis:
 
 - **18 prompts de agente na raiz** (`*.md`, incluindo `orchestrator-agent.md`; 17 subagentes): consumidos pelo OpenCode. `@explore` e `@general` são destinos runtime, não prompts versionados na raiz.
 - **`references/`**: referências SoT (contratos, FSM, templates, manifesto e políticas canônicas).
+- **`contracts/fsm.v1.json` + `schemas/fsm.v1.schema.json`**: contrato executável da FSM (7 estados, 13 transições, G-H1..G-H10, P0..P5, D4, P9, C0-C6) — a fonte normativa continua sendo o SoT em texto; em conflito, o SoT prevalece e registra-se `[LACUNA]`.
 - **`scripts/`**: scripts de validação/lint e githooks.
+- **`scripts/deterministic/`**: executor determinístico da FSM (ver seção Sistema determinístico abaixo).
 - **`skills/`**: skills versionadas no repo (estratégia **S3 parcial**).
 - **`templates/`**: exemplos sanitizados de configuração (sem segredos).
 - **`install/`**: scripts de instalação/desinstalação para compatibilidade de runtime.
@@ -19,6 +21,24 @@ Este repositório organiza o sistema em componentes portáveis:
 > O contrato detalhado de layout, symlinks, instalação e troubleshooting está em [`docs/PORTABILITY.md`](docs/PORTABILITY.md).
 > A arquitetura operacional do sistema (Orchestrator, FSM, delegação, contratos e mapa de subagentes) está em [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 > Visualização interativa (HTML): [`docs/architecture-visualizer.html`](docs/architecture-visualizer.html) • GitHub Pages (após merge + Pages ativo em `master`/`docs`): https://dev-lucinei.github.io/opencode-orchestrator/
+
+## Sistema determinístico
+
+A FSM `F_IN..F_SYN` tem, além do SoT em texto, uma camada executável e consultável — **não** é enforcement de runtime do OpenCode. O `orchestrator-agent.md` (§3.9) obriga a consulta ao executor antes de mudar de estado; se o executor bloquear, não se muda de estado; se estiver indisponível, registra-se `[LACUNA]` e segue-se o SoT em texto, sem afirmar validação determinística.
+
+- **Executor**: `scripts/deterministic/orchestrator_fsm.py` — transições, guardas G-H1..G-H10, precedência P0..P5, contadores D4, teto P9 (`max=12`), lendo estados/regras de `contracts/fsm.v1.json`. Contrato inválido é **fail-closed** (erro estruturado, sem fallback silencioso); contrato ausente usa fallback hardcoded sinalizado em `contract_source`/`fallback`.
+- **Ponte com os validadores do repo**: `scripts/deterministic/repo_validators.py` — G-H3/G-H4/G-H10/R11/D4 delegados a `scripts/validate-fsm-guards.py` e resumos R1-R11 a `scripts/validate-subagent-summary.py` (sem duplicá-los). G-H3 do repo é mais estrito que o local e prevalece.
+- **Event-log**: `scripts/deterministic/event_log.py` — persistência `event-log.v1` JSONL via `append-event-log.py`/`validate-event-log.py`, fail-open (falha no log não bloqueia transição).
+- **CLI**: `scripts/deterministic/fsm_cli.py` — `python3 $OPENCODE_HOME/scripts/deterministic/fsm_cli.py --event classify --state F_IN --ctx '{"evidence_status": "current"}'`; aplica por default as guardas checkable (`G-H3,G-H4,G-H7,G-H8,G-H10`), com `--guards` substituindo o conjunto e `--skip-guards` como opt-out explícito. Exit 0 aceita, 1 bloqueada/inválida, 2 uso/parse (inclui guarda desconhecida), 3 contrato inválido (fail-closed). A saída inclui `contract_source`, `fallback` e `guards_applied`.
+- **Interface de terminal**: `scripts/deterministic/interface_terminal.py` — menu interativo (FSM, decisão F_VAL, resumo R1-R11, orçamento C0-C6, `mission_contract`, log, testes, fixtures, arquivos, instalar/desinstalar).
+- **Validação**: validado contra fixtures reais do repo (resumos DP4 6/6, mission-contracts 4/4, delegation-plans 3/4 — ver divergência documentada em `scripts/deterministic/STATUS_FASE7.md`) e smoke de instalação em layout temporário (Fase 8). Limite conhecido: o executor **não** valida a estrutura de `delegation-plan` em si, só o `mission_contract` de `@general`.
+
+```bash
+make deterministic            # testes do executor (report-only)
+make validate-deterministic   # valida contrato/schema + smoke do fsm_cli
+```
+
+Estado: **report-only** (CI `continue-on-error`, pre-commit não bloqueante); promoção a bloqueante só pelos critérios objetivos da matriz canônica. Detalhes, arquivos e relatórios por fase: [`scripts/deterministic/README.md`](scripts/deterministic/README.md) e `scripts/deterministic/STATUS_FASE1.md` a `STATUS_FASE8.md` + `STATUS_INTERFACE.md`.
 
 ## Agentes (raiz)
 
@@ -102,7 +122,7 @@ Após a instalação, o layout esperado no runtime é:
 
 - `$OPENCODE_HOME/agent/` — diretório real com symlinks individuais para os agentes `*.md` do topo do repo (exceto docs raiz: `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `AGENTS.md`).
 - `$OPENCODE_HOME/references` — symlink para `<repo>/references`.
-- `$OPENCODE_HOME/scripts` — symlink para `<repo>/scripts`.
+- `$OPENCODE_HOME/scripts` — symlink para `<repo>/scripts` (inclui `scripts/deterministic/`, o executor determinístico; o contrato `contracts/fsm.v1.json` é resolvido a partir da raiz do repo).
 - `$AGENTS_SKILLS_HOME/` (default: `~/.agents/skills`) — diretório real com symlinks individuais para as skills empacotadas em `<repo>/skills/`, preservando entradas locais não empacotadas (ex.: dirs reais ou symlinks para outros locais).
 
 ## Variáveis de ambiente
@@ -130,6 +150,8 @@ python3 scripts/validate-architecture-contract.py --root . --verbose
 python3 scripts/validate-skills.py --root . --verbose
 python3 scripts/validate-sot-manifest.py --manifest references/sot-manifest.json
 python3 -m pytest -q
+make deterministic            # testes do executor (report-only; ver seção Sistema determinístico)
+make validate-deterministic   # valida contracts/fsm.v1.json + schemas/fsm.v1.schema.json e smoke do fsm_cli
 ```
 
 Nota: o lint usa `--sot-manifest references/sot-manifest.json` para determinismo no repo/CI. O escopo canônico de ShellCheck é `install/*.sh scripts/githooks/* scripts/ralph-loop/*.sh` (mesmo conjunto em Makefile, pre-commit e CI). O gate `shellcheck` exige `shellcheck` instalado localmente (ubuntu-latest já inclui; localmente: `apt-get install shellcheck` ou `pip install shellcheck-py`). Validadores de contrato DP-4/A-013 (`validate-contract-schemas.py`, `validate-subagent-summary.py`) estão em **report-only** (CI `continue-on-error` + `make validate-contracts`; pre-commit não bloqueante); promoção a bloqueante após evidência de baixo ruído. Ver matriz canônica.

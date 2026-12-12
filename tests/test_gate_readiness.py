@@ -32,12 +32,19 @@ def _iso(days_ago: float) -> str:
     return (BASE - timedelta(days=days_ago)).isoformat()
 
 
-def make_run(run_id: int, days_ago: float, steps: dict[str, str]) -> dict:
-    return {
-        "id": run_id,
-        "created_at": _iso(days_ago),
-        "steps": [{"name": name, "conclusion": conclusion} for name, conclusion in steps.items()],
-    }
+def make_run(run_id: int, days_ago: float, steps: dict[str, str | tuple[str, str | None]]) -> dict:
+    """steps: {name: conclusion} ou {name: (conclusion, outcome)}."""
+    out = []
+    for name, val in steps.items():
+        if isinstance(val, tuple):
+            conclusion, outcome = val
+            step = {"name": name, "conclusion": conclusion}
+            if outcome is not None:
+                step["outcome"] = outcome
+        else:
+            step = {"name": name, "conclusion": val}
+        out.append(step)
+    return {"id": run_id, "created_at": _iso(days_ago), "steps": out}
 
 
 def successes_over_window(n: int, window_days: float, gate: str = GATE) -> list[dict]:
@@ -134,3 +141,36 @@ def test_invalid_artifact_exits_2(tmp_path: Path):
 def test_unreadable_artifact_exits_2(tmp_path: Path):
     r = run_cli("--artifact", str(tmp_path / "missing.json"), "--json")
     assert r.returncode == 2
+
+
+def test_outcome_failure_overrides_conclusion_success(tmp_path: Path):
+    """continue-on-error: conclusion=success mas outcome=failure => NOT_READY."""
+    runs = successes_over_window(12, window_days=15)
+    runs[0] = make_run(1, days_ago=0, steps={GATE: ("success", "failure")})
+    path = write_artifact(tmp_path, runs)
+    r = run_cli("--artifact", str(path), "--json")
+    assert r.returncode == 0, r.stderr
+    entry = gate_entry(json.loads(r.stdout))
+    assert entry["consecutive_successes"] == 0
+    assert entry["failures"] >= 1
+    assert entry["verdict"] == "NOT_READY"
+
+
+def test_report_includes_deterministic_gate(tmp_path: Path):
+    path = write_artifact(tmp_path, [])
+    r = run_cli("--artifact", str(path), "--json")
+    assert r.returncode == 0, r.stderr
+    report = json.loads(r.stdout)
+    entry = gate_entry(report, "Deterministic FSM (report-only)")
+    assert entry["verdict"] == "NOT_READY"
+    assert entry["reason"] == "sem dados"
+
+
+def test_legacy_artifact_without_outcome_still_ready(tmp_path: Path):
+    """Compatibilidade: artifact antigo sem outcome usa conclusion."""
+    path = write_artifact(tmp_path, successes_over_window(12, window_days=15))
+    r = run_cli("--artifact", str(path), "--json")
+    assert r.returncode == 0, r.stderr
+    entry = gate_entry(json.loads(r.stdout))
+    assert entry["verdict"] == "READY"
+    assert entry["failures"] == 0

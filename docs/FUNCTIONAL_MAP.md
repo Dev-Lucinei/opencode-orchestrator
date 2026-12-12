@@ -65,6 +65,7 @@ Inventário verificável das funcionalidades do repositório, por categoria, com
 | FM-V-17 | validadores | functional-map-audit.py | file:scripts/functional-map-audit.py | verificado |
 | FM-V-18 | validadores | implementation-audit.py | file:scripts/implementation-audit.py | verificado |
 | FM-V-19 | validadores | kimi_webbridge_helper.py | file:scripts/kimi_webbridge_helper.py | verificado |
+| FM-V-20 | validadores | validate-fsm-contract.py | file:scripts/validate-fsm-contract.py | verificado |
 | FM-FSM-01 | fsm | F_IN | file:references/fsm-orchestrator.md | verificado |
 | FM-FSM-02 | fsm | F_CTX | file:references/fsm-orchestrator.md | verificado |
 | FM-FSM-03 | fsm | F_PLAN | file:references/fsm-orchestrator.md | verificado |
@@ -98,6 +99,9 @@ Inventário verificável das funcionalidades do repositório, por categoria, com
 | FM-CMD-14 | comandos | update | cmd:make update | verificado |
 | FM-CMD-15 | comandos | audit | cmd:make audit | verificado |
 | FM-CMD-16 | comandos | precommit | cmd:make precommit | verificado |
+| FM-CMD-17 | comandos | deterministic | cmd:make deterministic | verificado |
+| FM-CMD-18 | comandos | validate-fsm-contract | cmd:make validate-fsm-contract | verificado |
+| FM-CMD-19 | comandos | validate-deterministic | cmd:make validate-deterministic | verificado |
 | FM-INS-01 | comandos | install.sh (--force, --install-template) | file:install/install.sh | verificado |
 | FM-INS-02 | comandos | uninstall.sh | file:install/uninstall.sh | verificado |
 | FM-INS-03 | comandos | smoke-install-portability.sh | file:install/smoke-install-portability.sh | verificado |
