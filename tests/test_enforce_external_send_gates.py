@@ -383,6 +383,67 @@ def test_plan_gate_scope_divergent_blocked(tmp_path: Path) -> None:
     assert p["ok"] is False and "scope" in p["reason"].lower()
 
 
+def test_plan_gate_schema_version_empty_blocked(tmp_path: Path) -> None:
+    rec = _write_json(tmp_path / "plan.json", _plan_record(schema_version=""))
+    r = _run(["--telemetry-log", str(tmp_path / "t.jsonl"), "plan-gate", "--record", str(rec)])
+    assert r.returncode == 2, r.stdout + r.stderr
+    p = _parse_json(r.stdout)
+    assert p["ok"] is False and "schema_version" in p["reason"]
+
+
+def test_plan_gate_approved_by_missing_blocked(tmp_path: Path) -> None:
+    record = {k: v for k, v in _plan_record().items() if k != "approved_by"}
+    rec = _write_json(tmp_path / "plan.json", record)
+    r = _run(["--telemetry-log", str(tmp_path / "t.jsonl"), "plan-gate", "--record", str(rec)])
+    assert r.returncode == 2, r.stdout + r.stderr
+    p = _parse_json(r.stdout)
+    assert p["ok"] is False and "approved_by" in p["reason"]
+
+
+def test_plan_gate_approved_at_invalid_blocked(tmp_path: Path) -> None:
+    rec = _write_json(tmp_path / "plan.json", _plan_record(approved_at="not-a-date"))
+    r = _run(["--telemetry-log", str(tmp_path / "t.jsonl"), "plan-gate", "--record", str(rec)])
+    assert r.returncode == 2, r.stdout + r.stderr
+    p = _parse_json(r.stdout)
+    assert p["ok"] is False and "approved_at" in p["reason"]
+
+
+def test_plan_gate_max_age_expired_blocked(tmp_path: Path) -> None:
+    rec = _write_json(tmp_path / "plan.json", _plan_record())
+    r = _run(["--telemetry-log", str(tmp_path / "t.jsonl"), "plan-gate", "--record", str(rec),
+              "--max-age-seconds", "1800", "--now", "2026-12-11T23:00:00Z"])
+    assert r.returncode == 2, r.stdout + r.stderr
+    p = _parse_json(r.stdout)
+    assert p["ok"] is False and "stale" in p["reason"].lower()
+
+
+def test_plan_gate_max_age_invalid_blocked(tmp_path: Path) -> None:
+    rec = _write_json(tmp_path / "plan.json", _plan_record())
+    r = _run(["--telemetry-log", str(tmp_path / "t.jsonl"), "plan-gate", "--record", str(rec),
+              "--max-age-seconds", "-1"])
+    assert r.returncode == 2, r.stdout + r.stderr
+    p = _parse_json(r.stdout)
+    assert p["ok"] is False and "max_age_seconds" in p["reason"]
+
+
+def test_plan_gate_invalid_json_blocked(tmp_path: Path) -> None:
+    bad = tmp_path / "plan.json"
+    bad.write_text("{not-json", encoding="utf-8")
+    r = _run(["--telemetry-log", str(tmp_path / "t.jsonl"), "plan-gate", "--record", str(bad)])
+    assert r.returncode == 2, r.stdout + r.stderr
+    p = _parse_json(r.stdout)
+    assert p["ok"] is False and "inválido" in p["reason"].lower()
+
+
+def test_plan_gate_scope_missing_blocked(tmp_path: Path) -> None:
+    record = {k: v for k, v in _plan_record().items() if k != "scope"}
+    rec = _write_json(tmp_path / "plan.json", record)
+    r = _run(["--telemetry-log", str(tmp_path / "t.jsonl"), "plan-gate", "--record", str(rec)])
+    assert r.returncode == 2, r.stdout + r.stderr
+    p = _parse_json(r.stdout)
+    assert p["ok"] is False and "scope" in p["reason"].lower()
+
+
 # -------------------------
 # fingerprint (RC-B suporte anti-duplicata)
 # -------------------------
