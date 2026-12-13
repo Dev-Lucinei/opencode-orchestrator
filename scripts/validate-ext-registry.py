@@ -116,10 +116,21 @@ def validate_event(obj: dict, line: int, strict: bool) -> list[Err]:
         if not isinstance(ref, str) or not ref.strip():
             errs.append(Err(line, "POST_HANDOFF_SNAPSHOT_REF", "awaiting_human_gate->prepared exige snapshot_event_ref no strict"))
 
-    if obj.get("transport") not in ALLOWED_TRANSPORT:
-        errs.append(Err(line, "TRANSPORT", "transport inválido"))
-    if not isinstance(obj.get("transport_handle"), str) or len(obj["transport_handle"]) < 3:
-        errs.append(Err(line, "TRANSPORT_HANDLE", "transport_handle inválido"))
+    tr = obj.get("transport")
+    th = obj.get("transport_handle")
+    if tr is None:
+        # "nenhum transporte" (decisão C): transport null é permitido, mas exige
+        # transport_state explícito e ausência de handle de transporte.
+        if th is not None:
+            errs.append(Err(line, "TRANSPORT_HANDLE", "transport null exige transport_handle null"))
+        tstate = obj.get("transport_state")
+        if not isinstance(tstate, str) or not tstate.strip():
+            errs.append(Err(line, "TRANSPORT_STATE", "transport null exige transport_state não vazio"))
+    else:
+        if tr not in ALLOWED_TRANSPORT:
+            errs.append(Err(line, "TRANSPORT", "transport inválido"))
+        if not isinstance(th, str) or len(th) < 3:
+            errs.append(Err(line, "TRANSPORT_HANDLE", "transport_handle inválido"))
 
     target = obj.get("target")
     target_fp = None
