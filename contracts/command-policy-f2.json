@@ -1,0 +1,87 @@
+{
+  "schema_version": "command-policy-f2.v1",
+  "name": "Command Policy F2 (M7/V2-R2)",
+  "status": "draft-v2-f2",
+  "sot_refs": [
+    "docs/PLANO-EXPANSAO-GATES-V2.md#M7",
+    "docs/PLANO-EXPANSAO-GATES-V2.md#M6",
+    "docs/specs/enforcement-points-f2.md"
+  ],
+  "mode": "deny-default",
+  "exit_codes": {
+    "0": "allowed",
+    "2": "blocked_policy_violation",
+    "3": "malformed_or_usage_error"
+  },
+  "exit_code_rule": "exit 3 never means PASS; malformed input is rejected by parser (exit 3); policy violation is blocked (exit 2)",
+  "action_taxonomy": [
+    "read",
+    "write",
+    "execute",
+    "send_external",
+    "class_c"
+  ],
+  "notes": [
+    "Deny-default: o que não está explicitamente permitido é bloqueado (exit 2).",
+    "Parser canônico determinístico; sem shell execution; sem eval.",
+    "Comando malformado rejeitado pelo parser (exit 3).",
+    "bash -lc, python -c, pipe, subshell e redirecionamento fora da allowlist retornam exit 2.",
+    "Escopo: wrapper/CI/pre-commit (M6); fora do wrapper há [LACUNA runtime]."
+  ],
+  "deny_patterns": {
+    "description": "Padrões/construções negadas antes da allowlist (bloqueio determinístico).",
+    "raw_substrings": ["\n", "\r", "\u0000", "`", "$(", "${", "|&"],
+    "raw_chars": ["|", ";", "&", ">", "<", "(", ")"],
+    "denied_executables": ["bash", "sh", "zsh", "dash", "ksh", "fish", "sudo", "su", "env", "xargs", "eval", "exec", "curl", "wget", "nc", "ncat", "netcat", "ssh", "scp", "rsync"],
+    "denied_executable_prefixes": [],
+    "denied_arg_patterns": {
+      "python": ["-c"],
+      "python3": ["-c"],
+      "python2": ["-c"],
+      "perl": ["-e"],
+      "ruby": ["-e"],
+      "node": ["-e", "--eval"]
+    }
+  },
+  "allowlist": [
+    {
+      "id": "git-read",
+      "action": "read",
+      "description": "Comandos git somente leitura",
+      "match": {"type": "exe_args_prefix", "exe": "git", "allowed_subcommands": ["status", "diff", "log", "show", "rev-parse", "branch", "remote", "ls-files", "blame"]},
+      "deny_args_contains": ["--force", "-f", "push", "--delete"]
+    },
+    {
+      "id": "fs-read",
+      "action": "read",
+      "description": "Leitura/listagem local",
+      "match": {"type": "exe_in", "executables": ["ls", "pwd", "cat", "sed", "grep", "rg", "find", "wc", "stat", "head", "tail", "sha256sum", "realpath", "readlink", "du", "file", "which", "echo", "printf", "test", "[", "true", "false"]},
+      "deny_args_contains": ["-i", "--in-place"]
+    },
+    {
+      "id": "python-pytest",
+      "action": "execute",
+      "description": "Execução de testes pytest via python3 -m pytest",
+      "match": {"type": "python_module", "exe": "python3", "module": "pytest"}
+    },
+    {
+      "id": "python-validate-script",
+      "action": "execute",
+      "description": "Executa validadores/scripts versionados do repo (sem -c)",
+      "match": {"type": "python_script_prefixes", "exe": "python3", "path_prefixes": ["scripts/validate-", "scripts/enforce-", "scripts/summarize-", "scripts/simulate-"]}
+    },
+    {
+      "id": "make-safe",
+      "action": "execute",
+      "description": "Targets make allowlisted",
+      "match": {"type": "make_targets", "exe": "make", "allowed_targets": ["lint", "test", "validate-harness", "validate-contracts", "validate-fsm", "validate-eventlog", "validate-skills", "validate-routing", "validate-s3-scope", "validate-architecture-contract", "validate-sot-manifest", "coverage-gates-harness", "coverage-gates-fsm", "gates-harness", "gates-fsm-deterministic", "precommit", "ci-gates"]}
+    },
+    {
+      "id": "shellcheck-safe",
+      "action": "execute",
+      "description": "ShellCheck de arquivos versionados",
+      "match": {"type": "exe_in", "executables": ["shellcheck"]}
+    }
+  ],
+  "default_decision": "block"
+}

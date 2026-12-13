@@ -1,0 +1,284 @@
+{
+  "schema_version": "enforcement-points-f2.v1",
+  "name": "Enforcement Points F2 (M6/V2-R2)",
+  "status": "draft-v2-f2",
+  "sot_refs": [
+    "docs/PLANO-EXPANSAO-GATES-V2.md#M6",
+    "docs/PLANO-EXPANSAO-GATES-V2.md#M7",
+    "docs/PLANO-EXPANSAO-GATES-V2.md#4",
+    "scripts/enforce-external-send-gates.py",
+    "scripts/external_send_harness.py"
+  ],
+  "frozen_pr23_scripts": [
+    "scripts/enforce-external-send-gates.py",
+    "scripts/external_send_harness.py"
+  ],
+  "global_declaration": "Fora do wrapper, o bypass é detectável/auditável quando houver trilha, e permanece possível — [LACUNA runtime] declarada. Nenhum teste afirma que contornar o gate é impossível.",
+  "runtime_lacuna": {
+    "id": "LACUNA_RUNTIME",
+    "status": "open_by_design",
+    "statement": "[LACUNA runtime] Não há interceptação interna de tool-call do OpenCode. Gates são exequíveis no nível wrapper/CI/pre-commit/hook declarado; fora do wrapper o bypass permanece possível, mas deve ser detectável/auditável quando houver trilha."
+  },
+  "gates": [
+    {
+      "gate_name": "RC-A-preflight",
+      "family": "RC-A",
+      "description": "Preflight de conectividade/freshness antes de envio externo (suporte RC-A).",
+      "owner_script": "scripts/enforce-external-send-gates.py",
+      "command": "python3 scripts/enforce-external-send-gates.py preflight --artifact <preflight.json> --max-age-seconds <n>",
+      "enforcement_point": "wrapper_cli_pre_send",
+      "mode_expected": "enforcing",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "block_send",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": true
+    },
+    {
+      "gate_name": "RC-A-retry-guard",
+      "family": "RC-A",
+      "description": "Anti-retry cego após submit (RC-A).",
+      "owner_script": "scripts/enforce-external-send-gates.py",
+      "command": "python3 scripts/enforce-external-send-gates.py retry-guard --retry-log <retry-log.json> --submit-proof <submit-proof.json>",
+      "enforcement_point": "wrapper_cli_pre_send",
+      "mode_expected": "enforcing",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "block_retry",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": true
+    },
+    {
+      "gate_name": "RC-B-hash",
+      "family": "RC-B",
+      "description": "Valida SHA-256 do pacote contra hash aprovado (RC-B suporte).",
+      "owner_script": "scripts/enforce-external-send-gates.py",
+      "command": "python3 scripts/enforce-external-send-gates.py hash --package <file> --approved-sha256 <hex64>",
+      "enforcement_point": "wrapper_cli_pre_send",
+      "mode_expected": "enforcing",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "block_send",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": true
+    },
+    {
+      "gate_name": "RC-B-approval",
+      "family": "RC-B",
+      "description": "Valida registro de aprovação Gate Humano 1 vinculante (RC-B).",
+      "owner_script": "scripts/enforce-external-send-gates.py",
+      "command": "python3 scripts/enforce-external-send-gates.py approval --record <approval.json>",
+      "enforcement_point": "wrapper_cli_pre_send",
+      "mode_expected": "enforcing",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "block_send_without_valid_approval",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": true
+    },
+    {
+      "gate_name": "RC-B-fingerprint",
+      "family": "RC-B",
+      "description": "Anti-duplicata por fingerprint pre/post (RC-B suporte).",
+      "owner_script": "scripts/enforce-external-send-gates.py",
+      "command": "python3 scripts/enforce-external-send-gates.py fingerprint --registry <registry.json> --fingerprint <hex> [--check-post --proof <proof.json>]",
+      "enforcement_point": "wrapper_cli_pre_send_post_capture",
+      "mode_expected": "enforcing",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "block_duplicate_or_inconsistent_state",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": true
+    },
+    {
+      "gate_name": "RC-C-plan-gate",
+      "family": "RC-C",
+      "description": "Valida transição plano-aprovado->execução (RC-C).",
+      "owner_script": "scripts/enforce-external-send-gates.py",
+      "command": "python3 scripts/enforce-external-send-gates.py plan-gate --record <plan-gate.json> --package <file>",
+      "enforcement_point": "wrapper_cli_pre_send",
+      "mode_expected": "enforcing",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "block_dispatch_transition",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": true
+    },
+    {
+      "gate_name": "RC-D-bundle",
+      "family": "RC-D",
+      "description": "Valida bundle mínimo de evidência (RC-D suporte).",
+      "owner_script": "scripts/enforce-external-send-gates.py",
+      "command": "python3 scripts/enforce-external-send-gates.py bundle --manifest <bundle.json>",
+      "enforcement_point": "wrapper_cli_pre_merge_or_post_capture",
+      "mode_expected": "enforcing",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "block_acceptance",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": true
+    },
+    {
+      "gate_name": "F2-command-policy",
+      "family": "F2-M7",
+      "description": "Parser/policy canônico deny-default para comandos (M7). Não executa o comando.",
+      "owner_script": "scripts/validate-command-policy-f2.py",
+      "command": "python3 scripts/validate-command-policy-f2.py --command <cmd> | --input <file.json>",
+      "enforcement_point": "wrapper_cli_pre_dispatch",
+      "mode_expected": "enforcing",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "block_command_dispatch",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "reject_malformed_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": false
+    },
+    {
+      "gate_name": "F1-gate-result-v1",
+      "family": "F1-M4",
+      "description": "Valida contrato de resultado de gate (Gate Result v1).",
+      "owner_script": "scripts/validate-gate-result-v1.py",
+      "command": "python3 scripts/validate-gate-result-v1.py --input <result.json> [--profile flat|hashed]",
+      "enforcement_point": "ci_pre_merge_and_wrapper_validation",
+      "mode_expected": "report-only",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "report_or_block_per_control_plane",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": false
+    },
+    {
+      "gate_name": "F1-transition-gate-v1",
+      "family": "F1-S15",
+      "description": "Valida matriz de transition-gate (13 eventos).",
+      "owner_script": "scripts/validate-transition-set.py",
+      "command": "python3 scripts/validate-transition-set.py --contract contracts/transition-gate-v1.json",
+      "enforcement_point": "ci_pre_merge_and_wrapper_validation",
+      "mode_expected": "report-only",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "report_or_block_per_control_plane",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": false
+    },
+    {
+      "gate_name": "F1-fsm-harness-adapter-v2",
+      "family": "F1-M3",
+      "description": "Valida matriz de fronteira FSM<->Harness v2.",
+      "owner_script": "scripts/validate-fsm-harness-adapter-v2.py",
+      "command": "python3 scripts/validate-fsm-harness-adapter-v2.py --contract contracts/fsm-harness-adapter-v2.json",
+      "enforcement_point": "ci_pre_merge_and_wrapper_validation",
+      "mode_expected": "report-only",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "report_or_block_per_control_plane",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": false
+    },
+    {
+      "gate_name": "F1-class-c-approval-v2",
+      "family": "F1-M9",
+      "description": "Valida schema de aprovação Classe C v2.",
+      "owner_script": "scripts/validate-class-c-approval-v2.py",
+      "command": "python3 scripts/validate-class-c-approval-v2.py --input <approval.json>",
+      "enforcement_point": "ci_pre_merge_and_wrapper_pre_class_c",
+      "mode_expected": "report-only",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "report_or_block_per_control_plane",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": false
+    },
+    {
+      "gate_name": "F1-counter-store-v1",
+      "family": "F1-S14",
+      "description": "Valida store de contadores determinístico v1.",
+      "owner_script": "scripts/validate-counter-store-v1.py",
+      "command": "python3 scripts/validate-counter-store-v1.py --input <store.json>",
+      "enforcement_point": "ci_pre_merge_and_wrapper_validation",
+      "mode_expected": "report-only",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "report_or_block_per_control_plane",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": false
+    }
+  ]
+}
