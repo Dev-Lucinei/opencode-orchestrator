@@ -175,7 +175,7 @@ Regras:
 - **ID:** `EXT-<YYYYMMDD>-<agente>-<slug>-<seq4>`.
 - **Session canônica:** `ext-<EXT_ID>`.
 - **Registry (convenção, fora do repo; resolução):** **1)** path configurado pelo projeto/ambiente; **2)** convenção `$AGENTS_HOME/docs/external-consultations/registry.jsonl` (default). Criar se ausente. Append-only; sem segredos/PII; sem path pessoal obrigatório no pacote.
-- **Schema/contrato:** [references/transport-selector-and-registry-schema.md](references/transport-selector-and-registry-schema.md) e `schemas/ext-registry-event.v1.schema.json` (contrato do repo).
+- **Schema/contrato (fonte única de shape):** `schemas/ext-registry-event.v1.schema.json` (contrato canônico do repo) + [references/transport-selector-and-registry-schema.md](references/transport-selector-and-registry-schema.md). Validar com `scripts/validate-ext-registry.py --input <evento.jsonl> --strict`. O exemplo de shape **não** é duplicado aqui: o exemplo válido fica em [workflows/consultar-agente-externo.md](workflows/consultar-agente-externo.md) e a definição canônica no próprio schema.
 
 Campos MVP (v1): `schema_version,event_id,id,topic,revision,event_ts,updated_at,actor,from_status,to_status,status,reason,event_kind,transport,transport_handle,target,sanitization,evidence_paths,notes,risk_notes`.  
 Compat: manter `webbridge_session`; registros legados sem `transport` => ler como `kimi-webbridge`.
