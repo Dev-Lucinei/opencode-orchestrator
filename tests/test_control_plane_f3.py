@@ -240,6 +240,25 @@ def test_coverage_report_only_catalog_gates_have_entry():
         Path(path).unlink(missing_ok=True)
 
 
+def test_critical_gate_without_entry_rejected():
+    """Revisão PR #30 item b: gate em critical_gates, no catálogo, mas sem
+    entrada em entries => exit 2 citando o gate faltante (M8: sem observação)."""
+    data = json.loads(CONTRACT.read_text(encoding="utf-8"))
+    assert "RC-B-approval" in data["critical_gates"]
+    cat = json.loads(CATALOG.read_text(encoding="utf-8"))
+    rc_b = [g for g in cat["gates"] if g["gate_name"] == "RC-B-approval"]
+    assert rc_b and rc_b[0]["mode_expected"] == "enforcing"  # não é o caso report-only
+    data["entries"] = [e for e in data["entries"] if e["gate"] != "RC-B-approval"]
+    path = write_contract(data)
+    try:
+        r = run_cli("--contract", path, "--catalog", str(CATALOG))
+        assert r.returncode == 2, r.stdout + r.stderr
+        assert "critical_gates: gate RC-B-approval sem entrada em entries" in r.stderr
+        assert "INVALID" in r.stdout
+    finally:
+        Path(path).unlink(missing_ok=True)
+
+
 def test_gate_not_in_catalog_rejected():
     data = json.loads(CONTRACT.read_text(encoding="utf-8"))
     e = entry_by_gate(data, "F1-gate-result-v1")

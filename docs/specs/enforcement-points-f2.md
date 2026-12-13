@@ -11,6 +11,7 @@ Declarar, por gate conhecido, o `enforcement_point` (onde o gate executa/bloquei
 
 - Gates RC-A..RC-D do PR #23 (congelados) — `scripts/enforce-external-send-gates.py`.
 - Gates FSM/F2 relevantes ao wrapper canônico (F1 report-only + F2 command-policy).
+- Wrapper canônico F3 (M6): `F3-gate-wrapper` (report-only; modo efetivo autorizado pelo control plane, M8).
 
 Nenhum contrato F1 é alterado. Nenhum script congelado do PR #23 é alterado.
 
@@ -51,6 +52,7 @@ Nenhum contrato F1 é alterado. Nenhum script congelado do PR #23 é alterado.
 | F1-fsm-harness-adapter-v2 | F1-M3 | ci_pre_merge_and_wrapper_validation | report-only | exit 2 | exit 3 | não |
 | F1-class-c-approval-v2 | F1-M9 | ci_pre_merge_and_wrapper_pre_class_c | report-only | exit 2 | exit 3 | não |
 | F1-counter-store-v1 | F1-S14 | ci_pre_merge_and_wrapper_validation | report-only | exit 2 | exit 3 | não |
+| F3-gate-wrapper | F3-M6 | wrapper_cli_pre_dispatch | report-only | exit 2 (reporta/bloqueia conforme control plane) | exit 3 para/sem side-effect | não |
 
 ## 5. Regras de violação (semântica)
 

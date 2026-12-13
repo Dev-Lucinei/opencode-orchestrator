@@ -230,6 +230,13 @@ def main() -> int:
                     f"{ctx}: promoção com evidência incompleta/aprovador ausente: {sorted(set(missing))} (V2-R3)"
                 )
 
+    # Revisão PR #30 item b: todo gate em critical_gates precisa de entrada
+    # correspondente em entries (chave entry.gate) — sem entry, o gate crítico
+    # escapa do control plane sem qualquer observação (M8).
+    for gname in sorted(critical_gates):
+        if gname not in seen:
+            violations.append(f"critical_gates: gate {gname} sem entrada em entries")
+
     # Cobertura: nenhum gate report-only do catálogo pode ficar fora do control plane
     # (M8: nunca observação silenciosa).
     report_only_catalog = {n for n, g in by_name.items() if g.get("mode_expected") == "report-only"}
