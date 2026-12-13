@@ -8,7 +8,7 @@ Repositório portátil do ecossistema **OpenCode Orchestrator**: agentes, refer�
 
 Este repositório organiza o sistema em componentes portáveis:
 
-- **18 prompts de agente na raiz** (`*.md`, incluindo `orchestrator-agent.md`; 17 subagentes): consumidos pelo OpenCode. `@explore` e `@general` são destinos runtime, não prompts versionados na raiz.
+- **19 prompts de agente na raiz** (`*.md`, incluindo `orchestrator-agent.md`; 18 subagentes): consumidos pelo OpenCode. `@explore` e `@general` são destinos runtime, não prompts versionados na raiz.
 - **`references/`**: referências SoT (contratos, FSM, templates, manifesto e políticas canônicas).
 - **`contracts/fsm.v1.json` + `schemas/fsm.v1.schema.json`**: contrato executável da FSM (7 estados, 13 transições, G-H1..G-H10, P0..P5, D4, P9, C0-C6) — a fonte normativa continua sendo o SoT em texto; em conflito, o SoT prevalece e registra-se `[LACUNA]`.
 - **`scripts/`**: scripts de validação/lint e githooks.
@@ -42,7 +42,7 @@ Estado: **report-only** (CI `continue-on-error`, pre-commit não bloqueante); pr
 
 ## Agentes (raiz)
 
-Os 18 prompts de agente mantidos na raiz do repositório incluem `orchestrator-agent.md` (agente primário) e 17 subagentes. `@explore` e `@general` são destinos fornecidos pelo runtime do OpenCode, não prompts versionados na raiz.
+Os 19 prompts de agente mantidos na raiz do repositório incluem `orchestrator-agent.md` (agente primário) e 18 subagentes. `@explore` e `@general` são destinos fornecidos pelo runtime do OpenCode, não prompts versionados na raiz.
 
 | Agente | Papel |
 |---|---|
@@ -57,6 +57,7 @@ Os 18 prompts de agente mantidos na raiz do repositório incluem `orchestrator-a
 | `orchestrator-agent.md` | Orquestração de delegação e fluxo operacional |
 | `planner.md` | Planejamento técnico/PSD, requisitos e backlog |
 | `prompt-architect.md` | Engenharia de prompts e contexto determinístico |
+| `pr-reviewer.md` | Revisão de Pull Requests com veredito GO/GO CONDICIONADO/NO-GO e evidência por item |
 | `quality-analyst.md` | Qualidade, testes, dívida técnica e anti-patterns |
 | `quality-gate-scaffold.md` | Automação de quality gates e CI/CD |
 | `sdlc-systems-analyst.md` | Evolução do sistema SDLC agêntico, capacidade, roadmap e entregas verificáveis |
