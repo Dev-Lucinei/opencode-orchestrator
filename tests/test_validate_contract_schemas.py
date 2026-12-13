@@ -310,6 +310,42 @@ def test_ext_registry_invalid_missing_required(tmp_path):
     assert "MISSING_FIELD" in r.stdout or "target" in r.stdout
 
 
+def test_ext_registry_transport_null_with_state_ok(tmp_path):
+    """Decisão C: 'nenhum transporte' é expresso com transport=null +
+    transport_handle=null + transport_state explícito (não enum)."""
+    obj = json.loads(SMOKE_EXT.read_text(encoding="utf-8").strip())
+    obj["transport"] = None
+    obj["transport_handle"] = None
+    obj["transport_state"] = "blocked"
+    obj["preflight_snapshot"] = {"transport_state": "blocked", "reason": "both transports unavailable"}
+    p = write_tmp(tmp_path, "ev.json", json.dumps(obj))
+    r = run_cli("--type", "ext-registry-event", "--input", str(p), "--strict")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "OK" in r.stdout
+
+
+def test_ext_registry_transport_null_requires_state(tmp_path):
+    obj = json.loads(SMOKE_EXT.read_text(encoding="utf-8").strip())
+    obj["transport"] = None
+    obj["transport_handle"] = None
+    obj["transport_state"] = None
+    p = write_tmp(tmp_path, "ev.json", json.dumps(obj))
+    r = run_cli("--type", "ext-registry-event", "--input", str(p))
+    assert r.returncode == 1
+    assert "TRANSPORT_STATE" in r.stdout
+
+
+def test_ext_registry_transport_null_rejects_handle(tmp_path):
+    obj = json.loads(SMOKE_EXT.read_text(encoding="utf-8").strip())
+    obj["transport"] = None
+    obj["transport_handle"] = "tab:1"
+    obj["transport_state"] = "blocked"
+    p = write_tmp(tmp_path, "ev.json", json.dumps(obj))
+    r = run_cli("--type", "ext-registry-event", "--input", str(p))
+    assert r.returncode == 1
+    assert "TRANSPORT_HANDLE" in r.stdout
+
+
 SCRIPT_SUBAGENT = REPO_ROOT / "scripts" / "validate-subagent-summary.py"
 
 

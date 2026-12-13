@@ -27,6 +27,7 @@ SCHEMA_BY_TYPE = {
     "context-budget": "context-budget.v1.schema.json",
     "ext-registry-event": "ext-registry-event.v1.schema.json",
     "work-item-trace": "work-item-trace.v1.schema.json",
+    "evidence": "evidence.v1.schema.json",
 }
 
 STATUS = {"done", "blocked", "partial"}
@@ -545,6 +546,97 @@ def load_ext_registry_module():
     return mod
 
 
+def _is_iso_ts(v: Any) -> bool:
+    if not isinstance(v, str) or not v.strip():
+        return False
+    try:
+        from datetime import datetime
+        datetime.fromisoformat(v.replace("Z", "+00:00"))
+        return True
+    except Exception:
+        return False
+
+
+def validate_evidence(obj: Any) -> list[str]:
+    errs: list[str] = []
+    if not isinstance(obj, dict):
+        return ["input deve ser objeto JSON"]
+    req = [
+        "schema_version", "smoke_id", "ts", "captured_at", "transport_attempted",
+        "transport_selected", "connected", "target", "steps", "result", "no_external_submit", "notes",
+    ]
+    for k in req:
+        if k not in obj:
+            errs.append(f"MISSING_FIELD: {k}")
+    if errs:
+        return errs
+    allowed = set(req)
+    extra = set(obj.keys()) - allowed
+    if extra:
+        errs.append(f"ADDITIONAL_PROPERTY: {sorted(extra)}")
+    if obj.get("schema_version") != "evidence.v1":
+        errs.append("SCHEMA_VERSION: esperado evidence.v1")
+    if not isinstance(obj.get("smoke_id"), str) or len(obj["smoke_id"]) < 3:
+        errs.append("smoke_id: string minLength 3")
+    for k in ("ts", "captured_at"):
+        if not _is_iso_ts(obj.get(k)):
+            errs.append(f"{k}: ISO8601 inválido/ausente")
+    ta = obj.get("transport_attempted")
+    if not isinstance(ta, list) or not ta or not all(isinstance(x, str) and x.strip() for x in ta):
+        errs.append("transport_attempted: array não vazia de strings")
+    ts = obj.get("transport_selected")
+    if ts is not None and (not isinstance(ts, str) or not ts.strip()):
+        errs.append("transport_selected: string não vazia ou null")
+    if not isinstance(obj.get("connected"), bool):
+        errs.append("connected: boolean")
+    target = obj.get("target")
+    if not isinstance(target, dict):
+        errs.append("target: objeto")
+    else:
+        t_allowed = {"url", "title", "fingerprint_real_ou_lacuna"}
+        extra_t = set(target.keys()) - t_allowed
+        if extra_t:
+            errs.append(f"target.ADDITIONAL_PROPERTY: {sorted(extra_t)}")
+        for k in ("url", "title", "fingerprint_real_ou_lacuna"):
+            if k not in target:
+                errs.append(f"target.MISSING_FIELD: {k}")
+        if not isinstance(target.get("url"), str) or not target.get("url", "").strip():
+            errs.append("target.url: string não vazia")
+        if not isinstance(target.get("title"), str):
+            errs.append("target.title: string")
+        fp = target.get("fingerprint_real_ou_lacuna")
+        if not isinstance(fp, str) or not fp.strip():
+            errs.append("target.fingerprint_real_ou_lacuna: string não vazia (fingerprint real ou lacuna explícita)")
+    steps = obj.get("steps")
+    if not isinstance(steps, list) or not steps:
+        errs.append("steps: array não vazia")
+    else:
+        for i, st in enumerate(steps):
+            sp = f"steps[{i}]"
+            if not isinstance(st, dict):
+                errs.append(f"{sp}: objeto")
+                continue
+            s_allowed = {"name", "ok", "detail", "captured_at"}
+            extra_s = set(st.keys()) - s_allowed
+            if extra_s:
+                errs.append(f"{sp}.ADDITIONAL_PROPERTY: {sorted(extra_s)}")
+            if not isinstance(st.get("name"), str) or not st.get("name", "").strip():
+                errs.append(f"{sp}.name: string não vazia")
+            if not isinstance(st.get("ok"), bool):
+                errs.append(f"{sp}.ok: boolean")
+            if "detail" in st and not isinstance(st.get("detail"), str):
+                errs.append(f"{sp}.detail: string")
+            if "captured_at" in st and not _is_iso_ts(st.get("captured_at")):
+                errs.append(f"{sp}.captured_at: ISO8601 inválido")
+    if obj.get("result") not in {"pass", "fail", "blocked"}:
+        errs.append("result: enum pass|fail|blocked")
+    if not isinstance(obj.get("no_external_submit"), bool):
+        errs.append("no_external_submit: boolean")
+    if not isinstance(obj.get("notes"), str):
+        errs.append("notes: string")
+    return errs
+
+
 def validate_ext_registry_event_input(path_or_stdin: str, strict: bool) -> list[str]:
     text = load_text(path_or_stdin)
     stripped = text.strip()
@@ -631,6 +723,9 @@ def cmd_validate(args: argparse.Namespace) -> int:
         elif t == "work-item-trace":
             obj = load_json(args.input)
             errs = validate_work_item_trace(obj)
+        elif t == "evidence":
+            obj = load_json(args.input)
+            errs = validate_evidence(obj)
         else:
             errs = [f"unknown type: {t}"]
     except Exception as ex:
@@ -654,7 +749,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Valida contratos/schemas A-013 (stdlib-only)")
-    ap.add_argument("--type", required=True, choices=["dp4-summary", "delegation-plan", "mission-contract", "context-budget", "ext-registry-event", "work-item-trace"])
+    ap.add_argument("--type", required=True, choices=["dp4-summary", "delegation-plan", "mission-contract", "context-budget", "ext-registry-event", "work-item-trace", "evidence"])
     ap.add_argument("--input", required=True, help="Caminho do arquivo ou '-' para stdin")
     ap.add_argument("--strict", action="store_true", help="Modo estrito (aplicável a ext-registry-event)")
     ap.add_argument("--json", action="store_true", help="Saída JSON")

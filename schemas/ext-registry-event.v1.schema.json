@@ -42,8 +42,8 @@
     "status": { "enum": ["prepared", "awaiting_human_gate", "captured", "partial", "blocked", "failed"] },
     "reason": { "type": "string", "minLength": 1 },
     "event_kind": { "enum": ["state_transition", "evidence_added", "note_added"] },
-    "transport": { "enum": ["browse", "kimi-webbridge"] },
-    "transport_handle": { "type": "string", "minLength": 3 },
+    "transport": { "enum": ["browse", "kimi-webbridge", null] },
+    "transport_handle": { "type": ["string", "null"], "minLength": 3 },
     "target": {
       "type": "object",
       "additionalProperties": false,
@@ -91,5 +91,24 @@
     "chat_url": { "type": ["string", "null"] },
     "agents": { "type": ["array", "object", "string", "null"] },
     "transport_session": { "type": ["string", "object", "null"] }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "transport": { "type": "null" } },
+        "required": ["transport"]
+      },
+      "then": {
+        "properties": {
+          "transport_state": { "type": "string", "minLength": 1 },
+          "transport_handle": { "type": "null" }
+        }
+      },
+      "else": {
+        "properties": {
+          "transport_handle": { "type": "string", "minLength": 3 }
+        }
+      }
+    }
+  ]
 }

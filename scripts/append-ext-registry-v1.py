@@ -2,8 +2,8 @@
 """Append seguro para registry EXT v1 (append-only + validação strict + lock).
 
 Uso:
-  python3 append-ext-registry-v1.py --event /tmp/event.json [--registry <path>] [--dry-run]
-  cat event.json | python3 append-ext-registry-v1.py --stdin
+  python3 append-ext-registry-v1.py --event /tmp/event.json [--registry <path>] [--dry-run] [--validator <path>]
+  cat event.json | python3 append-ext-registry-v1.py --stdin [--validator <path>]
 """
 from __future__ import annotations
 
@@ -25,12 +25,36 @@ def load_event(args: argparse.Namespace) -> dict:
     return obj
 
 
+def resolve_validator(explicit: str | None) -> tuple[Path | None, list[str]]:
+    candidates: list[Path] = []
+    if explicit:
+        candidates.append(Path(explicit).expanduser())
+    opencode_home = os.environ.get("OPENCODE_HOME")
+    if opencode_home:
+        candidates.append(Path(opencode_home) / "scripts" / "validate-ext-registry.py")
+    candidates.append(Path(__file__).resolve().parent / "validate-ext-registry.py")
+    candidates.append(Path.home() / ".opencode" / "scripts" / "validate-ext-registry.py")
+
+    seen: set[str] = set()
+    tried: list[str] = []
+    for candidate in candidates:
+        key = str(candidate)
+        if key in seen:
+            continue
+        seen.add(key)
+        tried.append(key)
+        if candidate.exists():
+            return candidate, tried
+    return None, tried
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--event")
     ap.add_argument("--stdin", action="store_true")
     ap.add_argument("--registry", default=str(Path.home() / ".agents/docs/external-consultations/registry.jsonl"))
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--validator", default=None, help="Path explícito para validate-ext-registry.py (opcional)")
     args = ap.parse_args()
     if not args.stdin and not args.event:
         print("ERRO: informe --event ou --stdin", file=sys.stderr)
@@ -47,14 +71,22 @@ def main() -> int:
     if not registry.exists():
         registry.write_text("", encoding="utf-8")
 
-    validator = Path.home() / ".opencode/scripts/validate-ext-registry.py"
+    validator, tried = resolve_validator(args.validator)
+    if validator is None:
+        print(json.dumps({"ok": False, "error": "validator_not_found", "tried_paths": tried}, ensure_ascii=False))
+        return 1
 
     # Validate candidate event in isolation (strict) before taking lock for append decision.
     with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False, encoding="utf-8") as tf:
         tf.write(json.dumps(event, ensure_ascii=False) + "\n")
         tmp = tf.name
     try:
-        proc = subprocess.run([sys.executable, str(validator), "--input", tmp, "--strict"], capture_output=True, text=True)
+        proc = subprocess.run(
+            [sys.executable, str(validator), "--input", tmp, "--strict"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
         try:
             vres = json.loads(proc.stdout)
         except Exception:
