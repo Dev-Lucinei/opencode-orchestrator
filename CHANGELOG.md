@@ -8,6 +8,7 @@ Política simples (mínima): registrar mudanças versionadas relevantes por data
 - Executor determinístico FSM consultável/report-only (`scripts/deterministic/orchestrator_fsm.py`, `fsm_cli.py`, `contract_loader.py`, `event_log.py`) + contrato executável `contracts/fsm.v1.json` e schema `schemas/fsm.v1.schema.json` (derivados do SoT textual; SoT prevalece em conflito).
 - `scripts/validate-fsm-contract.py`: validação estrutural mínima (stdlib) + paridade contrato↔SoT FSM (estados/transições/guardas/precedência/D4/P9) + budgets C0-C6/cap no SoT de orçamento; âncora ausente => `[LACUNA]` explícita. Target `make validate-fsm-contract` (report-only).
 - ADR: `docs/adr/ADR-002-deterministic-fsm-executor.md`. Testes: `tests/test_validate_fsm_contract.py`, `tests/test_deterministic_fsm_executor.py`.
+- ADR-003 (Proposta, sanitizada): `docs/adr/ADR-003-browser-automation-c-plus.md` — arquitetura C+ (local execution / remote orchestration / artifact contract) para automação de navegador; sem host/artefatos efêmeros; contagem de testes não recalculada; termo "Classe C" corrigido (ações remotas/publicação/ativação). Referência de controle: `docs/CONTROLS_MATRIX.md`.
 
 ### Changed
 - `make validate-deterministic` passa a usar `validate-fsm-contract.py` (schema+paridade) antes do smoke CLI.

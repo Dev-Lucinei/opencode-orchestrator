@@ -9,6 +9,8 @@
 
 ## 1. Seleção de transporte (determinística)
 
+> **Nota de compatibilidade (schema v1):** o campo `transport` no evento EXT v1 é **único** (`browse` \| `kimi-webbridge`). "Nenhum transporte" é expresso como `transport: null` + `transport_state` não vazio e `transport_handle: null` (regra executável em `scripts/validate-ext-registry.py`). Quando ambos os transportes forem tentados/falharem, registrar `transport_attempted` e `transport_selected` **somente** em `preflight_snapshot` e `notes` (nunca na raiz do evento). `target.fingerprint` deve ser fingerprint real observado ou **lacuna explícita** (nunca placeholder; preflight bloqueado sem página aberta: `lacuna:no-target-page-opened-preflight-blocked`).
+
 Ordem obrigatória de preflight:
 
 1. **Browse (primário)** — `tools.browse.status()` ou `browse status --json`.
@@ -146,8 +148,8 @@ Não promover evidência entre revisões quando `transport_handle` ou `target_fi
     "status": { "enum": ["prepared", "awaiting_human_gate", "captured", "partial", "blocked", "failed"] },
     "reason": { "type": "string", "minLength": 1 },
     "event_kind": { "enum": ["state_transition", "evidence_added", "note_added"] },
-    "transport": { "enum": ["browse", "kimi-webbridge"] },
-    "transport_handle": { "type": "string", "minLength": 3 },
+    "transport": { "enum": ["browse", "kimi-webbridge", null] },
+    "transport_handle": { "type": ["string", "null"], "minLength": 3 },
     "target": {
       "type": "object",
       "additionalProperties": false,

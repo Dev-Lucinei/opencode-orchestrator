@@ -68,3 +68,13 @@ def test_validate_fsm_contract_detects_drift(tmp_path=None):
     out = r.stdout + r.stderr
     assert r.returncode == 1, out
     assert "episode_budget_p9.max" in out
+
+
+def test_fsm_sot_precedence_p0_p5_monotonic():
+    """Guarda anti-regressao: secao 4.4 deve manter precedencia P0..P5 monotonicamente (I2)."""
+    import re
+    text = FSM_SOT.read_text(encoding="utf-8")
+    items = re.findall(r"^\d+\.\s+\*\*`P(\d+)`", text, flags=re.MULTILINE)
+    assert items == ["0", "1", "2", "3", "4", "5"], (
+        f"precedencia 4.4 nao monotonic/canonica: P{items} (esperado P0..P5 em ordem)"
+    )

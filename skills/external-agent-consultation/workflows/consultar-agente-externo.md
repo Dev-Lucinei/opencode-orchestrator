@@ -28,9 +28,11 @@ Obter resposta `captured` (ou estado honesto `partial/blocked/awaiting_human_gat
 ext_id: null
 session: ext-<ext_id>
 agent: gemini|deepseek|other
-transport: null            # browse|kimi-webbridge
+transport: null            # transport_selected (browse|kimi-webbridge)
+transport_attempted: []    # ex.: [browse, kimi-webbridge] (vocabulário definido em references/transport-selector-and-registry-schema.md)
+transport_selected: null   # browse|kimi-webbridge
 transport_handle: null     # tab:<id>|session:ext-<EXT_ID>
-preflight_snapshot: null
+preflight_snapshot: null   # incluir evidência raw/path + attempted/selected + bound aplicado
 ambiente_classe: null      # A_pronto|B_sem_aba|C_auth_ou_handoff|D_bloqueado
 reclassificado: false
 # Sanitização local (ergonomia; campos separados permitidos no estado local)
@@ -59,18 +61,32 @@ local_reconciliation: null     # resumo curto; completo fica na resposta local
 - Resolver registry (ordem): **1)** path configurado pelo projeto/ambiente; **2)** convenção `$AGENTS_HOME/docs/external-consultations/registry.jsonl` (fora do repo). Criar se ausente. Sem hardcode de path pessoal.
 - Localizar por `id/topic` no registry resolvido.
 - Mesmo assunto => reutilizar `EXT_ID`; novo assunto => `EXT-<YYYYMMDD>-<agente>-<slug>-<seq4>`, `session=ext-<EXT_ID>`.
+- **Ordem:** executar **Passo 1 (preflight + evidência raw)** antes de investir no pacote completo; só então montar/sanitizar o pacote completo.
 - Executar sanitização mecânica mínima necessária antes do primeiro append (scan real; **não inventar** sha256/matches). Gerar evento `prepared` (schema v1) com `event_id`, `revision`, `target`, e `sanitization` como objeto válido `{status, sha256, matches_count}` (mapeado dos campos locais `sanitization_status/sha256/matches_count`). O estado local pode usar campos separados para ergonomia, mas o evento JSONL DEVE usar `sanitization` como objeto (shape do schema). Se houver FAIL, registrar bloqueio e não enviar.
 
-## Passo 1 — Preflight de transporte (determinístico)
-1. **Browse:** `tools.browse.status()`/`browse status --json`.
-   - Se `connected==true` => `transport=browse`.
-2. **Kimi fallback:** `GET /status`.
+## Passo 1 — Preflight de transporte (pré-requisito; ANTES do pacote completo)
+**Pré-requisito obrigatório:** executar preflight e capturar evidência raw **antes** de investir no pacote completo. Se ambos os transportes estiverem indisponíveis, registrar lacuna mínima bloqueada (`EXT_ID` + preflight + `nextStep`) e parar (não montar/enviar pacote completo).
+
+1. **Browse (primário):** `tools.browse.status()`/`browse status --json` (ou chamada equivalente). Registrar `transport_attempted=browse`.
+   - Se a tool `browse` estiver ausente no runtime: tratar como indisponível e registrar evidência raw de ausência (erro/stack/indício de tool ausente).
+   - Se `connected==true` => `transport_selected=browse`.
+2. **Kimi fallback (2ª opção):** `GET /status` em `http://127.0.0.1:10086/status`. Registrar `transport_attempted=kimi-webbridge`.
    - Se `Connection refused` => `kimi-webbridge start` **1x**, aguardar e entrar no poll.
-   - Se `running && extension_connected` => `transport=kimi-webbridge`.
-   - Se `running && !extension_connected` => poll read-only do `/status` a cada 2-3s por até 30s (reconexão WebSocket async; amostra única é **indeterminada**, não bloqueio); se conectar, `transport=kimi-webbridge`; se o bound de 30s expirar, seguir para bloqueio.
-3. Se nenhum => `blocked` com `nextStep` acionável (ex.: ativar extensão/abrir perfil/compartilhar aba; verificar mismatch/versões); registrar e encerrar.
+   - Se `running && extension_connected` => `transport_selected=kimi-webbridge`.
+   - Se `running && !extension_connected` => poll read-only do `/status` a cada 2-3s por até 30s aguardando `extension_connected:true` (reconexão WebSocket async; amostra única é **indeterminada**, não bloqueio). Se conectar, `transport_selected=kimi-webbridge`; se o bound de 30s expirar, declarar bloqueio.
+3. Se nenhum selecionado => `blocked` com `nextStep` acionável (ex.: ativar extensão/abrir perfil/compartilhar aba; verificar mismatch/versões); registrar lacuna mínima (`EXT_ID` + preflight + `nextStep`) e encerrar.
+
+**Evidência raw (obrigatória):** salvar artefato raw de preflight em `/tmp/opencode/external-consult/<EXT_ID>-preflight.json` (ou preflight da sessão). Distinguir `transport_attempted` vs `transport_selected` no `preflight_snapshot`/`notes`. Registrar bound aplicado: `poll 2-3s/30s; start 1x; n/a` (conforme o caso).
+
+**Fingerprint/target:** usar fingerprint real observado (ex.: URL/título/DOM alvo quando houver página). **Nunca** placeholder. Em preflight bloqueado sem página aberta => `fingerprint/lacuna: lacuna:no-target-page-opened-preflight-blocked` (explícito).
 
 **Regra:** sem restart/stop/uninstall em loop; sem terceira variação. Amostra única `extension_connected:false` com daemon `running:true` não é `blocked`; usar bound de 30s de poll read-only antes de declarar bloqueio.
+
+### Regra canônica de rerun (mesmo envio lógico)
+- Reutilizar o mesmo `EXT_ID` + pacote + `sha256` do pacote sanitizado para o mesmo envio lógico.
+- Novo estado de ciclo de vida = `revision + 1` + novo `event_id` (append real no registry; `revision==1 ↔ from_status:null`, `revision>1 ↔ from_status` conforme `TRANSITIONS`).
+- Sequência canônica: `preflight` -> `gate/sanitização` -> `send` (com confirmação) -> `capture` -> `append real`.
+- `dry-run` apenas para teste/validação; não substitui append real do evento de ciclo de vida.
 
 ## Passo 2 — Classificar ambiente (1 observação)
 Obter evidência read-only (find_tab/tabs + URL/título/snapshot).

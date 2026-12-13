@@ -1,0 +1,24 @@
+{
+  "schema_version": "evidence.v1",
+  "smoke_id": "SMOKE-BROWSE-NEUTRAL-20261212T005636Z",
+  "ts": "2026-12-12T00:56:36Z",
+  "captured_at": "2026-12-12T00:56:36Z",
+  "transport_attempted": ["browse"],
+  "transport_selected": "browse",
+  "connected": true,
+  "target": {
+    "url": "https://example.com/",
+    "title": "Example Domain",
+    "fingerprint_real_ou_lacuna": "lacuna:fingerprint-not-calculated (smoke neutro; sem placeholder inventado)"
+  },
+  "steps": [
+    { "name": "status", "ok": true, "detail": "connected:true", "captured_at": "2026-12-12T00:56:36Z" },
+    { "name": "navigate", "ok": true, "detail": "tab opened for https://example.com/" },
+    { "name": "snapshot", "ok": true, "detail": "a11y snapshot captured" },
+    { "name": "eval", "ok": true, "detail": "url/title confirmed read-only" },
+    { "name": "close", "ok": true, "detail": "tab closed" }
+  ],
+  "result": "pass",
+  "no_external_submit": true,
+  "notes": "Smoke neutro browse; sem submit externo. Pass/fail operacional conforme docs/EXTERNAL_SEND_GATES.md."
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opencode-orchestrator.local/schemas/evidence.v1.schema.json",
+  "title": "Evidence Bundle (Smoke/E2E) v1",
+  "description": "Registro machine-readable de evidência de smoke/E2E (ex.: browse). Pass/fail do gate permanece em docs/EXTERNAL_SEND_GATES.md; este schema valida a forma do bundle.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "smoke_id",
+    "ts",
+    "captured_at",
+    "transport_attempted",
+    "transport_selected",
+    "connected",
+    "target",
+    "steps",
+    "result",
+    "no_external_submit",
+    "notes"
+  ],
+  "properties": {
+    "schema_version": { "const": "evidence.v1" },
+    "smoke_id": { "type": "string", "minLength": 3 },
+    "ts": { "type": "string", "format": "date-time" },
+    "captured_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Seam de captura (timestamp ISO8601 do momento da coleta do bundle/evidência)."
+    },
+    "transport_attempted": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 1
+    },
+    "transport_selected": {
+      "anyOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "null" }
+      ]
+    },
+    "connected": { "type": "boolean" },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "title", "fingerprint_real_ou_lacuna"],
+      "properties": {
+        "url": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "fingerprint_real_ou_lacuna": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Fingerprint real observado OU lacuna explícita (nunca placeholder inventado)."
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "ok"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "ok": { "type": "boolean" },
+          "detail": { "type": "string" },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Seam opcional por passo (ISO8601)."
+          }
+        }
+      }
+    },
+    "result": { "type": "string", "enum": ["pass", "fail", "blocked"] },
+    "no_external_submit": { "type": "boolean" },
+    "notes": { "type": "string" }
+  }
+}
