@@ -217,3 +217,81 @@ Notas de dependência:
    é implementado.
 3. **Implementação fase a fase** (F0→F6), cada fase com artefato + exit code +
    validação independente, e go/no-go binário antes da próxima.
+
+## 7. Apêndice — Padrões transplantados do runtime Muse (aprovado por Lucinei, 2026-12-13)
+
+Origem: análise do modus operandi do runtime Muse (Tamakoshi) contra as dores
+observadas neste projeto. Quatro padrões aprovados para entrar na fila após
+F3/F4, cada um com contrato próprio e go/no-go por item. Nada aqui altera as
+fases F0–F6 nem os critérios já aprovados.
+
+### A1. Dedupe de handoff/alerta (encaixe: F3 — monitor/wrapper)
+
+- **Problema observado:** monitor repetiu alerta de estado stale ("F2 não
+  autorizada") como notícia nova; falso positivo por falta de registro de
+  entrega.
+- **Padrão:** registro append-only de entregas (o que foi reportado, quando,
+  hash do estado que originou). Alerta só é emitido se o hash de estado mudou
+  desde a última entrega do mesmo item; repetição sem mudança é suprimida e
+  registrada como suprimida.
+- **Artefato:** `contracts/delivery-registry.v1.json` (schema) + validador +
+  integração no monitor.
+- **Aceite:** replay de um cenário stale conhecido não emite alerta duplicado;
+  mudança real de estado emite exatamente um alerta; supressões são auditáveis
+  no registro.
+- **Stop:** se o dedupe suprimir um alerta de mudança real em teste, item
+  volta para desenho — supressão errada é pior que ruído.
+
+### A2. Jobs agendados com dono e condição de parada (encaixe: F3)
+
+- **Problema observado:** monitor de 5 min é imitação sem contrato — sem dono
+  formal, sem condição de conclusão, sem evidência por execução.
+- **Padrão:** todo job recorrente declara `owner`, `stop_condition`,
+  `delivery_destination` e emite evidência por execução (timestamp, exit code,
+  artefato). Job sem dono ou sem stop não é criado; job que atinge o stop se
+  desativa e reporta uma vez.
+- **Artefato:** `contracts/scheduled-job.v1.json` (schema) + validador +
+  migração do monitor atual para o contrato.
+- **Aceite:** monitor roda sob contrato; execução sem evidência é falha
+  detectável; stop atingido desativa o job sem intervenção.
+- **Stop:** job que não consegue declarar stop_condition não entra em produção.
+
+### A3. Secure Vault para credenciais + aprovação com escopo/expiração (transversal, Classe C)
+
+- **Problema observado:** token fine-grained do GitHub no sandbox retornou 403
+  sem diagnóstico; credencial em arquivo/chat é risco de exposição e de
+  diagnóstico impossível.
+- **Padrão:** credencial entra por canal seguro, nunca aparece em chat, log ou
+  arquivo do repo; o agente opera com referência/surrogate. Aprovação Classe C
+  ganha escopo explícito, expiração e histórico consultável (quem aprovou, o
+  quê, quando, até quando vale) — estende o schema M9, não o substitui.
+- **Artefato:** especificação do vault local (armazenamento, referência,
+  rotação) + extensão do `class-c-approval` com `scope`, `expires_at` e
+  registro de histórico.
+- **Aceite:** nenhum segredo em texto plano no repo/home do projeto (scan
+  limpo); aprovação expirada é recusada pelo validador; histórico responde
+  "quem aprovou o quê" sem consultar conversa.
+- **Stop:** se o vault exigir serviço externo não aprovado, item fica como
+  especificação até decisão do mantenedor.
+
+### A4. Política de proatividade/alerta (encaixe: F3 — monitor)
+
+- **Problema observado:** autonomia sem política de interrupção vira ruído ou
+  silêncio; hoje o que interrompe o mantenedor é decisão ad hoc de cada agente.
+- **Padrão:** arquivo de preferências versionado (o que reportar sem ser
+  pedido, o que só registrar, pausa, volume máximo por dia) lido pelo monitor
+  antes de emitir qualquer alerta não solicitado. Resultado solicitado sempre
+  é entregue; pausa vale só para o não solicitado.
+- **Artefato:** `docs/PROACTIVITY_POLICY.md` (formato parseável) + leitura
+  obrigatória no caminho de alerta do monitor.
+- **Aceite:** alerta fora da política é suprimido e registrado; pausa ativa
+  zera alertas não solicitados sem afetar entregas solicitadas.
+- **Stop:** política que suprime alerta de gate Classe C é inválida por
+  construção — Classe C sempre interrompe.
+
+### Ordem sugerida
+
+A1 + A4 junto da F3 (monitor), A2 na mesma janela, A3 em paralelo como
+especificação (implementação depende de decisão sobre armazenamento).
+Cada item só entra em implementação com contrato de delegação próprio e
+aceite do mantenedor, como as fases.
