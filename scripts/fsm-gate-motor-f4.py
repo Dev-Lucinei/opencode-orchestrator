@@ -9,10 +9,12 @@ Modos:
   gate   — avalia a `precondition_observable` do evento contra o envelope de
            observação (estado atual + campos). Transição fora da matriz (evento
            desconhecido ou estado que não origina o par) => exit 2.
-  guard  — executa APENAS guardas `checkable:true` (G-H3, G-H4, G-H7, G-H8,
-           G-H9, G-H10). G-H1, G-H2, G-H5, G-H6 (`checkable:false`) são
-           tratadas por protocolo/registro: o motor NÃO as executa como gate
-           (solicitação de gate executável => exit 2, `handling=protocol_only`)
+  guard  — executa APENAS guardas `checkable:true` com fonte externa conferível
+           (apenas G-H8, derivada do counter-store via `--store`). G-H3, G-H4,
+           G-H7, G-H9, G-H10 têm entrada decisiva autorreportada pelo chamador e
+           sem fonte externa conferível ⇒ rebaixadas para `protocol_only`
+           (exit 2, `executed:false`; [LACUNA fonte externa]). G-H1, G-H2, G-H5,
+           G-H6 (`checkable:false`) permanecem por protocolo/registro
            — [LACUNA guardas não-executáveis] permanece.
   map    — publica a tabela evento -> pré-condição (V2-R4) direto da matriz.
 
@@ -32,13 +34,14 @@ Este motor NÃO é enforcement runtime: opera onde é invocado no caminho canôn
 
 Uso:
   python3 scripts/fsm-gate-motor-f4.py --mode gate --input caso.json [--log reg.jsonl]
-  python3 scripts/fsm-gate-motor-f4.py --mode guard --input guarda.json [--log reg.jsonl]
+  python3 scripts/fsm-gate-motor-f4.py --mode guard --input guarda.json --store s.jsonl [--log reg.jsonl]
   python3 scripts/fsm-gate-motor-f4.py --mode map
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -51,15 +54,59 @@ DEFAULT_MATRIX = ROOT / "contracts" / "transition-gate-v1.json"
 DEFAULT_FSM = ROOT / "contracts" / "fsm.v1.json"
 GUARDS_SCRIPT = ROOT / "scripts" / "validate-fsm-guards.py"
 
-# Guardas com execução delegada ao validador F1 validate-fsm-guards.py
-# (semântica alinhada; reuso sem alterar o F1). G-H7 é nativa do motor.
+# Guarda com execução delegada ao validador F1 validate-fsm-guards.py
+# (semântica alinhada; reuso sem alterar o F1). G-H8 deriva do counter-store.
 DELEGATED_GUARDS = {
-    "G-H3": "G-H3",
-    "G-H4": "G-H4",
     "G-H8": "D4",
-    "G-H9": "R11",
-    "G-H10": "G-H10",
 }
+
+# P0-3 (inventário de fontes de verdade): guardas cuja entrada decisiva é
+# autorreportada pelo chamador, sem fonte externa conferível ⇒ rebaixadas para
+# protocol_only (checkable:false, executed:false, exit 2). O contrato
+# fsm.v1.json continua marcando checkable:true — a divergência é declarada no
+# inventário do runbook F4. [LACUNA fonte externa G-H3/G-H4/G-H7/G-H9/G-H10]
+DOWNGRADED_GUARDS: dict[str, dict[str, Any]] = {
+    "G-H3": {"lacuna": "fonte externa G-H3", "campos": ["evidence_status", "proposed_work_status"]},
+    "G-H4": {
+        "lacuna": "fonte externa G-H4",
+        "campos": ["conflicting_sources", "proposed_work_status", "silent_choice", "conflict_owner", "action_binary"],
+    },
+    # P0-2: sem infra de segredos fora do controle do chamador; expected_token no
+    # payload é ignorado como fonte e nunca impresso.
+    "G-H7": {
+        "lacuna": "fonte token G-H7",
+        "campos": ["activation_requested", "trigger_verifiable", "expected_token"],
+    },
+    "G-H9": {
+        "lacuna": "fonte externa G-H9",
+        "campos": ["summary_present", "summary_valid", "redelegacao_resumo_invalido"],
+    },
+    "G-H10": {
+        "lacuna": "fonte externa G-H10",
+        "campos": [
+            "classe_autonomia",
+            "irreversible_action",
+            "gate_confirmed",
+            "options",
+            "impact",
+            "rollback",
+            "evidence",
+        ],
+    },
+}
+
+
+class StoreUnavailable(Exception):
+    """Sem `--store`, arquivo inexistente ou ilegível ⇒ fail-closed exit 2."""
+
+
+class StoreUnreadable(Exception):
+    """Store existe mas não pôde ser lido (PermissionError, IsADirectoryError...)
+    ⇒ exit 3 (infra/malformado), JSON em stdout sem traceback (P1-2)."""
+
+
+class StoreMalformed(Exception):
+    """Counter-store não legível como JSONL de objetos ⇒ exit 3 (malformado)."""
 
 TOKEN_RE = re.compile(
     r"""
@@ -295,20 +342,89 @@ def emit(result: dict[str, Any], status: str, log_path: str | None, ts: str) -> 
     exit_code = int(result.get("exit_code", 3))
     if log_path:
         lp = Path(log_path)
-        if lp.parent and str(lp.parent) not in ("", "."):
-            lp.parent.mkdir(parents=True, exist_ok=True)
-        entry = dict(result)
-        entry["ts"] = ts
-        with lp.open("a", encoding="utf-8") as fh:
-            fh.write(canonical(entry) + "\n")
+        try:
+            if lp.parent and str(lp.parent) not in ("", "."):
+                lp.parent.mkdir(parents=True, exist_ok=True)
+            entry = dict(result)
+            entry["ts"] = ts
+            with lp.open("a", encoding="utf-8") as fh:
+                fh.write(canonical(entry) + "\n")
+        except OSError as e:
+            # P1-2: falha de escrita do registro => infra (exit 3), nunca traceback.
+            # Fail-closed: a avaliação não é publicada como resultado de gate.
+            err = {
+                "decision": "error",
+                "error": f"falha ao gravar registro --log: {e}",
+                "exit_code": 3,
+                "reason_code": "log_write_failed",
+                "tool": "fsm-gate-motor",
+            }
+            print(json.dumps(err, ensure_ascii=False, sort_keys=True))
+            print(f"ERROR fsm-gate-motor log_write_failed: {e}", file=sys.stderr)
+            return 3
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     if exit_code == 0:
         print(f"OK fsm-gate-motor {status}")
     elif exit_code == 2:
         print(f"BLOCKED fsm-gate-motor {status}")
     else:
-        print(f"ERROR fsm-gate-motor {status}")
+        # P1-2: linha humana do erro em stderr (JSON já saiu em stdout).
+        print(f"ERROR fsm-gate-motor {status}", file=sys.stderr)
     return exit_code
+
+
+def emit_error(reason_code: str, message: str, status: str, log_path: str | None, ts: str, **extra: Any) -> int:
+    """Erro esperado => UMA linha JSON em stdout + exit 3, nunca traceback (P1-2)."""
+    result: dict[str, Any] = {
+        "decision": "error",
+        "error": message,
+        "exit_code": 3,
+        "reason_code": reason_code,
+        "tool": "fsm-gate-motor",
+    }
+    result.update(extra)
+    return emit(result, status, log_path, ts)
+
+
+def matrix_issues(matrix: Any) -> list[str]:
+    """Validação estrutural da matriz na carga (P1-2): campos, tipos, exit_on_block e duplicatas.
+
+    Escolha documentada (P1-2): o motor casa transição **apenas por `event`**;
+    portanto um `event` duplicado (mesmo evento a partir de estados distintos)
+    seria resolvido silenciosamente por ordem de leitura ⇒ o contrato duplicado é
+    rejeitado como **malformado (exit 3)** na carga, em `gate` e em `map`.
+    """
+    if not isinstance(matrix, dict):
+        return ["matriz transition-gate não é objeto JSON"]
+    transitions = matrix.get("transitions")
+    if not isinstance(transitions, list):
+        return ["matriz transition-gate sem lista 'transitions'"]
+    issues: list[str] = []
+    seen: set[str] = set()
+    for i, t in enumerate(transitions):
+        if not isinstance(t, dict):
+            issues.append(f"transitions[{i}] não é objeto JSON")
+            continue
+        ev = t.get("event")
+        if not isinstance(ev, str) or not ev.strip():
+            issues.append(f"transitions[{i}] sem campo 'event' (string não vazia)")
+            ev_label = f"#{i}"
+        else:
+            ev_label = repr(ev)
+            if ev in seen:
+                issues.append(
+                    f"transição duplicada para o evento {ev} (o motor casa por 'event'; "
+                    "contrato duplicado é malformado, não resolvido por ordem)"
+                )
+            seen.add(ev)
+        for field in ("from", "to", "precondition_observable"):
+            v = t.get(field)
+            if not isinstance(v, str) or not v.strip():
+                issues.append(f"transição {ev_label} sem campo {field!r} válido (string não vazia)")
+        eob = t.get("exit_on_block")
+        if isinstance(eob, bool) or not isinstance(eob, int) or eob != 2:
+            issues.append(f"transição {ev_label} com exit_on_block inválido: {eob!r} (M4 exige 2)")
+    return issues
 
 
 # --------------------------------------------------------------------------- #
@@ -319,29 +435,42 @@ def mode_gate(args: argparse.Namespace) -> int:
     try:
         payload = load_json(Path(args.input)) if args.input != "-" else json.loads(sys.stdin.read())
     except Exception as e:  # noqa: BLE001
-        print(f"ERROR: falha ao ler envelope: {e}", file=sys.stderr)
-        return 3
+        return emit_error(
+            "entrada_malformada", f"falha ao ler envelope: {e}",
+            "gate entrada_malformada", args.log, now_ts(args.now),
+        )
     if not isinstance(payload, dict):
-        print("ERROR: envelope deve ser objeto JSON", file=sys.stderr)
-        return 3
+        return emit_error(
+            "entrada_malformada", "envelope deve ser objeto JSON",
+            "gate entrada_malformada", args.log, now_ts(args.now),
+        )
     event = payload.get("event")
     state = payload.get("state")
     if not isinstance(event, str) or not event.strip():
-        print("ERROR: envelope sem campo 'event' (string não vazia)", file=sys.stderr)
-        return 3
+        return emit_error(
+            "entrada_malformada", "envelope sem campo 'event' (string não vazia)",
+            "gate entrada_malformada", args.log, now_ts(args.now),
+        )
     if not isinstance(state, str) or not state.strip():
-        print("ERROR: envelope sem campo 'state' (string não vazia)", file=sys.stderr)
-        return 3
+        return emit_error(
+            "entrada_malformada", "envelope sem campo 'state' (string não vazia)",
+            "gate entrada_malformada", args.log, now_ts(args.now),
+        )
 
     try:
         matrix = load_json(Path(args.matrix))
     except Exception as e:  # noqa: BLE001
-        print(f"ERROR: falha ao ler matriz transition-gate: {e}", file=sys.stderr)
-        return 3
-    transitions = matrix.get("transitions") if isinstance(matrix, dict) else None
-    if not isinstance(transitions, list):
-        print("ERROR: matriz transition-gate sem lista 'transitions'", file=sys.stderr)
-        return 3
+        return emit_error(
+            "matriz_malformada", f"falha ao ler matriz transition-gate: {e}",
+            "gate matriz_malformada", args.log, now_ts(args.now),
+        )
+    issues = matrix_issues(matrix)
+    if issues:
+        return emit_error(
+            "matriz_malformada", f"{len(issues)} problema(s) estrutural(is) na matriz transition-gate",
+            "gate matriz_malformada", args.log, now_ts(args.now), issues=issues,
+        )
+    transitions = matrix["transitions"]
 
     match = None
     for t in transitions:
@@ -357,10 +486,6 @@ def mode_gate(args: argparse.Namespace) -> int:
             "state": state,
         }
         return emit(result, "gate outside_matrix", args.log, now_ts(args.now))
-    for field in ("from", "to", "precondition_observable"):
-        if not isinstance(match.get(field), str) or not match.get(field).strip():
-            print(f"ERROR: transição {event!r} sem campo {field!r}", file=sys.stderr)
-            return 3
     if match["from"] != state:
         result = {
             "decision": "blocked",
@@ -377,8 +502,10 @@ def mode_gate(args: argparse.Namespace) -> int:
         ast = parse_precondition(expr)
         ok = evaluate(ast, payload)
     except ExprError as e:
-        print(f"ERROR: pré-condição malformada ({event}): {e}", file=sys.stderr)
-        return 3
+        return emit_error(
+            "precondition_malformada", f"pré-condição malformada ({event}): {e}",
+            "gate precondition_malformada", args.log, now_ts(args.now),
+        )
 
     result = {
         "decision": "allowed" if ok else "blocked",
@@ -399,6 +526,11 @@ def mode_gate(args: argparse.Namespace) -> int:
 # Modo guard — apenas checkable:true (S4/§4.3)
 # --------------------------------------------------------------------------- #
 
+class DelegateFailed(Exception):
+    """Falha ao delegar ao validador F1 (script ausente, timeout, crash)
+    ⇒ exit 3, JSON sem traceback, nunca allow (P1-2)."""
+
+
 def _delegate(guard: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     """Delega a evaluação ao validador F1 validate-fsm-guards.py (exit 0/1/2 -> 0/2/3)."""
     try:
@@ -411,8 +543,7 @@ def _delegate(guard: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]
             check=False,
         )
     except Exception as e:  # noqa: BLE001
-        print(f"ERROR: falha ao delegar {guard}: {e}", file=sys.stderr)
-        return 3, {}
+        raise DelegateFailed(f"falha ao delegar {guard} para {GUARDS_SCRIPT}: {e}") from e
     res: dict[str, Any] = {}
     for line in reversed(r.stdout.splitlines()):
         line = line.strip()
@@ -422,6 +553,13 @@ def _delegate(guard: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]
             except Exception:  # noqa: BLE001
                 res = {}
             break
+    if not isinstance(res, dict) or not ({"decision", "error", "ok"} & set(res)):
+        # Sem contrato reconhecível do validador (script ausente/crash/saída vazia)
+        # => falha da delegação, nunca allow nem guard_block fingido.
+        raise DelegateFailed(
+            f"saída inválida do validador delegado para {guard} (exit={r.returncode}): "
+            f"{(r.stderr or r.stdout).strip()[:200]!r}"
+        )
     if r.returncode == 0:
         return 0, res
     if r.returncode == 1:
@@ -443,29 +581,134 @@ def _require(payload: dict[str, Any], field: str, types: tuple[type, ...], *, mi
     return v
 
 
+# --------------------------------------------------------------------------- #
+# P0-1 — counter-store como fonte autoritativa de G-H8
+# --------------------------------------------------------------------------- #
+
+def read_store_events(store_arg: str | None) -> list[dict[str, Any]]:
+    """Lê o counter-store pelo caminho explícito da invocação (`--store`).
+
+    O caminho NUNCA vem do payload avaliado (anti-autoatestação). Sem caminho,
+    inexistente ou ilegível ⇒ `StoreUnavailable` (fail-closed exit 2); JSONL não
+    legível ⇒ `StoreMalformed` (exit 3).
+    """
+    if not store_arg:
+        raise StoreUnavailable("--store não informado (caminho do store não é campo do payload)")
+    try:
+        text = Path(store_arg).read_text(encoding="utf-8")
+    except FileNotFoundError as e:
+        raise StoreUnavailable(f"counter-store indisponível: {e}") from e
+    except OSError as e:
+        # P1-2: existe mas ilegível (PermissionError/IsADirectoryError/...) =>
+        # infra malformada exit 3 (JSON sem traceback), não fail-closed exit 2.
+        raise StoreUnreadable(f"counter-store ilegível: {e}") from e
+    # P1-1: cauda sem newline final = linha parcial/corrompida — paridade com o
+    # counter-store (`cauda corrompida: linha N`); nunca truncar/consertar.
+    if text and not text.endswith("\n"):
+        raise StoreMalformed(
+            f"cauda corrompida: linha {text.count(chr(10)) + 1} sem newline final (store nunca é truncado)"
+        )
+    events: list[dict[str, Any]] = []
+    for idx, line in enumerate(text.splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except Exception as e:  # noqa: BLE001
+            raise StoreMalformed(f"JSONL malformado na linha {idx}: {e}") from e
+        if not isinstance(obj, dict):
+            raise StoreMalformed(f"linha {idx} não é objeto JSON")
+        events.append(obj)
+    return events
+
+
+def derive_g_h8(events: list[dict[str, Any]], episode_id: str) -> tuple[bool, int]:
+    """Deriva `(episode_known, activation_count)` do estado gravado no store.
+
+    Regra de contagem idêntica ao replay do counter-store: evento contado é
+    `op=increment` com `outcome` success/failure e sem exit 3/outcome=error;
+    `value_delta` deve ser inteiro não-bool >= 0 (senão malformado).
+    `same_episode` deriva da presença do `episode_id` no store (episódio
+    desconhecido => o chamador trata como fail-closed, não é aqui).
+    """
+    known = False
+    count = 0
+    for ev in events:
+        ev_episode = ev.get("episode_id")
+        if not isinstance(ev_episode, str) or not ev_episode.strip():
+            raise StoreMalformed("evento sem episode_id válido (estado insuficiente para derivação)")
+        if ev_episode != episode_id:
+            continue
+        known = True
+        if ev.get("counter_name") != "skill_ativacao":
+            continue
+        if ev.get("exit_code") == 3 or ev.get("outcome") == "error":
+            continue
+        if ev.get("op") != "increment" or ev.get("outcome") not in ("success", "failure"):
+            continue
+        delta = ev.get("value_delta", 1)
+        if isinstance(delta, bool) or not isinstance(delta, int) or delta < 0:
+            raise StoreMalformed(f"value_delta inválido no counter-store: {delta!r}")
+        count += delta
+    return known, count
+
+
+def _guard_blocked(
+    guard: str,
+    reason_code: str,
+    exit_code: int,
+    executed: bool,
+    sot_ref: Any,
+    **extra: Any,
+) -> dict[str, Any]:
+    """Resultado JSON fail-closed do modo guard (nunca traceback, nunca allow)."""
+    out: dict[str, Any] = {
+        "checkable": True,
+        "decision": "blocked" if exit_code == 2 else "error",
+        "executed": executed,
+        "exit_code": exit_code,
+        "guard": guard,
+        "handling": "executable_gate",
+        "reason_code": reason_code,
+        "sot_ref": sot_ref,
+    }
+    out.update(extra)
+    return out
+
+
 def mode_guard(args: argparse.Namespace) -> int:
     try:
         payload = load_json(Path(args.input)) if args.input != "-" else json.loads(sys.stdin.read())
     except Exception as e:  # noqa: BLE001
-        print(f"ERROR: falha ao ler entrada de guarda: {e}", file=sys.stderr)
-        return 3
+        return emit_error(
+            "entrada_malformada", f"falha ao ler entrada de guarda: {e}",
+            "guard entrada_malformada", args.log, now_ts(args.now),
+        )
     if not isinstance(payload, dict):
-        print("ERROR: entrada de guarda deve ser objeto JSON", file=sys.stderr)
-        return 3
+        return emit_error(
+            "entrada_malformada", "entrada de guarda deve ser objeto JSON",
+            "guard entrada_malformada", args.log, now_ts(args.now),
+        )
     guard = payload.get("guard")
     if not isinstance(guard, str) or not guard.strip():
-        print("ERROR: entrada sem campo 'guard'", file=sys.stderr)
-        return 3
+        return emit_error(
+            "entrada_malformada", "entrada sem campo 'guard'",
+            "guard entrada_malformada", args.log, now_ts(args.now),
+        )
 
     try:
         fsm = load_json(Path(args.fsm))
     except Exception as e:  # noqa: BLE001
-        print(f"ERROR: falha ao ler contrato fsm: {e}", file=sys.stderr)
-        return 3
+        return emit_error(
+            "contrato_malformado", f"falha ao ler contrato fsm: {e}",
+            "guard contrato_malformado", args.log, now_ts(args.now),
+        )
     guards = fsm.get("guards") if isinstance(fsm, dict) else None
     if not isinstance(guards, dict):
-        print("ERROR: contrato fsm sem mapa 'guards'", file=sys.stderr)
-        return 3
+        return emit_error(
+            "contrato_malformado", "contrato fsm sem mapa 'guards'",
+            "guard contrato_malformado", args.log, now_ts(args.now),
+        )
     entry = guards.get(guard)
     if not isinstance(entry, dict):
         result = {
@@ -477,6 +720,31 @@ def mode_guard(args: argparse.Namespace) -> int:
         }
         return emit(result, "guard unknown_guard", args.log, now_ts(args.now))
     checkable = entry.get("checkable") is True
+
+    if guard in DOWNGRADED_GUARDS and checkable:
+        # P0-2/P0-3: entrada decisiva autorreportada e sem fonte externa
+        # conferível ⇒ protocol_only (não prometer enforcement fingido).
+        # [LACUNA fonte externa ...] — ver inventário do runbook F4.
+        spec = DOWNGRADED_GUARDS[guard]
+        ignored = [f for f in spec["campos"] if f in payload]
+        result = {
+            "checkable": False,
+            "contract_checkable": True,
+            "decision": "protocol_only_not_executable",
+            "executed": False,
+            "exit_code": 2,
+            "guard": guard,
+            "handling": "protocol_only",
+            "ignored_self_asserted_fields": ignored,
+            "reason_code": "guard_no_trusted_source_protocol_only",
+            "registro": (
+                f"{guard}: entradas decisivas autorreportadas pelo chamador, sem fonte externa "
+                f"conferível — rebaixada para protocol_only (checkable:false, executed:false) "
+                f"[LACUNA {spec['lacuna']}]"
+            ),
+            "sot_ref": entry.get("sot"),
+        }
+        return emit(result, "guard protocol_only", args.log, now_ts(args.now))
 
     if not checkable:
         # checkable:false => protocolo/registro; NÃO há gate executável
@@ -498,68 +766,147 @@ def mode_guard(args: argparse.Namespace) -> int:
         }
         return emit(result, "guard protocol_only", args.log, now_ts(args.now))
 
-    # ---- execução das guardas checkable:true ----
+    # ---- execução das guardas checkable:true (apenas G-H8; ver DOWNGRADED_GUARDS) ----
     decision = ""
     findings: list[Any] = []
     via = "motor_native"
     result_extra: dict[str, Any] = {}
     try:
-        if guard in DELEGATED_GUARDS:
-            delegated = dict(payload)
-            delegated["guard"] = DELEGATED_GUARDS[guard]
-            if guard == "G-H8":
-                episode_id = _require(payload, "episode_id", (str,))
-                skill = _require(payload, "skill", (str,))
-                activation_count = _require(payload, "activation_count", (int,), min_int=0)
-                delegated = {
-                    "guard": "D4",
-                    "counter": "skill_ativacao",
-                    "current": activation_count,
-                    "same_episode": True,
-                }
-                result_extra = {"episode_id": episode_id, "skill": skill, "activation_count": activation_count}
-            elif guard == "G-H9":
-                summary_present = _require(payload, "summary_present", (bool,))
-                summary_valid = _require(payload, "summary_valid", (bool,))
-                redeleg = _require(payload, "redelegacao_resumo_invalido", (int,), min_int=0)
-                delegated = {
-                    "guard": "R11",
-                    "summary_present": summary_present,
-                    "summary_valid": summary_valid,
-                    "redelegacao_resumo_invalido": redeleg,
-                }
-                result_extra = {"redelegacao_resumo_invalido": redeleg}
-            else:
-                result_extra = {}
+        if guard == "G-H8":
+            # P0-1: activation_count e same_episode derivam do counter-store; o
+            # payload do chamador não é fonte de verdade (divergência => exit 2).
+            episode_id = _require(payload, "episode_id", (str,))
+            # skill NÃO é autoritativo: o store não grava skill (apenas identifica
+            # o finding). [LACUNA skill não gravado no store]
+            skill = _require(payload, "skill", (str,))
+            payload_count: Any = payload.get("activation_count", ABSENT)
+            if payload_count is not ABSENT:
+                payload_count = _require(payload, "activation_count", (int,), min_int=0)
+            payload_same: Any = payload.get("same_episode", ABSENT)
+            if payload_same is not ABSENT:
+                payload_same = _require(payload, "same_episode", (bool,))
+            try:
+                events = read_store_events(args.store)
+                known, activation_count = derive_g_h8(events, episode_id)
+            except StoreMalformed as e:
+                return emit(
+                    _guard_blocked(
+                        guard, "store_malformed", 3, False, entry.get("sot"), detail=str(e)
+                    ),
+                    "guard store_malformed",
+                    args.log,
+                    now_ts(args.now),
+                )
+            except StoreUnavailable as e:
+                return emit(
+                    _guard_blocked(
+                        guard, "store_unavailable", 2, False, entry.get("sot"), detail=str(e)
+                    ),
+                    "guard store_unavailable",
+                    args.log,
+                    now_ts(args.now),
+                )
+            if not known:
+                return emit(
+                    _guard_blocked(
+                        guard,
+                        "episode_unknown",
+                        2,
+                        False,
+                        entry.get("sot"),
+                        detail=f"episode_id {episode_id!r} não consta no counter-store",
+                        episode_id=episode_id,
+                    ),
+                    "guard episode_unknown",
+                    args.log,
+                    now_ts(args.now),
+                )
+            same_episode = True  # derivado: o episódio está gravado no store
+            if payload_count is not ABSENT and payload_count != activation_count:
+                return emit(
+                    _guard_blocked(
+                        guard,
+                        "store_divergence",
+                        2,
+                        True,
+                        entry.get("sot"),
+                        detail="activation_count do payload diverge do counter-store (store é fonte)",
+                        payload_activation_count=payload_count,
+                        store_activation_count=activation_count,
+                    ),
+                    "guard store_divergence",
+                    args.log,
+                    now_ts(args.now),
+                )
+            if payload_same is not ABSENT and payload_same != same_episode:
+                return emit(
+                    _guard_blocked(
+                        guard,
+                        "store_divergence",
+                        2,
+                        True,
+                        entry.get("sot"),
+                        detail="same_episode do payload diverge do estado derivado do counter-store",
+                        payload_same_episode=payload_same,
+                        store_same_episode=same_episode,
+                    ),
+                    "guard store_divergence",
+                    args.log,
+                    now_ts(args.now),
+                )
+            delegated = {
+                "guard": "D4",
+                "counter": "skill_ativacao",
+                "current": activation_count,
+                "same_episode": same_episode,
+            }
             exit_code, res = _delegate(guard, delegated)
             decision = str(res.get("decision", ""))
             findings = res.get("findings", []) if isinstance(res.get("findings"), list) else []
             via = "validate-fsm-guards.py"
-        elif guard == "G-H7":
-            skill = _require(payload, "skill", (str,))
-            activation_requested = _require(payload, "activation_requested", (bool,))
-            trigger_verifiable = _require(payload, "trigger_verifiable", (bool,))
-            blocked = activation_requested and not trigger_verifiable
-            exit_code = 2 if blocked else 0
-            decision = "block_no_verifiable_trigger" if blocked else "allow"
-            findings = [
-                {
-                    "code": "G-H7-BLOCK" if blocked else "G-H7-OK",
-                    "severity": "ERROR" if blocked else "INFO",
-                    "message": (
-                        f"skill {skill!r} sem gatilho verificável: ativação bloqueada"
-                        if blocked
-                        else f"skill {skill!r} com gatilho verificável"
-                    ),
-                }
-            ]
-            result_extra = {"skill": skill}
+            result_extra = {
+                "activation_count": activation_count,
+                "episode_id": episode_id,
+                "same_episode": same_episode,
+                "skill": skill,
+                "skill_fonte": "payload_nao_autoritativo",
+                "store": str(args.store),
+            }
         else:  # pragma: no cover - contrato fsm pode crescer; tratar como não implementado
-            print(f"ERROR: guarda checkable {guard!r} sem avaliador no motor F4", file=sys.stderr)
-            return 3
+            return emit_error(
+                "guard_sem_avaliador",
+                f"guarda checkable {guard!r} sem avaliador no motor F4",
+                "guard guard_sem_avaliador",
+                args.log,
+                now_ts(args.now),
+                executed=False,
+                guard=guard,
+            )
+    except DelegateFailed as e:
+        # P1-2: falha/timeout da delegação => exit 3 JSON, nunca allow, nunca traceback.
+        return emit(
+            _guard_blocked(guard, "delegate_failed", 3, False, entry.get("sot"), detail=str(e)),
+            "guard delegate_failed",
+            args.log,
+            now_ts(args.now),
+        )
+    except StoreUnreadable as e:
+        return emit(
+            _guard_blocked(guard, "store_unreadable", 3, False, entry.get("sot"), detail=str(e)),
+            "guard store_unreadable",
+            args.log,
+            now_ts(args.now),
+        )
     except ValueError as e:
-        print(f"ERROR: entrada de guarda malformada ({guard}): {e}", file=sys.stderr)
-        return 3
+        return emit_error(
+            "entrada_malformada",
+            f"entrada de guarda malformada ({guard}): {e}",
+            "guard entrada_malformada",
+            args.log,
+            now_ts(args.now),
+            executed=False,
+            guard=guard,
+        )
 
     result: dict[str, Any] = {
         "checkable": True,
@@ -585,17 +932,18 @@ def mode_map(args: argparse.Namespace) -> int:
     try:
         matrix = load_json(Path(args.matrix))
     except Exception as e:  # noqa: BLE001
-        print(f"ERROR: falha ao ler matriz transition-gate: {e}", file=sys.stderr)
-        return 3
-    transitions = matrix.get("transitions") if isinstance(matrix, dict) else None
-    if not isinstance(transitions, list):
-        print("ERROR: matriz transition-gate sem lista 'transitions'", file=sys.stderr)
-        return 3
+        return emit_error(
+            "matriz_malformada", f"falha ao ler matriz transition-gate: {e}",
+            "map matriz_malformada", args.log, now_ts(args.now),
+        )
+    issues = matrix_issues(matrix)
+    if issues:
+        return emit_error(
+            "matriz_malformada", f"{len(issues)} problema(s) estrutural(is) na matriz transition-gate",
+            "map matriz_malformada", args.log, now_ts(args.now), issues=issues,
+        )
     rows = []
-    for i, t in enumerate(transitions):
-        if not isinstance(t, dict):
-            print(f"ERROR: transitions[{i}] não é objeto", file=sys.stderr)
-            return 3
+    for t in matrix["transitions"]:
         rows.append(
             {
                 "event": t.get("event"),
@@ -616,13 +964,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--input", help="JSON de entrada ('-' para stdin); obrigatório em gate/guard")
     ap.add_argument("--matrix", default=str(DEFAULT_MATRIX), help="Matriz transition-gate v1 (fonte)")
     ap.add_argument("--fsm", default=str(DEFAULT_FSM), help="Contrato fsm v1 (flag checkable das guardas)")
+    ap.add_argument(
+        "--store",
+        help="Caminho do counter-store JSONL (fonte autoritativa de G-H8); nunca campo do payload",
+    )
     ap.add_argument("--log", help="Registro JSONL append-only da avaliação")
     ap.add_argument("--now", help="Timestamp fixo para o registro (determinismo/testes)")
     args = ap.parse_args(argv)
 
     if args.mode in ("gate", "guard") and not args.input:
-        print("ERROR: modo gate/guard exige --input", file=sys.stderr)
-        return 3
+        return emit_error(
+            "entrada_malformada", "modo gate/guard exige --input",
+            f"{args.mode} entrada_malformada", args.log, now_ts(args.now),
+        )
     if args.mode == "gate":
         return mode_gate(args)
     if args.mode == "guard":

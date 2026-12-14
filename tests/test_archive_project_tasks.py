@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 
 def run_archive(*args, cwd=None):
     cmd = [sys.executable, "scripts/archive-project-tasks.py", *args]
@@ -204,6 +206,10 @@ def test_invalid_contract_exits_2_without_writing(tmp_path):
     assert not archive_dir.exists() or list(archive_dir.glob("*.json")) == []
 
 
+@pytest.mark.skipif(
+    os.geteuid() == 0,
+    reason="artefato de root: chmod 0o555 é inócuo para euid 0 (os.remove de dir read-only ainda funciona)",
+)
 def test_apply_plan_move_failure_returns_exit_1_and_reports_issue(tmp_path):
     repo = tmp_path
     copy_scripts(repo)

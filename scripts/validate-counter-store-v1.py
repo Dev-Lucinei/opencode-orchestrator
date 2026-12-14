@@ -27,6 +27,22 @@ def sha256_text(s: str) -> str:
     return hashlib.sha256(s.encode("utf-8")).hexdigest()
 
 
+def max_of(decl: dict[str, Any]) -> int | None:
+    """Máximo declarado do counter — paridade total com counter-store-f4.py.
+
+    Ausente => None; bool/não-inteiro/negativo => ValueError (exit 3 no chamador).
+    Inclui `max_cycles` (antes ignorado) e não pula `0` falsy.
+    """
+    for key in ("max_total", "max_per_episode", "max", "max_before_psio", "max_cycles"):
+        raw = decl.get(key)
+        if raw is None:
+            continue
+        if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
+            raise ValueError(f"max inválido em {key!r}: {raw!r} (deve ser inteiro >= 0)")
+        return raw
+    return None
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--store", required=True, help="JSONL append-only store")
@@ -49,6 +65,9 @@ def main() -> int:
     allowed_fields = set(required) | set(optional)
     declared = contract.get("declared_actions", {})
 
+    # P0-7: malformed (exit 3) separado de violations (exit 2) — paridade com
+    # counter-store-f4.py (dado malformado nunca vira violação e vice-versa).
+    malformed: list[str] = []
     violations: list[str] = []
     events: list[dict[str, Any]] = []
     for idx, line in enumerate(lines, 1):
@@ -65,28 +84,35 @@ def main() -> int:
         events.append(obj)
         for f in required:
             if f not in obj or obj[f] in (None, ""):
-                violations.append(f"line_{idx}:missing:{f}")
+                malformed.append(f"line_{idx}:missing:{f}")
         unknown = sorted(set(obj.keys()) - allowed_fields)
         if unknown:
-            violations.append(f"line_{idx}:unknown_fields:{unknown}")
-        # field rules
+            malformed.append(f"line_{idx}:unknown_fields:{unknown}")
+        # field rules (malformado => exit 3)
         for f, rule in rules.items():
             if f not in obj:
                 continue
             v = obj[f]
             if "const" in rule and v != rule["const"]:
-                violations.append(f"line_{idx}:{f}:const")
+                malformed.append(f"line_{idx}:{f}:const")
             if "enum" in rule and v not in rule["enum"]:
-                violations.append(f"line_{idx}:{f}:enum")
+                malformed.append(f"line_{idx}:{f}:enum")
             t = rule.get("type")
             if t == "string" and not isinstance(v, str):
-                violations.append(f"line_{idx}:{f}:type_string")
+                malformed.append(f"line_{idx}:{f}:type_string")
             if t == "integer" and (not isinstance(v, int) or isinstance(v, bool)):
-                violations.append(f"line_{idx}:{f}:type_integer")
+                malformed.append(f"line_{idx}:{f}:type_integer")
             if isinstance(v, str) and "minLength" in rule and len(v) < rule["minLength"]:
-                violations.append(f"line_{idx}:{f}:minLength")
+                malformed.append(f"line_{idx}:{f}:minLength")
 
-        # semantic rules
+        # P0-7: value_delta bool/não-inteiro/negativo é malformado (exit 3),
+        # nunca contado como 0/1 silenciosamente.
+        if "value_delta" in obj:
+            dv = obj["value_delta"]
+            if isinstance(dv, bool) or not isinstance(dv, int) or dv < 0:
+                malformed.append(f"line_{idx}:value_delta_invalid:{dv!r}")
+
+        # semantic rules (violação S14 => exit 2)
         exit_code = obj.get("exit_code")
         outcome = obj.get("outcome")
         op = obj.get("op")
@@ -107,9 +133,47 @@ def main() -> int:
                 violations.append(f"line_{idx}:observe_must_not_increment")
         if op == "increment" and outcome == "success" and exit_code == 3:
             violations.append(f"line_{idx}:success_increment_forbidden_on_exit3")
-        if obj.get("counter_name") and obj.get("counter_name") not in declared and obj.get("counter_name") not in {}:
-            # unknown counters allowed? keep as warning not violation; but contract lists declared actions
-            pass
+
+        # P0-7: counter não declarado / max ausente-inválido => exit 3
+        # (nunca fail-open nem coerção silenciosa de max).
+        name = obj.get("counter_name")
+        if isinstance(name, str) and name:
+            decl = declared.get(name) if isinstance(declared, dict) else None
+            if not isinstance(decl, dict):
+                malformed.append(f"line_{idx}:undeclared_counter:{name!r}")
+            else:
+                try:
+                    if max_of(decl) is None:
+                        malformed.append(f"line_{idx}:missing_max:{name!r}")
+                except ValueError as e:
+                    malformed.append(f"line_{idx}:{e}")
+
+    # P0-5: idempotência por event_id — duplicata idêntica deduplica (nunca
+    # conta duas vezes); mesmo event_id com conteúdo divergente => conflito
+    # malformado (exit 3).
+    deduped: list[dict[str, Any]] = []
+    seen: dict[str, str] = {}
+    for obj in events:
+        eid = obj.get("event_id")
+        if not isinstance(eid, str) or not eid.strip():
+            malformed.append(f"event_id ausente/inválido: {eid!r}")
+            deduped.append(obj)
+            continue
+        line_c = canonical_dumps(obj)
+        if eid in seen:
+            if seen[eid] != line_c:
+                malformed.append(f"conflito de idempotência: event_id={eid!r} com conteúdo diferente")
+            continue
+        seen[eid] = line_c
+        deduped.append(obj)
+    events = deduped
+
+    # P0-7: malformado primeiro — exit 3 antes de qualquer replay/contagem.
+    if malformed:
+        for m in malformed:
+            print(f"ERROR: {m}", file=sys.stderr)
+        print(f"INVALID {len(malformed)} malformed event(s)")
+        return 3
 
     # replay
     state: dict[str, dict[str, Any]] = {}
@@ -145,16 +209,22 @@ def main() -> int:
             rec["count"] += int(delta)
         rec["last_event_id"] = obj.get("event_id")
 
-    # exhaustion checks
+    # P0-7: exaustão `>= max` (paridade com counter-store-f4.py), incluindo
+    # `max_cycles`. Max ausente/inválido/counter não declarado já saíram como
+    # malformed (exit 3) antes daqui — nunca fail-open.
     for rec in state.values():
         name = rec["counter_name"]
-        decl = declared.get(name)
-        if not decl:
+        decl = declared.get(name) if isinstance(declared, dict) else None
+        if not isinstance(decl, dict):
             continue
-        max_total = decl.get("max_total") or decl.get("max_per_episode") or decl.get("max") or decl.get("max_before_psio")
-        if max_total is not None and rec["count"] > int(max_total) + 1:
-            # allow slight overage detection; strict >max_total means exhausted/exceeded
-            violations.append(f"exhaustion_exceeded:{name}:{rec['episode_id']}:{rec['count']}>{max_total}")
+        try:
+            maxv = max_of(decl)
+        except ValueError:
+            continue  # malformed já reportado (exit 3 anterior)
+        if maxv is None:
+            continue  # missing_max já reportado (exit 3 anterior)
+        if rec["count"] >= maxv:
+            violations.append(f"exhaustion_exceeded:{name}:{rec['episode_id']}:{rec['count']}>={maxv}")
 
     ordered_state = [state[k] for k in sorted(state.keys())]
     replay_obj = {

@@ -106,6 +106,131 @@ nos testes (`tests/test_fsm_gate_motor_f4.py`); G-H3/G-H4/G-H9/G-H10/G-H8 delega
 a semântica ao validador F1 `scripts/validate-fsm-guards.py` (reuso, sem alterá-lo);
 G-H7 é nativa do motor.
 
+## Inventário de fontes de verdade das guardas (P0-3)
+
+> **Precedência (P0-3):** esta seção prevalece sobre qualquer menção anterior
+> neste runbook que descreva G-H3, G-H4, G-H7, G-H9 ou G-H10 como
+> "checkable executáveis". Inventário auditável das 10 guardas G-H*: fonte de
+> verdade de cada entrada decisiva, `checkable` efetivo e o que o teste prova.
+
+| Guarda | Fonte de verdade das entradas decisivas | `checkable` efetivo | `executed` | O que o teste prova |
+|---|---|---|---|---|
+| G-H1 | Registro/protocolo (SoT §4.3); nenhuma entrada executável | false (contrato: false) | false | `test_guarda_nao_checkable_eh_protocolo_nao_gate`: pedido de gate executável → exit 2, `handling=protocol_only`, sem decisão de gate |
+| G-H2 | Registro/protocolo (SoT §4.3); nenhuma entrada executável | false (contrato: false) | false | idem (mesmo parametrizado: G-H1/G-H2/G-H5/G-H6) |
+| G-H3 | Autorreportada no payload (`evidence_status`, `proposed_work_status`); sem fonte externa conferível ⇒ **rebaixada** | false (contrato: true) | false | `test_guardas_sem_fonte_externa_rebaixadas_protocol_only[G-H3]`: o antigo allow → exit 2 `protocol_only` + `[LACUNA fonte externa G-H3]` |
+| G-H4 | Autorreportada (`conflicting_sources`, `proposed_work_status`, `silent_choice`, `conflict_owner`, `action_binary`); sem fonte externa ⇒ **rebaixada** | false (contrato: true) | false | `…[G-H4]`: allow antigo → exit 2 `protocol_only` + `[LACUNA fonte externa G-H4]` |
+| G-H5 | Registro/protocolo (SoT §4.3); nenhuma entrada executável | false (contrato: false) | false | `test_guarda_nao_checkable_eh_protocolo_nao_gate` |
+| G-H6 | Registro/protocolo (SoT §4.3); nenhuma entrada executável | false (contrato: false) | false | `test_guarda_nao_checkable_eh_protocolo_nao_gate` |
+| G-H7 | **Nenhuma fonte de token fora do controle do chamador** (não há infra de segredos; `--token-file`, variável de ambiente do chamador e `expected_token` no payload são proibidos como fonte) ⇒ **rebaixada** | false (contrato: true) | false | `test_gh7_rebaixada_protocol_only_exit_2` (nunca allow) e `test_gh7_expected_token_nao_produz_allow_e_nao_vaza` (`expected_token` ignorado, registrado em `ignored_self_asserted_fields` e sem vazar o valor) |
+| G-H8 | **Counter-store** (`--store`, caminho só CLI): `activation_count` somado dos incrementos gravados de `skill_ativacao` no `episode_id`; `same_episode` derivado da presença do episódio no store; `skill` do payload é **não-autoritativo** (o store não grava skill — [LACUNA skill não gravado no store]) | true | true | `test_gh8_*`: allow (contagem 0) / block (contagem 1) / divergência payload×store → exit 2 `store_divergence` / sem `--store` ou arquivo inexistente → exit 2 `store_unavailable` / episódio desconhecido → exit 2 `episode_unknown` / JSONL inválido → exit 3 / campo `store` no payload ignorado |
+| G-H9 | Autorreportada (`summary_present`, `summary_valid`); `redelegacao_resumo_invalido` é derivável do store, mas não é decisiva sozinha ⇒ **rebaixada** | false (contrato: true) | false | `…[G-H9]`: allow antigo → exit 2 `protocol_only` + `[LACUNA fonte externa G-H9]` |
+| G-H10 | Autorreportada (`classe_autonomia`, `irreversible_action`, `gate_confirmed`, `options`, `impact`, `rollback`, `evidence`); sem fonte externa ⇒ **rebaixada** | false (contrato: true) | false | `…[G-H10]`: allow antigo → exit 2 `protocol_only` + `[LACUNA fonte externa G-H10]` |
+
+- **Guardas rebaixadas a `protocol_only`** (`checkable:false`, `executed:false`,
+  exit 2): G-H3, G-H4, G-H7, G-H9, G-H10 — entrada decisiva autorreportada pelo
+  chamador, sem fonte externa conferível (nenhuma derivação possível sem infra
+  nova fora do escopo desta entrega). Sincronia com o contrato declarada em
+  `test_guards_contrato_fsm_bate_com_o_motor` (contrato F1 inalterado).
+- **Única guarda executável:** G-H8, exclusivamente derivada do counter-store.
+  Fonte ausente/desconhecida/divergente ⇒ fail-closed (exit 2/3), nunca default
+  permissivo e nunca valor autorreportado como substituto.
+- **[LACUNA fonte externa G-H3/G-H4/G-H7/G-H9/G-H10]** — derivar exigiria
+  fonte confiável nova (evidência verificável, infra de segredos, resumo
+  validado externamente), fora da allowlist desta entrega; decisão do
+  mantenedor para reavaliação em P1+.
+
+## P1 — Durabilidade, erros e semântica (P1-1..P1-4, 2026-12-14)
+
+> Seção operacional das correções P1. Prevalece sobre exemplos antigos desta
+> página que ainda mostrem saída só-em-stderr (todos os erros esperados agora
+> emitem **UMA linha JSON em stdout** + linha humana em stderr).
+
+### Sequência real motor + store (caminho canônico)
+
+```bash
+# 1. registrar o evento contado (lock + append + fsync)
+python3 scripts/counter-store-f4.py record --store s.jsonl --input evento.json   # 0 | 2 | 3
+# 2. avaliar a transição no motor (matriz é fonte; valida estrutura na carga)
+python3 scripts/fsm-gate-motor-f4.py --mode gate --input envelope.json [--log reg.jsonl]  # 0 | 2 | 3
+# 3. derivar a guarda executável do store (G-H8; store é fonte, payload não)
+python3 scripts/fsm-gate-motor-f4.py --mode guard --input guarda.json --store s.jsonl     # 0 | 2 | 3
+# 4. replay determinístico + prova de paridade com o validador F1
+H=$(python3 scripts/counter-store-f4.py replay --store s.jsonl | awk '/REPLAY_HASH/{print $2}')
+python3 scripts/validate-counter-store-v1.py --store s.jsonl --expected-hash "$H"          # 0
+# 5. exaustão (aplica declared_actions)
+python3 scripts/counter-store-f4.py exhaustion --store s.jsonl                             # 0 | 2 | 3
+```
+
+Ordem importa: `record` antes de `gate`/`guard` — o motor lê o estado já
+gravado; `record` falho (exit 2/3) **não grava nada** e a avaliação seguinte
+vê o estado anterior (fail-closed, nunca estado parcial).
+
+### Lock, fsync e cauda (P1-1)
+
+- `record` serializa **ler–verificar–anexar** com `flock` exclusivo
+  `LOCK_EX|LOCK_NB` no arquivo irmão `<store>.lock` (**artefato de runtime**,
+  sempre fora do repo; ignorar em `.gitignore`/limpeza — não é dado).
+- Lock não obtido (outro `record` em curso) ⇒ `reason_code=lock_indisponivel`,
+  **exit 3, JSON em stdout, nada é gravado**; sem retry/timeout (contrato).
+- `replay`/`exhaustion` são somente-leitura e **não lockam** (o lock é
+  exclusivo de escrita); leitura durante append é tolerada porque cada linha é
+  autossuficiente e o fsync garante linha completa.
+- `fsync` após cada `append` (arquivo) + `fsync` do diretório na **criação**
+  do store; falha de `mkdir`/`append`/`fsync` ⇒ `falha_escrita`, exit 3 JSON.
+- **Decisão do mkdir (registrada):** o `record` **mantém** a criação
+  silenciosa do diretório pai (`mkdir(parents=True, exist_ok=True)`) — criar um
+  store novo é uso legítimo do CLI. Se a criação falhar (ex.: caminho sob
+  `/proc`, permissão negada) ⇒ exit 3 JSON (`falha_escrita`), nunca traceback.
+- **Cauda sem newline final** (linha parcial) é malformada: `record` não
+  anexa; `replay`/`exhaustion` e o motor (G-H8) retornam exit 3 com
+  `cauda corrompida: linha N`. **Nunca truncar/consertar o JSONL** — a
+  recuperação é **decisão do operador** (ver Rollback).
+
+### Semântica de duplicado e conflito
+
+| Caso | Comportamento | Exit |
+|---|---|---|
+| `record` com `event_id` já gravado **idêntico** | idempotente: `duplicate: true`, sem append | 0 |
+| `record` com `event_id` já gravado com **conteúdo diferente** | `conflito_idempotencia`, nada anexado | 3 |
+| Matriz com **`event` duplicado** (mesmo evento a partir de estados distintos) | rejeitada como **matriz malformada** na carga (`gate` e `map`) — o motor casa por `event` e nunca resolve duplicata por ordem de leitura | 3 |
+| Matriz sem campo, pré-condição não-string ou `exit_on_block != 2` | `matriz_malformada` com `issues[]` | 3 |
+| Falha/timeout/crash do validador delegado (G-H8) | `delegate_failed`, `executed:false` — nunca allow, nunca `guard_block` fingido | 3 |
+
+### Erros esperados: JSON em stdout, nunca traceback (P1-2)
+
+Todo caminho esperado emite **UMA linha JSON** em stdout
+(`decision:"error"`, `reason_code`, `exit_code`) + linha humana em stderr:
+
+- store: `contrato_malformado`, `entrada_malformada`, `evento_malformado`,
+  `violacao_s14`(2), `counter_nao_declarado`, `teto_indefinido`,
+  `teto_excedido`(2), `conflito_idempotencia`, `store_inexistente`,
+  `store_ilegivel`, `store_corrompido`, `falha_escrita`, `lock_indisponivel`,
+  `hash_mismatch`(2), `exaustao_atingida`(2).
+- motor: `entrada_malformada`, `matriz_malformada`, `precondition_malformada`,
+  `contrato_malformado`, `log_write_failed` (falha de escrita do `--log` ⇒ a
+  avaliação **não** é publicada como resultado de gate), `delegate_failed`,
+  `store_unreadable` (existe mas ilegível, ex.: permissão), `store_malformed`
+  (JSONL/cauda), `store_unavailable`/`episode_unknown`/`store_divergence`
+  (fail-closed exit 2).
+- Qualquer `exit 1` com traceback é **bug** ⇒ Stop (critério 1).
+
+### Fail-closed e limites restantes
+
+- Campo ausente/falso na pré-condição ⇒ condição falsa (blocked, exit 2);
+  store sem caminho/inexistente/ilegível ⇒ nunca default permissivo.
+- **Sem interceptação de tool-call:** o motor opera onde é invocado
+  (**[LACUNA runtime]** — detectável em M6, não impedido fisicamente).
+- **Guardas `protocol_only`:** G-H1/G-H2/G-H5/G-H6 (contrato `checkable:false`)
+  e G-H3/G-H4/G-H7/G-H9/G-H10 (rebaixadas, sem fonte externa conferível) são
+  registro/protocolo, nunca gate executável (**[LACUNA guardas não-executáveis]**).
+- **Hash = determinismo, não integridade:** `REPLAY_HASH` prova apenas que
+  motor e validador F1 reproduzem o mesmo estado dos mesmos inputs.
+  **Hash-chain/cadeia de integridade do JSONL é escopo da F5**
+  (**[LACUNA hash-chain até F5]**).
+- **Simulação G-H3/G-H10 desatualizada:** exemplos antigos desta página com
+  `guard_allow`/`guard_block` dessas guardas são de antes do rebaixamento — o
+  comportamento corrente é `protocol_only` (exit 2).
+
 ## Stop (2-3 critérios)
 
 1. **Stop imediato:** qualquer saída dos CLIs F4 diferente de `0/2/3`, ou
@@ -144,8 +269,20 @@ G-H7 é nativa do motor.
 2. Os CLIs F4 são aditivos: nenhum gate F1/F2/F3 depende deles em modo
    bloqueante — remover `scripts/fsm-gate-motor-f4.py` e
    `scripts/counter-store-f4.py` não quebra a suíte (testes F4 são removidos no
-   mesmo revert). Stores/registros em `/tmp` são descartáveis.
-3. Se apenas um store estiver inconsistente: não editar linha (append-only);
+   mesmo revert).
+3. **Rollback de dados (não só código):**
+   - Stores/registros em `/tmp` são descartáveis: `rm -f /tmp/opencode/f4-sim/*.jsonl`;
+     em outra localização, o JSONL é fonte de dados do S14 — antes de descartar,
+     exportar uma cópia (`cp s.jsonl /tmp/opencode/backup-$(date +%s).jsonl`).
+   - **Nunca editar/reescrever linha** (append-only): para "desfazer" um evento,
+     descartar o arquivo e regravar as linhas canônicas restantes (o replay
+     reproduz o hash a partir das linhas).
+   - Locks `<store>.lock` são **artefatos de runtime**: removíveis à mão
+     (`rm -f s.jsonl.lock`) fora de um `record` em execução; não são dados.
+   - Cauda corrompida (linha sem newline): **não truncar** — copiar o arquivo
+     para forense, decidir o corte manualmente e regravar; a decisão é do
+     operador, nunca do CLI.
+4. Se apenas um store estiver inconsistente: não editar linha (append-only);
    descartar o arquivo e regravar os eventos (o replay reproduz o hash a partir
    das linhas canônicas).
 
@@ -170,7 +307,8 @@ BLOCKED fsm-gate-motor gate outside_matrix
 exit=2
 
 $ python3 scripts/fsm-gate-motor-f4.py --mode gate --input mal.json    # JSON inválido
-ERROR: falha ao ler envelope: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+{"decision": "error", "error": "falha ao ler envelope: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)", "exit_code": 3, "reason_code": "entrada_malformada", "tool": "fsm-gate-motor"}
+ERROR fsm-gate-motor gate entrada_malformada   # (stderr; linha humana)
 exit=3
 
 $ echo '{"guard":"G-H3","evidence_status":"current","proposed_work_status":"done"}' | python3 scripts/fsm-gate-motor-f4.py --mode guard --input -
