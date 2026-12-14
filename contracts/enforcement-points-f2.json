@@ -279,6 +279,26 @@
         "side_effect_allowed": false
       },
       "frozen_pr23": false
+    },
+    {
+      "gate_name": "F3-gate-wrapper",
+      "family": "F3-M6",
+      "description": "Wrapper canônico F3 (M6): avalia observação de gate e aplica o modo do control plane M8. Não executa o gate alvo nem comandos arbitrários.",
+      "owner_script": "scripts/gate-wrapper-f3.py",
+      "command": "python3 scripts/gate-wrapper-f3.py --input <observacao.json> [--log <log.jsonl>] [--metrics-out <metrics.json>]",
+      "enforcement_point": "wrapper_cli_pre_dispatch",
+      "mode_expected": "report-only",
+      "on_violation": {
+        "exit_code": 2,
+        "action": "report_or_block_per_control_plane",
+        "side_effect_allowed": false
+      },
+      "on_malformed": {
+        "exit_code": 3,
+        "action": "stop_no_side_effect",
+        "side_effect_allowed": false
+      },
+      "frozen_pr23": false
     }
   ]
 }
