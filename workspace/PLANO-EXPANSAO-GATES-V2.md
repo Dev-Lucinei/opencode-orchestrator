@@ -289,9 +289,36 @@ fases F0–F6 nem os critérios já aprovados.
 - **Stop:** política que suprime alerta de gate Classe C é inválida por
   construção — Classe C sempre interrompe.
 
+### A6. Intake com contrato rascunhado para aprovação (encaixe: F4/F5 — motor/FSM; regra documental já no prompt)
+
+- **Problema observado:** a qualidade da delegação depende da destreza de quem
+  delega. Com contrato detalhado (Tamakoshi) o orquestrador executa bem; com
+  tarefa crua do mantenedor, faltam campos e o sistema ou inventa ou trava.
+  O gap é do desenho, não do mantenedor.
+- **Padrão:** gate de intake em `F_IN`: tarefa sem contrato completo
+  (dono, objetivo, artefato com caminho, checks de aceite, stop, deadline,
+  canal; em paralelo `arquivos_permitidos`, `branch`, `base`) não transiciona.
+  O orquestrador rascunha o contrato a partir do estado e de precedentes
+  aprovados do mesmo tipo de tarefa, declara cada default assumido e coleta
+  aprovação/correção via `question` com `(Recomendado)`. O mantenedor decide;
+  autorar é do sistema. Contrato aprovado vira precedente/template.
+- **Artefato:** `contracts/delegation-contract.v1.json` (schema) + validador no
+  padrão F1 + regra de intake no prompt do `orchestrator-agent` (§3 regra 10,
+  já aplicada como documental) + registro de precedentes por tipo de tarefa.
+  A skill `clarify-requirements` é invocada automaticamente no intake quando a
+  tarefa chega crua, sem depender de alguém lembrar.
+- **Aceite:** tarefa crua ("revisa o PR X") produz contrato rascunhado em uma
+  tela e só executa após aprovação; contrato inválido é recusado pelo
+  validador com campo faltante nomeado; segunda tarefa do mesmo tipo reusa o
+  precedente.
+- **Stop:** rascunho que esconde default assumido é inválido por construção —
+  todo preenchimento automático é declarado para correção.
+
 ### Ordem sugerida
 
 A1 + A4 junto da F3 (monitor), A2 na mesma janela, A3 em paralelo como
 especificação (implementação depende de decisão sobre armazenamento).
+A6 com a F4/F5 (validador + gate de intake); a regra documental no prompt já
+vale desde 2026-12-13.
 Cada item só entra em implementação com contrato de delegação próprio e
 aceite do mantenedor, como as fases.
