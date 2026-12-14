@@ -1,0 +1,15 @@
+{
+  "run_id": "kimi-warmup-001",
+  "type": "warmup",
+  "transport_attempted": "kimi-webbridge",
+  "transport_selected": "kimi-webbridge",
+  "t0_preflight": "2026-12-14T18:20:31.374544+00:00",
+  "t1_preflight_connect": "2026-12-14T18:20:31.417162+00:00",
+  "t_ttfa": "2026-12-14T18:20:32.706494+00:00",
+  "t1_smoke_total": "2026-12-14T18:20:32.768578+00:00",
+  "preflight_connect_ms": 43,
+  "ttfa_ms": 1332,
+  "smoke_total_ms": 1394,
+  "status_terminal": "done",
+  "note": "Warmup fora do N. navigate+snapshot+wait(selector input[name=search] matched)+close_tab ok."
+}

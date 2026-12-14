@@ -1,0 +1,48 @@
+{
+  "type": "followup_kimi_preflight",
+  "timestamp_initial_block": "2026-12-14T13:30:00-03:00",
+  "initial_checks": [
+    {
+      "cmd": "ss -ltnp | grep 10086",
+      "result": "NO_LISTEN_10086"
+    },
+    {
+      "cmd": "curl -sS --max-time 3 http://127.0.0.1:10086/status",
+      "result": "connect failed (Conexão recusada)",
+      "exit": "7"
+    },
+    {
+      "cmd": "curl -sS --max-time 3 http://127.0.0.1:10086/health",
+      "result": "connect failed (Conexão recusada)",
+      "exit": "7"
+    },
+    {
+      "cmd": "ps -ef | grep -i '[k]imi'",
+      "result": "no kimi process found"
+    }
+  ],
+  "initial_result": "blocked",
+  "initial_note": "Rodada anterior parou sem acionar a skill kimi-webbridge — falha de roteamento, não indisponibilidade comprovada do daemon.",
+  "correction": "Mantenedor autorizou start 1x conforme skill (operations.md). Redação anterior revogada neste ponto.",
+  "start": {
+    "cmd": "~/.kimi-webbridge/bin/kimi-webbridge start",
+    "timestamp_utc": "2026-12-14T18:15:49Z",
+    "stdout": "Kimi Browser Extension daemon started (pid 596579) on 127.0.0.1:10086; v2.0.41 available (current v2.0.34). Run: kimi-webbridge upgrade",
+    "exit": 0,
+    "note": "Sem upgrade automático (proibido pela skill)."
+  },
+  "poll": {
+    "method": "GET http://127.0.0.1:10086/status every ~2.5s up to 30s (read-only)",
+    "result_first_sample": {
+      "i": 1,
+      "ts": "2026-12-14T18:16:02.004061+00:00",
+      "running": true,
+      "extension_connected": true,
+      "version": "v2.0.34"
+    },
+    "extension_connected": true,
+    "bound_30s_needed": false
+  },
+  "precondition_met": true,
+  "status": "precondition_pass"
+}

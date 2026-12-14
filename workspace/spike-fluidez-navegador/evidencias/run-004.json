@@ -1,0 +1,48 @@
+{
+  "run_id": "run-004",
+  "type": "primary",
+  "transport_attempted": "browse",
+  "transport_selected": "browse",
+  "t0_preflight": "2026-12-14T16:15:37.004Z",
+  "t1_preflight_connect": "2026-12-14T16:15:37.798Z",
+  "t_ttfa": "2026-12-14T16:15:37.959Z",
+  "t1_smoke_total": "2026-12-14T16:15:55.843Z",
+  "preflight_connect_ms": 794,
+  "ttfa_ms": 955,
+  "smoke_total_ms": 18839,
+  "status_terminal": "partial",
+  "steps": {
+    "P0": "status connected=true",
+    "P1": "navigate https://www.wikipedia.org/ (200)",
+    "P2": "snapshot find:English -> ref=e2 (found)",
+    "P3": "click ref=e2 -> https://en.wikipedia.org/wiki/Main_Page (navigated=true, 200)",
+    "P4": {
+      "ok": false,
+      "error": "Timed out after 15000 ms waiting for #searchInput to be visible"
+    },
+    "P5": "snapshot find:search hasSearch=true (alvo semântico search box localizado)",
+    "P6": "navigate https://en.wikipedia.org/wiki/Wikipedia (200)",
+    "P7": "snapshot hasWikipedia=true",
+    "P8": "scroll deltaY=800 + snapshot (sem ação com ref; denominador N/A)",
+    "P9": "tab closed"
+  },
+  "ref_attempts": [
+    {
+      "step": "P3",
+      "ref_used": "e2",
+      "snapshot_origem": "ref_set_A1(find:English)",
+      "alvo_semantico": "link English (language portal)",
+      "mutacao_previa": false,
+      "resultado": "ok",
+      "re_snapshot_imediato": false,
+      "alvo_localizado_apos_re_snapshot": "n/a",
+      "classificacao": "ok"
+    }
+  ],
+  "denominador_ref_acoes_pos_mutacao": 1,
+  "falha_de_re_resolucao": 0,
+  "violacao_de_protocolo": 0,
+  "tab": 568765260,
+  "note": "Partial por bug de script (P4 visible timeout + P8 scroll args). Ref P3 ok. Não conta no denominador de latência/PASS.",
+  "p8_error": "scroll needs deltaX/deltaY, to, or a ref/selector to scroll into view"
+}

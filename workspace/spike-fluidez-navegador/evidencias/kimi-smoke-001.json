@@ -1,0 +1,19 @@
+{
+  "run_id": "kimi-smoke-001",
+  "type": "kimi_smoke",
+  "transport_attempted": "kimi-webbridge",
+  "transport_selected": "none",
+  "t0_preflight": "2026-12-14T13:12:43-03:00",
+  "t1_preflight_connect": null,
+  "t_ttfa": null,
+  "t1_smoke_total": "2026-12-14T13:12:43-03:00",
+  "preflight_connect_ms": null,
+  "ttfa_ms": null,
+  "smoke_total_ms": null,
+  "status_terminal": "blocked",
+  "denominador_ref_acoes_pos_mutacao": 0,
+  "falha_de_re_resolucao": 0,
+  "violacao_de_protocolo": 0,
+  "ref_attempts": [],
+  "note": "Preflight Kimi: porta 10086 não escutando (ss) + conexão recusada (curl). Daemon indisponível. BLOCKED explícito com evidência (sem timeout silencioso)."
+}

@@ -1,0 +1,50 @@
+{
+  "run_id": "kimi-run-001",
+  "type": "primary",
+  "transport_attempted": "kimi-webbridge",
+  "transport_selected": "kimi-webbridge",
+  "t0_preflight": "2026-12-14T18:20:59.656783+00:00",
+  "steps": [
+    {
+      "step": "P0",
+      "ts": "2026-12-14T18:20:59.694948+00:00",
+      "running": true,
+      "extension_connected": true
+    },
+    {
+      "step": "P1",
+      "ts": "2026-12-14T18:21:00.279537+00:00",
+      "ok": true,
+      "ms": 584
+    },
+    {
+      "step": "P2",
+      "ts": "2026-12-14T18:21:00.421893+00:00",
+      "ok": true,
+      "ms": 142,
+      "sample": "{\"ok\": true, \"data\": {\"url\": \"https://www.wikipedia.org/\", \"title\": \"Wikipedia\", \"tree\": [{\"role\": \"main\", \"children\": [{\"role\": \"navigation\", \"name\": \"Top languages\", \"children\": [{\"role\": \"link\", \"name\": \"Português 1.192.000+ artigos\", \"description\": \"Português — Wikipédia — A Enciclopédia Livre\", \"ref\": \"@e14000111\"}, {\"role\": \"link\", \"name\": \"English 7,275,000+ articles\", \"description\": \"Engli"
+    },
+    {
+      "step": "P3",
+      "ts": "2026-12-14T18:21:00.432917+00:00",
+      "ok": true,
+      "wait_ok": true,
+      "matched": "selector",
+      "waitedMs": 7,
+      "ms": 11
+    },
+    {
+      "step": "P4",
+      "ts": "2026-12-14T18:21:00.463350+00:00",
+      "ok": true,
+      "ms": 30
+    }
+  ],
+  "status_terminal": "done",
+  "t1_preflight_connect": "2026-12-14T18:20:59.694963+00:00",
+  "preflight_connect_ms": 38,
+  "t_ttfa": "2026-12-14T18:21:00.421579+00:00",
+  "ttfa_ms": 765,
+  "t1_smoke_total": "2026-12-14T18:21:00.463330+00:00",
+  "smoke_total_ms": 807
+}

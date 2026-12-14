@@ -1,0 +1,47 @@
+{
+  "run_id": "run-021",
+  "type": "primary",
+  "transport_attempted": "browse",
+  "transport_selected": "browse",
+  "t0_preflight": "2026-12-14T16:20:03.331Z",
+  "t1_preflight_connect": "2026-12-14T16:20:04.387Z",
+  "t_ttfa": "2026-12-14T16:20:04.581Z",
+  "t1_smoke_total": "2026-12-14T16:20:11.005Z",
+  "preflight_connect_ms": 1056,
+  "ttfa_ms": 1250,
+  "smoke_total_ms": 7674,
+  "status_terminal": "done",
+  "steps": {
+    "P0": "status connected=true",
+    "P1": "navigate https://www.wikipedia.org/ (200)",
+    "P2": "snapshot find:English -> ref=e2 (found)",
+    "P3": "click ref=e2 -> https://en.wikipedia.org/wiki/Main_Page (navigated=true, 200)",
+    "P4": {
+      "ok": true,
+      "waitedFor": "#searchInput to be attached",
+      "waitedMs": 80
+    },
+    "P5": "snapshot find:search hasSearch=true (alvo semântico search box localizado)",
+    "P6": "navigate https://en.wikipedia.org/wiki/Wikipedia (200)",
+    "P7": "snapshot hasWikipedia=true",
+    "P8": "scroll deltaY=800 + snapshot (sem ação com ref; denominador N/A)",
+    "P9": "tab closed"
+  },
+  "ref_attempts": [
+    {
+      "step": "P3",
+      "ref_used": "e2",
+      "snapshot_origem": "ref_set_A1(find:English)",
+      "alvo_semantico": "link English (language portal)",
+      "mutacao_previa": false,
+      "resultado": "ok",
+      "re_snapshot_imediato": false,
+      "alvo_localizado_apos_re_snapshot": "n/a",
+      "classificacao": "ok"
+    }
+  ],
+  "denominador_ref_acoes_pos_mutacao": 1,
+  "falha_de_re_resolucao": 0,
+  "violacao_de_protocolo": 0,
+  "tab": 568765294
+}
