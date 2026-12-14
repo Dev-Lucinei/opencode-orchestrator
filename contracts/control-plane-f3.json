@@ -31,12 +31,27 @@
     "decisão",
     "evidência"
   ],
-  "mode_enum": ["report-only", "block", "disabled"],
+  "mode_enum": [
+    "report-only",
+    "block",
+    "disabled"
+  ],
   "mode_notes": "mode=block corresponde a enforcing em contracts/gate-result-v1.json; vocabulário block/disable segue M8/V2-R3",
-  "decision_enum": ["manter", "promover", "desabilitar"],
-  "critical_classes": ["class-c", "seguranca", "secret-scan", "write-scope-sensivel"],
+  "decision_enum": [
+    "manter",
+    "promover",
+    "desabilitar"
+  ],
+  "critical_classes": [
+    "class-c",
+    "seguranca",
+    "secret-scan",
+    "write-scope-sensivel"
+  ],
   "critical_class_none": "none",
-  "critical_classes_sem_gate_no_catalogo": ["secret-scan"],
+  "critical_classes_sem_gate_no_catalogo": [
+    "secret-scan"
+  ],
   "catalog_ref": "contracts/enforcement-points-f2.json",
   "canonical_enforcement_points": [
     "wrapper_cli_pre_send",
@@ -69,8 +84,8 @@
   },
   "f0_baseline_lacuna": {
     "id": "LACUNA_F0_BASELINE",
-    "status": "open",
-    "statement": "[LACUNA] workspace/baseline-f0.json (F0) EXISTE — rastreado no git, presente na base 4f3d3d8, com p50/p95/tolerance/threshold; o que falta é o cross-check do validador F3 contra esse limiar (M8-b: 'métricas dentro de limiar F0'), não executado nesta fase — o validador F3 avalia completidão da evidência + aprovador. Dono do cross-check: F5 (o plano mapeia M8 -> F3/F5, linha 97; o go/no-go de F5 é 'promoção por M8', linha 160; o go/no-go de F3, linha 158, não exige o limiar). Bloqueia: promoção automática por limiar. Não bloqueia: F3 (go/no-go da F3 está cumprido)."
+    "status": "open_tool_delivered_pending_run_evidence",
+    "statement": "[LACUNA] workspace/baseline-f0.json (F0) EXISTE — rastreado no git, presente na base 4f3d3d8, com p50/p95/tolerance/threshold. F5 entrega o cross-check executável M8-b em scripts/validate-baseline-f0-m8b.py (compara p95_atual <= p95_baseline*(1+x_percent/100), exit 2 em regressão, exit 3 em malformado/uso). A ferramenta existe; o resultado depende de execução com actuals do mesmo perfil — esta fase NÃO declara PASS presumido do limiar (evidência de run real/mesmo perfil ainda pendente). Dono do cross-check: F5 (plano mapeia M8 -> F3/F5). Bloqueia: promoção automática por limiar sem evidência de run. Não bloqueia: entrega da ferramenta/contrato M8-b."
   },
   "critical_gates": {
     "RC-A-preflight": "seguranca",
@@ -274,7 +289,7 @@
       "owner": "orchestrator-local",
       "aprovador": null,
       "decisão": "desabilitar",
-      "evidência": "[LACUNA] M8 proíbe report-only para gate Classe C no caminho canônico; promoção a block exige evidência completa + aprovador Classe C (V2-R3), ausentes em F3 -> disabled com decisão registrada (nunca observação silenciosa)."
+      "evidência": "[LACUNA] M8 proíbe report-only para gate Classe C no caminho canônico; promoção a block exige evidência completa + aprovador Classe C (V2-R3), ausentes em F3 -> disabled com decisão registrada (nunca observação silenciosa). issue #35 aberta (critério gate Classe C — manter disabled até evidência+aprovação)."
     },
     {
       "path": "scripts/validate-counter-store-v1.py",
