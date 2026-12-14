@@ -138,6 +138,14 @@ def read_and_validate_existing_log(log_path: Path, contract: dict[str, Any]) -> 
     text = log_path.read_text(encoding="utf-8")
     if text == "":
         return [], None
+    # cauda corrompida/linha parcial (arquivo sem newline final) é malformada:
+    # nunca truncar/consertar aqui — fail-closed (padrão counter-store F4).
+    if not text.endswith("\n"):
+        n_lines = len(text.splitlines())
+        raise ValueError(
+            f"malformed_existing_log:missing_final_newline:{n_lines}:"
+            "cauda corrompida (linha parcial sem quebra final; nada foi truncado)"
+        )
     lines = text.splitlines()
     # arquivo não vazio mas só whitespace/newlines => malformado (não encadear em base ambígua)
     if not lines:

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -55,7 +56,11 @@ def get_p95(measurement: dict[str, Any]) -> float | None:
     p95 = lat.get("p95")
     if not is_number(p95):
         return None
-    return float(p95)
+    val = float(p95)
+    # p95 deve ser finito e positivo (> 0); negativo/zero/NaN/inf => inválido (fail-closed)
+    if not math.isfinite(val) or val <= 0:
+        return None
+    return val
 
 
 def validate_baseline_shape(b: Any) -> list[str]:
@@ -149,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     x_percent = float(tol["x_percent"])
     tol_rule = tol.get("rule")
 
-    # profile check (honesto/prático)
+    # profile check (honesto/prático, fail-closed para PASS)
     profile_match = args.profile_match
     profile_note = "skip_requested" if profile_match == "skip" else "same_profile_assumed_no_conflict_detected"
     if profile_match == "same":
@@ -157,35 +162,79 @@ def main(argv: list[str] | None = None) -> int:
         a_commit = actual.get("commit_sha") if isinstance(actual, dict) else None
         b_fp = baseline.get("environment_fingerprint")
         a_fp = actual.get("environment_fingerprint") if isinstance(actual, dict) else None
+        # Regra determinística: profile-match=same exige fingerprint no actual (dict) verificado.
+        # Sem fingerprint no actual => NÃO PASS (exit 2). Comparação mínima: os+python.
+        if not isinstance(a_fp, dict):
+            return emit(
+                "profile_unverified",
+                "profile-match=same exige environment_fingerprint (objeto) no actual; fingerprint ausente/inválido => NÃO PASS",
+                exit_code=2,
+                baseline_ref=str(args.baseline),
+                profile_match=profile_match,
+            )
+        if not isinstance(b_fp, dict):
+            return emit(
+                "profile_unverified",
+                "profile-match=same exige environment_fingerprint (objeto) no baseline para verificação; ausente/inválido => NÃO PASS",
+                exit_code=2,
+                baseline_ref=str(args.baseline),
+                profile_match=profile_match,
+            )
+        compared_keys: list[str] = []
+        for k in ("os", "python"):
+            bv = b_fp.get(k)
+            av = a_fp.get(k)
+            if not isinstance(bv, str) or not isinstance(av, str):
+                return emit(
+                    "profile_unverified",
+                    f"profile-match=same exige chave {k!r} (string) em baseline e actual para verificação; ausente/inválida => NÃO PASS",
+                    exit_code=2,
+                    baseline_ref=str(args.baseline),
+                    profile_match=profile_match,
+                    missing_key=k,
+                )
+            if bv != av:
+                return emit(
+                    "profile_mismatch",
+                    f"profile mismatch em {k}: baseline={bv!r} actual={av!r}",
+                    exit_code=2,
+                    baseline_ref=str(args.baseline),
+                    profile_match=profile_match,
+                )
+            compared_keys.append(k)
+        profile_note = f"same_profile_verified_keys={','.join(compared_keys)}"
         if isinstance(a_commit, str) and isinstance(b_commit, str) and a_commit != b_commit:
             # mesma "profile class" é o critério; commit diferente não é automaticamente mismatch,
             # mas reportamos honestamente. Não bloquear só por commit.
-            profile_note = f"commit_differs(baseline={b_commit[:12]},actual={a_commit[:12]});compare_only_same_profile_required"
-        if isinstance(a_fp, dict) and isinstance(b_fp, dict):
-            # comparar chaves simples quando presentes
-            for k in ("os", "python"):
-                bv = b_fp.get(k)
-                av = a_fp.get(k)
-                if isinstance(bv, str) and isinstance(av, str) and bv != av:
-                    return emit(
-                        "profile_mismatch",
-                        f"profile mismatch em {k}: baseline={bv!r} actual={av!r}",
-                        exit_code=2,
-                        baseline_ref=str(args.baseline),
-                        profile_match=profile_match,
-                    )
-            profile_note = "same_profile_fingerprint_keys_checked"
-        elif a_fp is None and a_commit is None:
-            profile_note = "unverified_no_profile_in_actual"
+            profile_note += f";commit_differs(baseline={b_commit[:12]},actual={a_commit[:12]})"
 
     baseline_by_name: dict[str, dict[str, Any]] = {}
     for m in baseline["measurements"]:
         if isinstance(m, dict) and isinstance(m.get("name"), str):
             baseline_by_name[m["name"]] = m
+    actual_by_name: dict[str, dict[str, Any]] = {}
+    for m in actual["measurements"]:
+        if isinstance(m, dict) and isinstance(m.get("name"), str):
+            actual_by_name[m["name"]] = m
 
     results: list[dict[str, Any]] = []
     regressions: list[str] = []
-    missing: list[str] = []
+    missing: list[str] = []  # actual presente mas sem comando no baseline
+    missing_in_actual: list[str] = []  # baseline exige, mas actual não trouxe (cobertura incompleta)
+
+    # Cobertura total: TODAS as medições do baseline devem estar presentes no actual.
+    for name, b in baseline_by_name.items():
+        if name not in actual_by_name:
+            missing_in_actual.append(name)
+            baseline_p95 = get_p95(b)
+            results.append({
+                "name": name,
+                "actual_p95_ms": None,
+                "baseline_p95_ms": baseline_p95,
+                "limit_p95_ms": (baseline_p95 * (1.0 + x_percent / 100.0)) if baseline_p95 is not None else None,
+                "status": "missing_in_actual",
+            })
+
     for m in actual["measurements"]:
         name = m["name"]
         actual_p95 = get_p95(m)
@@ -218,9 +267,16 @@ def main(argv: list[str] | None = None) -> int:
             "status": status,
         })
 
-    verdict = "pass" if (not regressions and not missing) else "blocked"
+    verdict = "pass" if (not regressions and not missing and not missing_in_actual) else "blocked"
     exit_code = 0 if verdict == "pass" else 2
-    reason = "ok" if verdict == "pass" else ("missing_baseline_command" if missing else "regression")
+    if verdict == "pass":
+        reason = "ok"
+    elif missing_in_actual:
+        reason = "missing_baseline_measurements_in_actual"
+    elif missing:
+        reason = "missing_baseline_command"
+    else:
+        reason = "regression"
 
     out = {
         "ok": verdict == "pass",
@@ -235,6 +291,7 @@ def main(argv: list[str] | None = None) -> int:
         "profile_note": profile_note,
         "comparisons": results,
         "missing_baseline_commands": missing,
+        "missing_in_actual": missing_in_actual,
         "regressions": regressions,
     }
     print(json.dumps(out, ensure_ascii=False, sort_keys=True))

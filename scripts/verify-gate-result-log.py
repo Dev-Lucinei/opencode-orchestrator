@@ -157,6 +157,7 @@ def main(argv: list[str] | None = None) -> int:
 
     hashes: list[str] = []
     prev_hash_expected = GENESIS_PREV_HASH
+    seen_event_ids: set[str] = set()
     for idx, line in enumerate(lines, start=1):
         if not line.strip():
             return emit("malformed_line", f"linha em branco: {idx}", exit_code=3, line=idx)
@@ -203,6 +204,18 @@ def main(argv: list[str] | None = None) -> int:
                 expected_prev_hash=prev_hash_expected,
                 actual_prev_hash=obj.get("prev_hash"),
             )
+
+        event_id = obj.get("event_id")
+        if isinstance(event_id, str):
+            if event_id in seen_event_ids:
+                return emit(
+                    "duplicate_event_id",
+                    f"event_id duplicado na linha {idx}: {event_id}",
+                    exit_code=2,
+                    line=idx,
+                    event_id=event_id,
+                )
+            seen_event_ids.add(event_id)
 
         hashes.append(obj["hash"])
         prev_hash_expected = obj["hash"]
