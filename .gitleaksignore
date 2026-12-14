@@ -8,3 +8,5 @@
 5a6fbdb99b8a1b26e48b3379bf6ac666951594a7:tests/test_kimi_webbridge_helper.py:private-key:243
 a40c67a33089f661812133d1d9e8d794524b63cc:tests/test_gitleaks_secret_scan.py:private-key:28
 33a84721d5d76fc87541e83626769527e8a8439f:tests/test_gitleaks_secret_scan.py:private-key:28
+8ffd2efda4427b6df4fc52510c16e5e6dfad41c5:tests/test_fsm_gate_motor_f4.py:generic-api-key:648
+8ffd2efda4427b6df4fc52510c16e5e6dfad41c5:tests/test_fsm_gate_motor_f4.py:generic-api-key:959
