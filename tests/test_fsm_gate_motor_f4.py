@@ -645,7 +645,7 @@ def test_gh7_rebaixada_protocol_only_exit_2():
 
 def test_gh7_expected_token_nao_produz_allow_e_nao_vaza():
     """expected_token no payload é ignorado como fonte, registrado na saída e nunca impresso."""
-    token = "tok-secreto-nao-vazar-9f3a"
+    token = "PLACEHOLDER_EXPECTED_VALUE"
     r = run_guard(
         {
             "guard": "G-H7",
@@ -956,7 +956,7 @@ def test_gh8_cauda_sem_newline_exit_3(tmp_path: Path):
 
 def test_gh7_somente_expected_token_nao_permit():
     """G-H7 só com `expected_token` (sem demais campos) => protocol_only, nunca allow, sem vazar token."""
-    token = "tok-sozinho-nao-vazar-7c1d"
+    token = "PLACEHOLDER_EXPECTED_VALUE"
     r = run_guard({"guard": "G-H7", "expected_token": token})
     assert r.returncode == 2, r.stdout + r.stderr
     out = first_json(r.stdout)
