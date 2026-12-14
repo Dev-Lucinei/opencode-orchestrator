@@ -19,7 +19,7 @@
           "outdated": [
             {
               "agent": "Kimi CLI",
-              "path": "/home/lucinei/.kimi/skills/kimi-webbridge",
+              "path": "~/.kimi/skills/kimi-webbridge",
               "version": "1.9.21"
             }
           ],
@@ -28,7 +28,7 @@
         "skills": [
           {
             "agent": "Kimi CLI",
-            "path": "/home/lucinei/.kimi/skills/kimi-webbridge",
+            "path": "~/.kimi/skills/kimi-webbridge",
             "version": "1.9.21"
           }
         ],

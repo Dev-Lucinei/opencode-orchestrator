@@ -8,7 +8,7 @@
 
 ## Pré-condição (bloqueante, verificável)
 - Daemon Kimi escutando na porta 10086 **antes de qualquer run contado**, com evidência registrada (`ss`/`curl status`/`health`).
-- **Estado atual:** ATENDIDA (start 1x autorizado; daemon running pid 596579 v2.0.34; `extension_connected:true` no poll 1, 2026-12-14T18:16:02Z). Evidência: [evidencias/followup-kimi-preflight.json](file:///home/lucinei/projetos/opencode-orchestrator/workspace/spike-fluidez-navegador/evidencias/followup-kimi-preflight.json) + [evidencias/followup-kimi-poll.json](file:///home/lucinei/projetos/opencode-orchestrator/workspace/spike-fluidez-navegador/evidencias/followup-kimi-poll.json)
+- **Estado atual:** ATENDIDA (start 1x autorizado; daemon running pid 596579 v2.0.34; `extension_connected:true` no poll 1, 2026-12-14T18:16:02Z). Evidência: [evidencias/followup-kimi-preflight.json](workspace/spike-fluidez-navegador/evidencias/followup-kimi-preflight.json) + [evidencias/followup-kimi-poll.json](workspace/spike-fluidez-navegador/evidencias/followup-kimi-poll.json)
 - **Nota de roteamento:** rodada anterior marcou BLOCKED sem acionar a skill — falha de roteamento, não indisponibilidade comprovada do daemon.
 
 ## Desenho (a executar somente após pré-condição PASS + aprovação via question)

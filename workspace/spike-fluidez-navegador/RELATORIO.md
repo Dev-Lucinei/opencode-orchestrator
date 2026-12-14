@@ -9,7 +9,7 @@
 
 ## 1) Resumo executivo
 
-- Ficha pré-registrada e aprovada via `question` antes do primeiro run contado: [ficha-medicao.md](file:///home/lucinei/projetos/opencode-orchestrator/workspace/spike-fluidez-navegador/ficha-medicao.md)
+- Ficha pré-registrada e aprovada via `question` antes do primeiro run contado: [ficha-medicao.md](workspace/spike-fluidez-navegador/ficha-medicao.md)
 - Canal primário (browse) comprovado no pré-voo: `connected:true`, Brave `brave-dev-lucinei` (CDP extension, v0.4.0), navegação real a `https://www.wikipedia.org/` (HTTP 200) + snapshot com refs + tab fechado.
 - 20 runs primários válidos (`done`) executados no transporte `browse` (runs 006-025). 5 runs parciais (001-005) por bugs de script (não contam no denominador) — reportados separadamente.
 - Smoke Kimi (fallback): **BLOCKED** explícito com evidência (porta 10086 não escutando; conexão recusada). Sem timeout silencioso.
@@ -19,11 +19,11 @@
 
 | Critério | Resultado | Evidência |
 |---|---|---|
-| N>=20 runs válidos primário (mesma janela/ambiente) | **PASS** (N=20) | runs 006-025 `done` em [runs.jsonl](file:///home/lucinei/projetos/opencode-orchestrator/workspace/spike-fluidez-navegador/runs.jsonl) |
+| N>=20 runs válidos primário (mesma janela/ambiente) | **PASS** (N=20) | runs 006-025 `done` em [runs.jsonl](workspace/spike-fluidez-navegador/runs.jsonl) |
 | `p95_smoke_total <= 15000ms` (cronômetro declarado) | **PASS** (p95=8852ms) | min=6136 p50=7385.5 p95=8852 max=10174 (ms) |
 | `taxa_falha_re_resolucao_ref < 5%` (denominador declarado) | **PASS** (0.0%, 0/20) | denominador=20 tentativas de ação com ref (P3 por run válido); falha= 0; violação_protocolo=0 |
 | 100% runs válidos sem sleep fixo; esperas por condição observável | **PASS** | P4 usou `wait_for` selector `#searchInput` state `attached` (condição observável). `sleep` fixo: 0. "Rede quieta" = `[LACUNA]` (não usada como condição). |
-| Smoke Kimi done ou blocked explícito com evidência | **PASS (blocked explícito)** | [evidencias/preflight.json](file:///home/lucinei/projetos/opencode-orchestrator/workspace/spike-fluidez-navegador/evidencias/preflight.json) + `kimi-smoke-001` em runs.jsonl |
+| Smoke Kimi done ou blocked explícito com evidência | **PASS (blocked explícito)** | [evidencias/preflight.json](workspace/spike-fluidez-navegador/evidencias/preflight.json) + `kimi-smoke-001` em runs.jsonl |
 
 **Veredito final:** **PASS** (camada atual suficiente nas primitivas 1/4, no escopo medido).
 
@@ -69,7 +69,7 @@ Correção aplicada após warmup/run-001: P4 passou para `#searchInput` + `state
 - Host: `Dev-Lucinei` | OS: `Linux Dev-Lucinei 7.0.0-44-generic` | Rede: `1.1.1.1 via 192.168.1.1 dev enp6s0 src 192.168.1.41`
 - Perfil Chrome: default/shared (Brave) | Browse: relay v0.4.0, ext v0.4.0 (brave-dev-lucinei, CDP extension, connected)
 - Estado: quente (warmup executado antes do N; browse já conectado)
-- Prova de chegada: tab aberta em `https://www.wikipedia.org/` (200, "Wikipedia", snapshot com refs) e fechada. Evidência: [evidencias/preflight.json](file:///home/lucinei/projetos/opencode-orchestrator/workspace/spike-fluidez-navegador/evidencias/preflight.json)
+- Prova de chegada: tab aberta em `https://www.wikipedia.org/` (200, "Wikipedia", snapshot com refs) e fechada. Evidência: [evidencias/preflight.json](workspace/spike-fluidez-navegador/evidencias/preflight.json)
 
 ## 8) Governança / conformidade
 
@@ -89,9 +89,9 @@ Correção aplicada após warmup/run-001: P4 passou para `#searchInput` + `state
 
 ## 10) Evidência / hashes
 
-- `runs.jsonl`: [runs.jsonl](file:///home/lucinei/projetos/opencode-orchestrator/workspace/spike-fluidez-navegador/runs.jsonl) (sha256: `e0dffc4a4347b8b44300c23392073419965ecdb2f97a745d930edbf04cd9afcd`)
-- `ficha-medicao.md`: [ficha-medicao.md](file:///home/lucinei/projetos/opencode-orchestrator/workspace/spike-fluidez-navegador/ficha-medicao.md) (sha256: `d69eef4e412ae30091c705f91793b5efacaa5a2247a67e19c22596d3b0c1893f`)
-- Evidências por run: [evidencias/](file:///home/lucinei/projetos/opencode-orchestrator/workspace/spike-fluidez-navegador/evidencias/) (`preflight.json`, `warmup-001.json`, `run-001.json`..`run-025.json`, `kimi-smoke-001.json`, `manifest.json`)
+- `runs.jsonl`: [runs.jsonl](workspace/spike-fluidez-navegador/runs.jsonl) (sha256: `e0dffc4a4347b8b44300c23392073419965ecdb2f97a745d930edbf04cd9afcd`)
+- `ficha-medicao.md`: [ficha-medicao.md](workspace/spike-fluidez-navegador/ficha-medicao.md) (sha256: `d69eef4e412ae30091c705f91793b5efacaa5a2247a67e19c22596d3b0c1893f`)
+- Evidências por run: [evidencias/](workspace/spike-fluidez-navegador/evidencias/) (`preflight.json`, `warmup-001.json`, `run-001.json`..`run-025.json`, `kimi-smoke-001.json`, `manifest.json`)
 - `line_sha256` por linha em `runs.jsonl`: SHA256 do JSON canônico (sort_keys, separators(',',':')) da linha **sem** o campo `line_sha256`.
 
 ## 11) Aceite (checklist do contrato)
@@ -102,3 +102,8 @@ Correção aplicada após warmup/run-001: P4 passou para `#searchInput` + `state
 - [x] Zero sleep fixo nos runs válidos; esperas por condição evidenciadas.
 - [x] Veredito do relatório consistente com o critério falsificável.
 - [x] Nenhum arquivo fora de `workspace/spike-fluidez-navegador/**` alterado (dirty preexistente `docs/PUBLISHING_CLASS_C.md` não tocado).
+
+## 12) Correção pós-auditoria (paths pessoais)
+- Varredura pelo padrão de path pessoal absoluto (`/home/` + usuário) em `workspace/spike-fluidez-navegador/**` = **zero ocorrências** (evidência no commit de correção).
+- Arquivos anonimizados (caminho absoluto -> relativo ao repo / `~`): `RELATORIO.md`, `RELATORIO-followup-kimi.md`, `followup-kimi-ficha.md`, `evidencias/followup-kimi-poll.json`.
+- Divergência de hash (motivo: anonimização de path; métricas/vereditos não alterados): `ficha-medicao.md` hash histórico registrado acima `d69eef4e412ae30091c705f91793b5efacaa5a2247a67e19c22596d3b0c1893f` -> hash atual `d69eef4e412ae30091c705f91793b5efacaa5a2247a67e19c22596d3b0c1893f`. `runs.jsonl` permanece inalterado (`e0dffc4a4347b8b44300c23392073419965ecdb2f97a745d930edbf04cd9afcd`).
