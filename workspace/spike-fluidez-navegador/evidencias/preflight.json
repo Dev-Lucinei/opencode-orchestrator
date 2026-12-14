@@ -1,0 +1,48 @@
+{
+  "type": "preflight",
+  "timestamp": "2026-12-14T13:12:43-03:00",
+  "git": {
+    "branch": "spike/local-fluidez-navegador",
+    "base": "master e9ba82c",
+    "dirty_preexisting": [
+      " M docs/PUBLISHING_CLASS_C.md"
+    ]
+  },
+  "env": {
+    "hostname": "Dev-Lucinei",
+    "os": "Linux Dev-Lucinei 7.0.0-44-generic",
+    "net": "1.1.1.1 via 192.168.1.1 dev enp6s0 src 192.168.1.41",
+    "chrome_profile": "default(shared)"
+  },
+  "browse_status": {
+    "connected": true,
+    "pairingState": "connected",
+    "browser": {
+      "id": "brave-dev-lucinei",
+      "name": "Brave on Dev-Lucinei",
+      "driver": "cdp-extension",
+      "protocol": "cdp",
+      "transport": "extension",
+      "default": true,
+      "connected": true,
+      "version": "0.4.0",
+      "tabs": 0
+    }
+  },
+  "browse_proof": {
+    "tab": 568765248,
+    "url": "https://www.wikipedia.org/",
+    "title": "Wikipedia",
+    "httpStatus": 200,
+    "snapHasRef": true,
+    "closed": [
+      568765248
+    ]
+  },
+  "kimi_preflight": {
+    "port_10086_listening": false,
+    "status_http": "connect failed (Conexão recusada)",
+    "health_http": "empty/no response",
+    "result": "BLOCKED"
+  }
+}

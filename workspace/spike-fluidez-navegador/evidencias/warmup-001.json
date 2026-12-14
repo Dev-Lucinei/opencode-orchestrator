@@ -1,0 +1,31 @@
+{
+  "run_id": "warmup-001",
+  "type": "warmup",
+  "transport_attempted": "browse",
+  "transport_selected": "browse",
+  "t0_preflight": "2026-12-14T16:13:33.671Z",
+  "t1_preflight_connect": "2026-12-14T16:13:34.530Z",
+  "t_ttfa": "2026-12-14T16:13:34.712Z",
+  "t1_smoke_total": null,
+  "preflight_connect_ms": 848,
+  "ttfa_ms": 1030,
+  "smoke_total_ms": null,
+  "status_terminal": "partial",
+  "denominador_ref_acoes_pos_mutacao": 1,
+  "falha_de_re_resolucao": 0,
+  "violacao_de_protocolo": 0,
+  "ref_attempts": [
+    {
+      "step": "P3",
+      "ref_used": "e2",
+      "snapshot_origem": "ref_set_A1(find:English)",
+      "alvo_semantico": "link English (language portal)",
+      "mutacao_previa": false,
+      "resultado": "ok",
+      "re_snapshot_imediato": false,
+      "alvo_localizado_apos_re_snapshot": "n/a",
+      "classificacao": "ok"
+    }
+  ],
+  "note": "Warmup fora do N. P4 falhou por bug de script (seletor ambíguo visible); P8 não executado. Ajuste: state=attached + scroll deltaY."
+}

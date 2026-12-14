@@ -1,0 +1,46 @@
+{
+  "poll": "GET /status every ~2.5s up to 30s",
+  "started": "2026-12-14T18:16:02.004061+00:00",
+  "ended": "2026-12-14T18:16:02.004061+00:00",
+  "count": 1,
+  "results": [
+    {
+      "i": 1,
+      "ts": "2026-12-14T18:16:02.004061+00:00",
+      "ok": true,
+      "data": {
+        "extension_connected": true,
+        "extension_id": "fldmhceldgbpfpkbgopacenieobmligc",
+        "extension_version": "2.0.41",
+        "port": 10086,
+        "running": true,
+        "skill_mismatch": {
+          "extension_version": "2.0.41",
+          "outdated": [
+            {
+              "agent": "Kimi CLI",
+              "path": "/home/lucinei/.kimi/skills/kimi-webbridge",
+              "version": "1.9.21"
+            }
+          ],
+          "command": "curl -fsSL https://cdn.kimi.com/webbridge/v2.0.41/skills/install.sh | bash"
+        },
+        "skills": [
+          {
+            "agent": "Kimi CLI",
+            "path": "/home/lucinei/.kimi/skills/kimi-webbridge",
+            "version": "1.9.21"
+          }
+        ],
+        "tab_id_arg": true,
+        "update_available": {
+          "current": "v2.0.34",
+          "latest": "v2.0.41",
+          "command": "kimi-webbridge upgrade"
+        },
+        "uptime_seconds": 12,
+        "version": "v2.0.34"
+      }
+    }
+  ]
+}
