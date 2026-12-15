@@ -1,0 +1,19 @@
+{
+  "interval_seconds": 300,
+  "prs": [
+    {
+      "repo": "Dev-Lucinei/opencode-orchestrator",
+      "pr": 37
+    }
+  ],
+  "checks_obrigatorios": [
+    "secret-scan",
+    "p0-contracts"
+  ],
+  "agente": "auditor",
+  "modelo": null,
+  "comentar_no_pr": false,
+  "max_execucoes_por_dia": 20,
+  "timeout_agente_segundos": 1200,
+  "cooldown_segundos": 600
+}
