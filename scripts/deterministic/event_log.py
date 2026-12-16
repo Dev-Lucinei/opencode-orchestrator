@@ -47,6 +47,45 @@ def new_run_id() -> str:
 def new_trace_id() -> str:
     return uuid.uuid4().hex[:16]
 
+
+def resume_seq_from_log(log_path: str | Path, run_id: str) -> int:
+    """Retorna o maior seq já persistido para ``run_id`` em ``log_path``.
+
+    - log inexistente => 0 (nenhum evento prévio).
+    - log ilegível/malformado => levanta ValueError (fail-closed).
+    - linhas vazias são ignoradas (consistente com append-event-log.py).
+
+    Usado pelo fsm_cli para retomar sequência ao reutilizar --run-id sobre um
+    log existente (issue #49). Nunca silenciosamente reseta para 0 quando o
+    log existe mas não pode ser lido.
+    """
+    p = Path(log_path)
+    if not p.exists():
+        return 0
+    try:
+        text = p.read_text(encoding="utf-8")
+    except Exception as e:
+        raise ValueError(f"log_ilegivel:{e}") from e
+    prefix = f"fsm-{run_id}-"
+    max_seq = 0
+    for i, line in enumerate(text.splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            obj = json.loads(line)
+        except Exception as e:
+            raise ValueError(f"log_malformado:linha {i}:{e}") from e
+        if not isinstance(obj, dict):
+            raise ValueError(f"log_malformado:linha {i}:nao_objeto")
+        ev_id = obj.get("event_id")
+        if isinstance(ev_id, str) and ev_id.startswith(prefix):
+            suffix = ev_id[len(prefix):]
+            if suffix.isdigit():
+                n = int(suffix)
+                if n > max_seq:
+                    max_seq = n
+    return max_seq
+
 def build_event(*, run_id: str, trace_id: str, episode_id: str, goal_key: str = "",
                 scope_key: str = "", event: str, frm: str, to: str,
                 precedence: str | None = None, error: str | None = None,
