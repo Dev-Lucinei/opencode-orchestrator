@@ -21,7 +21,7 @@
     },
     "memory_total": "15Gi",
     "ci": "local (no CI runner; GitHub Actions checks observed separately: p0-contracts/secret-scan)",
-    "cwd_profile": "<REPO> (/home/lucinei/projetos/opencode-orchestrator clean detached worktree at approved commit)"
+    "cwd_profile": "<REPO> (clean detached worktree at approved commit; absolute local path redacted)"
   },
   "commit_sha": "81d4aa37b818029f8c9041c32fbf4feca6893c16",
   "scope": "Fase F0 baseline (Plano v2 §3/M10/V2-R7). Medição local em worktree limpo no commit aprovado; sem gates novos implementados; sem alterações em scripts congelados PR #23.",
