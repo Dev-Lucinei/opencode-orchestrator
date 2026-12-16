@@ -56,6 +56,9 @@ pip-wheel-metadata/
 # Telemetria local de gates (gerada em runtime; não versionar)
 .opencode/audit/
 
+# Log de prova PoC F-1 (gerado pelo plugin f1-guard; não versionar)
+workspace/f1-plugin.log
+
 # Backups e temporários locais
 *.bak*
 *.sqlite*
