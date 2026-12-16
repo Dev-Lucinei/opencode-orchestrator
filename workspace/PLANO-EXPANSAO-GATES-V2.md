@@ -351,8 +351,7 @@ fases F0–F6 nem os critérios já aprovados.
 
 A1 + A4 junto da F3 (monitor), A2 na mesma janela, A3 em paralelo como
 especificação (implementação depende de decisão sobre armazenamento).
-A5 como especificação para a janela F6 (operação), sem alterar escopo da F4
-em curso; começa report-only e só vira enforcement com gatilho de adoção
+A5 como especificação para a janela F6 (operação), sem alterar o escopo das fases já mergeadas; começa report-only e só vira enforcement com gatilho de adoção
 (3+ workers paralelos sustentados ou insuficiência provada do monitor).
 A6 com a F4/F5 (validador + gate de intake); a regra documental no prompt já
 vale desde 2026-12-13.
