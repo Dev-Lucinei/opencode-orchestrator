@@ -289,6 +289,39 @@ fases F0–F6 nem os critérios já aprovados.
 - **Stop:** política que suprime alerta de gate Classe C é inválida por
   construção — Classe C sempre interrompe.
 
+### A5. Dispatcher com claim/lease/heartbeat, bloqueio tipado e board por replay (encaixe: F6 — operação)
+
+- **Problema observado:** com 3+ workers paralelos, o monitor detecta mas não
+  coordena: faltam atribuição atômica, visibilidade de bloqueios e recuperação
+  de worker morto, abrindo corrida de tarefa e espera invisível.
+- **Padrão:** dispatcher com claim atômico, lease/heartbeat e reclaim de worker
+  morto ou claim vencido; circuit breaker após falhas repetidas de spawn.
+  Bloqueio tipado fechado (`needs_input`, `needs_classe_c`, `dependency`,
+  `failure`) com dono, artefato esperado e condição binária de saída; Classe C
+  continua de Lucinei/árbitro, que não decide gate. Board derivado por replay
+  do event-log (nunca SoT): tarefa ligada ao hash do contrato; comentário só
+  vale se referenciar evento/artefato com hash; correção vira tarefa nova
+  ligada, não reabre `done`. Sem auto-decomposição livre sem contrato.
+- **Proveniência/lacuna:** análise baseada em trechos indexados/crawl recente
+  da página de referência (~1 dia) e em documentação pública do Hermes Kanban
+  citada como apoio; não é leitura integral da página — lacuna declarada.
+  Decisão registrada: registrar como A5 no apêndice §7 (dispatcher com
+  claim/lease/heartbeat + bloqueio tipado + board-projeção por replay), para a
+  janela de operação (F6), sem alterar o escopo das fases já mergeadas (F4/F5).
+- **Artefato:** `contracts/dispatcher-claim.v1.json` (claim/lease/heartbeat) +
+  `contracts/task-blocker.v1.json` (bloqueio tipado) + projeção de board por
+  replay do event-log (derivada, não SoT) + validador no padrão F1.
+- **Aceite:** dois workers não reclamam a mesma tarefa (claim atômico); claim
+  vencido/worker morto é recuperado por reclaim; bloqueio sem dono ou sem
+  condição binária de saída é recusado; board reproduzível por replay do
+  event-log; comentário sem referência a evento/artefato com hash é rejeitado.
+- **Stop:** gatilho de adoção não atingido = permanece report-only
+  (especificação). Ativar enforcement só com 3+ workers paralelos sustentados
+  ou insuficiência provada do monitor, com contrato próprio e aceite do
+  mantenedor. Itens 3 e 4 da análise (bloqueio tipado / board-replay) podem
+  entrar antes como checks de manifesto/roteamento, se houver janela. Nunca
+  promover board a SoT nem permitir auto-decomposição livre sem contrato.
+
 ### A6. Intake com contrato rascunhado para aprovação (encaixe: F4/F5 — motor/FSM; regra documental já no prompt)
 
 - **Problema observado:** a qualidade da delegação depende da destreza de quem
@@ -318,6 +351,9 @@ fases F0–F6 nem os critérios já aprovados.
 
 A1 + A4 junto da F3 (monitor), A2 na mesma janela, A3 em paralelo como
 especificação (implementação depende de decisão sobre armazenamento).
+A5 como especificação para a janela F6 (operação), sem alterar escopo da F4
+em curso; começa report-only e só vira enforcement com gatilho de adoção
+(3+ workers paralelos sustentados ou insuficiência provada do monitor).
 A6 com a F4/F5 (validador + gate de intake); a regra documental no prompt já
 vale desde 2026-12-13.
 Cada item só entra em implementação com contrato de delegação próprio e
