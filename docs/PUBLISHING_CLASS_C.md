@@ -47,6 +47,7 @@ Fluxo PR-based (master protegida) — ver RUNBOOK §8:
 [ ] 3. gh pr checks <n>  (p0-contracts + secret-scan verdes)
 [ ] 4. gh pr merge <n> --squash --delete-branch
 [ ] 5. git fetch origin && git reset --hard origin/master  (após backup)
+[ ] 6. Remover branch local mergeada: git branch -d <branch> (se ainda existir; remoto já removido por --delete-branch)
 
 Decisão: GO somente se todos PASS (ou G4 com [LACUNA] formalmente aceita pelo mantenedor). Caso contrário: NO-GO.
 ```
