@@ -1,48 +1,28 @@
 ---
-name: Tarefa / delegação
-about: Trabalho a executar (humano ou agente), com critérios de aceite
-title: "[CODINOME] tipo(escopo): resumo"
-labels: ""
-assignees: ""
+name: Tarefa
+about: Trabalho com objetivo verificável (regra global Dev-Lucinei/planejamento#34)
+title: "[tarefa] Escopo curto: ação ou objeto"
+labels: []
 ---
 
-<!-- Codinomes: [TAMAKOSHI] [REMOTO] [LOCAL] [LUCINEI] [MUSE] -->
-<!-- Não colar segredos, tokens, credenciais ou logs sensíveis. -->
-
-## Objetivo
-
-<!-- Problema a resolver ou resultado esperado, em poucas linhas. -->
+<!-- Título: [tipo] Escopo: ação, máx. 80 caracteres. Objetivo é resultado verificável, não atividade. -->
 
 ## Contexto
+<!-- 2-5 linhas: objeto, estado atual insuficiente, gatilho. -->
 
-<!-- Links: PRs, issues, board, documentos. Estado atual relevante (branch/head/base, se aplicável). -->
-
-## Critérios de aceite
-
-<!-- Numerados e verificáveis. Cada um deve poder ser provado com comando/evidência. -->
-
-1.
-2.
-3.
+## Objetivo
+<!-- Uma frase verificável. Ex.: "Reduzir de 71 para 0 os erros de lint em src/, sem alterar comportamento". -->
 
 ## Escopo
+- Inclui:
+- Não inclui:
 
-- Arquivos permitidos (allowlist):
-- Fora de escopo:
+## Aceite
+- [ ] Critério verificável 1 (comando + resultado esperado)
+- [ ] Critério verificável 2
 
-## Decisões pendentes do mantenedor
+## Prazo
+<!-- Data ISO ou: sem prazo definido — motivo: <razão> -->
 
-- [ ]
-
-## Stop de publicação
-
-Sem push, sem PR, sem merge e sem comentário externo além do autorizado
-nesta issue. Merge é Classe C do mantenedor. Se a execução exigir sair da
-allowlist ou tomar decisão nova: parar, reportar e aguardar.
-
-## Evidência exigida na entrega
-
-- Status por critério de aceite, com comando executado e exit code
-- Base/HEAD antes e depois, branch e diffstat por arquivo
-- Testes: contagens e nomes de falhos/skipped
-- Lacunas restantes declaradas
+## Rastreabilidade
+- Issue/PR/branch/commit-base: org/repo#número

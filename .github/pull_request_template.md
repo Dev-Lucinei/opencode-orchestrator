@@ -1,46 +1,26 @@
-<!-- Título do PR: [CODINOME] tipo(escopo): resumo — ex.: [REMOTO] fix(f4): correções P0/P1 -->
-<!-- Abra como DRAFT. Só tire do draft com CI verde, threads resolvidas e veredito válido para o head atual. Merge é Classe C do mantenedor. -->
+<!-- Regra global de descrição: Dev-Lucinei/planejamento#34. Título [tipo] Escopo: ação, máx. 80 caracteres. -->
 
-## Issue / contrato
+## O que e por quê
+<!-- 2-5 linhas: problema e escolha feita. -->
 
-Closes #
-Contrato F_SYN: <!-- link ou "na issue" -->
-
-## Resumo
-
-<!-- O que muda e por quê, em poucas linhas. -->
+## Como
+<!-- Decisões não óbvias; o que foi deliberadamente NÃO feito. -->
 
 ## Escopo
+- Inclui:
+- Não inclui:
 
-- Arquivos alterados (conferir contra a allowlist do contrato): <!-- lista -->
-- Fora de escopo (não feito de propósito):
+## Verificação
+- [ ] Testes: <comando> — <resultado>
+- [ ] Lint/typecheck: <comando> — <resultado>
+- [ ] Cobertura: <comando> — <percentual, mínimo 90%>
+- [ ] Revisado manualmente: <o que foi conferido>
 
-## Evidência
+## Impacto e risco
+- Breaking change: sim/não
+- Rollback: <como reverter em 1 passo>
 
-<!-- Comandos executados, exit codes, contagens E nomes de falhos/skipped. "Testes passam" sem número não é evidência. Não colar segredos/tokens/logs sensíveis. -->
-
-```
-$ <comando de teste>
-<resultado: N passed, M failed (nomes), K skipped (nomes), exit code>
-```
-
-- Checks obrigatórios no head atual: `secret-scan` ☐ verde · `p0-contracts` ☐ verde
-- Head auditado: `<sha curto>` · Base: `master @ <sha curto>`
-
-## Critérios de aceite
-
-<!-- Copiar os critérios numerados do contrato e marcar um a um, com a evidência de cada. -->
-
-- [ ] 1.
-- [ ] 2.
-
-## Lacunas e ressalvas
-
-<!-- O que não foi provado, não foi feito ou ficou para depois. Declarar é obrigatório; esconder é defeito. -->
-
-## Stop de publicação
-
-- [ ] Sem push/PR/comentário além do autorizado no contrato
-- [ ] Nenhum segredo/token/log sensível em código, fixture, log ou comentário
-- [ ] Proibido `--no-verify`; gates/hooks respeitados
-- [ ] Quem executou não é quem audita; merge aguarda decisão Classe C do mantenedor
+## Rastreabilidade
+- Issue: org/repo#número
+- Decisão associada: org/repo#número
+- Branch: <nome>
