@@ -1,35 +1,49 @@
 ---
 name: Decisão (gate)
-about: Pergunta que só o mantenedor decide — Classe C ou escolha de rumo
-title: "[CODINOME] decisao: pergunta em uma linha"
-labels: "gate:aguardando-decisao"
+about: Decisão com opções, critérios e prazo (regra global Dev-Lucinei/planejamento#34) — só o mantenedor decide
+title: "[decisao] Escopo curto: ação ou objeto"
+labels: ["decisao", "gate:aguardando-decisao"]
 assignees: ""
 ---
 
+<!-- Título: [tipo] Escopo: ação, máx. 80 caracteres, sem ponto final/emoji. Descrição autossuficiente: leitor externo decide sem abrir chat. -->
+<!-- Codinomes: [TAMAKOSHI] [REMOTO] [LOCAL] [LUCINEI] [MUSE] — assinar título/corpo/comentários. -->
 <!-- Não colar segredos, tokens, credenciais ou logs sensíveis. -->
-<!-- Caminho curto oficial para registro rápido/decisão urgente (issue em branco desabilitada). -->
+
+## Contexto
+<!-- 2-5 linhas: objeto em uma frase, estado atual insuficiente, gatilho de agora. -->
 
 ## Pergunta
-
-<!-- Uma pergunta só, respondível com uma escolha. -->
+<!-- Uma pergunta binária ou de escolha, uma frase. -->
 
 ## Opções
+#### Opção A — <nome curto>
+- **Ação:**
+- **Consequência:**
+- **Custo:**
+- **Risco:** alto/médio/baixo + risco em uma frase
 
-1. **Opção A** — consequência:
-2. **Opção B** — consequência:
+#### Opção B — <nome curto>
+- **Ação:**
+- **Consequência:**
+- **Custo:**
+- **Risco:** alto/médio/baixo + risco em uma frase
 
 ## Recomendação de quem abriu
+<!-- Qual opção, e por quê, com evidência. Recomendação não é decisão do mantenedor. -->
 
-<!-- Qual opção, e por quê, com evidência. -->
+## Critérios de decisão
+- [ ] Critério verificável 1
+- [ ] Critério verificável 2
 
 ## Consequência de não decidir
+<!-- Quantificada: dias de bloqueio e desde quando, o que está parado, risco de retrabalho com arquivo/módulo nomeado. -->
 
-<!-- O que fica bloqueado, e desde quando. -->
+## Prazo
+<!-- Data ISO ou: sem prazo definido — motivo: <razão> -->
 
-## Prazo / gatilho
-
-<!-- Data ou evento até quando a decisão é necessária. -->
+## Rastreabilidade
+- Issue/PR/branch/commit-base: org/repo#número
 
 ## Decisão (preencher ao decidir)
-
 - Decidido por: · Data: · Escolha: · Justificativa:
