@@ -1,14 +1,17 @@
 ---
-name: Tarefa
-about: Trabalho com objetivo verificável (regra global Dev-Lucinei/planejamento#34)
+name: Tarefa / delegação
+about: Trabalho com objetivo verificável e critérios de aceite (regra global Dev-Lucinei/planejamento#34)
 title: "[tarefa] Escopo curto: ação ou objeto"
 labels: []
+assignees: ""
 ---
 
 <!-- Título: [tipo] Escopo: ação, máx. 80 caracteres. Objetivo é resultado verificável, não atividade. -->
+<!-- Codinomes: [TAMAKOSHI] [REMOTO] [LOCAL] [LUCINEI] [MUSE] — assinar título/corpo/comentários. -->
+<!-- Não colar segredos, tokens, credenciais ou logs sensíveis. -->
 
 ## Contexto
-<!-- 2-5 linhas: objeto, estado atual insuficiente, gatilho. -->
+<!-- 2-5 linhas: objeto, estado atual insuficiente, gatilho. Links: PRs, issues, board, documentos. Estado atual relevante (branch/head/base, se aplicável). -->
 
 ## Objetivo
 <!-- Uma frase verificável. Ex.: "Reduzir de 71 para 0 os erros de lint em src/, sem alterar comportamento". -->
@@ -16,10 +19,26 @@ labels: []
 ## Escopo
 - Inclui:
 - Não inclui:
+- Arquivos permitidos (allowlist):
+- Branch: · Base (SHA da master de partida):
 
 ## Aceite
-- [ ] Critério verificável 1 (comando + resultado esperado)
-- [ ] Critério verificável 2
+<!-- Numerados e verificáveis. Cada um provado com comando + resultado esperado/exit code. -->
+- [ ] 1. Critério verificável (comando + resultado esperado)
+- [ ] 2. Critério verificável
+
+## Decisões pendentes do mantenedor
+- [ ]
+
+## Stop de publicação
+Sem push, sem PR, sem merge e sem comentário externo além do autorizado nesta issue. Merge é Classe C do mantenedor. Se a execução exigir sair da allowlist ou tomar decisão nova: parar, reportar e aguardar.
+
+## Evidência exigida na entrega
+- Status por critério de aceite, com comando executado e exit code
+- Base/HEAD antes e depois, branch e diffstat por arquivo
+- Testes: contagens e nomes de falhos/skipped; cobertura com evidência (mínimo 90%)
+- Lacunas restantes declaradas
+- Quem executa não audita: auditoria por agente diferente de quem publica/executa
 
 ## Prazo
 <!-- Data ISO ou: sem prazo definido — motivo: <razão> -->
