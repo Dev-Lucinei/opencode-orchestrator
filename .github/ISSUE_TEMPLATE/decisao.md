@@ -7,7 +7,7 @@ assignees: ""
 ---
 
 <!-- Título: [tipo] Escopo: ação, máx. 80 caracteres, sem ponto final/emoji. Descrição autossuficiente: leitor externo decide sem abrir chat. -->
-<!-- Tipos válidos do board (prefixo do título = Type): decisao, tarefa, proposta, investigacao, revisao, estudo. Ideia futura: título começa com [draft], aviso de draft no corpo, sem label gate:aguardando-decisao, fora de fila de execução.
+<!-- Tipos válidos do board (prefixo do título = Type): decisao, tarefa, proposta, investigacao, revisao, estudo. Ideia futura/pendência de aprovação: Status = Draft na Central, título limpo sem [draft], sem aviso DRAFT no corpo só por isso, sem label gate:aguardando-decisao salvo decisão nomeada, fora de fila de execução; adoção = Lucinei muda Status Draft → Backlog.
      Título bom: [tarefa] Curso_Python: corrigir 9 defeitos do python-avancado
      Título ruim: [TAMAKOSHI] coisas para fazer depois (autor não é tipo; ação vaga; sem escopo) -->
 <!-- Codinomes: [TAMAKOSHI] [REMOTO] [LOCAL] [LUCINEI] [MUSE] — assinar título/corpo/comentários. -->
