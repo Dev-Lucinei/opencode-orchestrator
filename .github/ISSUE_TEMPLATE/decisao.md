@@ -13,6 +13,16 @@ assignees: ""
 <!-- Codinomes: [TAMAKOSHI] [REMOTO] [LOCAL] [LUCINEI] [MUSE] — assinar título/corpo/comentários. -->
 <!-- Não colar segredos, tokens, credenciais ou logs sensíveis. -->
 
+## Para decisão
+<!-- Resumo que o app Gerenciador carrega da última postagem (Lucinei, 2026-12-21): preencher os 5 campos curtos, conjunto até ~380 caracteres; detalhe fica abaixo da tag. Sem decisão pendente, escrever "nenhuma — motivo". -->
+<!-- gerenciador:decisao -->
+- **Contexto:** <objeto e estado em 1 frase curta>
+- **Veredito:** <estado/veredito atual em 1 frase curta>
+- **Decisão pendente:** <decisão nomeada do mantenedor, ou "nenhuma — motivo curto">
+- **Opções:** <A: ação curta; B: ação curta — ou "nenhuma, só execução/auditoria">
+- **Próximo passo:** <ação>. Dono: <nome>. Gatilho: <condição>.
+<!-- /gerenciador:decisao -->
+
 ## Contexto
 <!-- 2-5 linhas: objeto em uma frase, estado atual insuficiente, gatilho de agora. -->
 
